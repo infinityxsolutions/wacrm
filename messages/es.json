@@ -3290,13 +3290,31 @@
       "empty": "No campaigns yet.",
       "counts": "{sent} sent, {failed} failed",
       "edit": "Edit",
-      "delete": "Delete"
+      "delete": "Delete",
+      "details": "Delivery details",
+      "hideDetails": "Hide details",
+      "all": "All",
+      "noRecipients": "No recipients to show.",
+      "loadMore": "Show more",
+      "deliveryHint": "Delivered, opened and bounced appear as the email provider reports them, which can take a few minutes. Opens are approximate because many email apps hide them."
     },
     "status": {
       "draft": "Draft",
       "sending": "Sending",
       "sent": "Sent",
       "failed": "Failed"
+    },
+    "testReason": "Reason from the email provider: {detail}",
+    "recipientStatus": {
+      "queued": "Queued",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "opened": "Opened",
+      "clicked": "Clicked",
+      "bounced": "Bounced",
+      "failed": "Failed",
+      "unsubscribed": "Unsubscribed",
+      "spam": "Marked spam"
     }
   }
 }

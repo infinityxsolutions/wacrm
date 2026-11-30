@@ -40,6 +40,20 @@ interface Tag {
   id: string;
   name: string;
 }
+type RecipientStatus = 'queued' | 'sent' | 'delivered' | 'opened' | 'clicked' | 'bounced' | 'failed' | 'unsubscribed' | 'spam';
+const STATUSES: RecipientStatus[] = ['queued', 'sent', 'delivered', 'opened', 'clicked', 'bounced', 'failed', 'unsubscribed', 'spam'];
+interface RecipientRow {
+  id: string;
+  email: string;
+  status: RecipientStatus;
+  error: string | null;
+}
+interface RecipientDetail {
+  counts: Record<RecipientStatus, number>;
+  total: number;
+  rows: RecipientRow[];
+  hasMore: boolean;
+}
 
 async function api(url: string, init?: RequestInit): Promise<{ ok: boolean; data: Record<string, unknown> }> {
   const res = await fetch(url, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
@@ -60,6 +74,32 @@ export default function EmailPage() {
   const [draft, setDraft] = useState(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<RecipientDetail | null>(null);
+  const [detailStatus, setDetailStatus] = useState<RecipientStatus | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  const loadDetail = useCallback(async (id: string, status: RecipientStatus | null, offset = 0) => {
+    setDetailLoading(true);
+    const qs = new URLSearchParams({ offset: String(offset) });
+    if (status) qs.set('status', status);
+    const { ok, data } = await api(`/api/email/campaigns/${id}/recipients?${qs}`);
+    setDetailLoading(false);
+    if (!ok) return;
+    const next = data as unknown as RecipientDetail;
+    setDetail((prev) => (offset > 0 && prev ? { ...next, rows: [...prev.rows, ...next.rows] } : next));
+  }, []);
+
+  const toggleDetail = (c: Campaign) => {
+    if (openId === c.id) {
+      setOpenId(null);
+      return;
+    }
+    setOpenId(c.id);
+    setDetail(null);
+    setDetailStatus(null);
+    void loadDetail(c.id, null);
+  };
 
   const load = useCallback(async () => {
     try {
@@ -132,7 +172,10 @@ export default function EmailPage() {
     if (id) {
       const { ok, data } = await api(`/api/email/campaigns/${id}/test`, { method: 'POST' });
       if (ok) toast.success(t('testSent', { email: String(data.sent_to ?? '') }));
-      else toast.error((data.error as string) ?? t('failed'));
+      else {
+        const reason = typeof data.detail === 'string' && data.detail ? ` ${t('testReason', { detail: data.detail })}` : '';
+        toast.error(`${(data.error as string) ?? t('failed')}${reason}`);
+      }
     }
     setBusy(null);
   };
@@ -320,15 +363,63 @@ export default function EmailPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={c.status === 'failed' ? 'destructive' : c.status === 'sent' ? 'secondary' : 'outline'}>{t(`status.${c.status}`)}</Badge>
-                    {c.status === 'draft' && (
+                    {c.status === 'draft' ? (
                       <Button size="sm" variant="outline" onClick={() => edit(c)}>
                         {t('history.edit')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" onClick={() => toggleDetail(c)}>
+                        {openId === c.id ? t('history.hideDetails') : t('history.details')}
                       </Button>
                     )}
                     <Button size="icon" variant="ghost" aria-label={t('history.delete')} onClick={() => void remove(c)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
+                  {openId === c.id && (
+                    <div className="w-full space-y-3 rounded-md bg-muted/40 p-3">
+                      {!detail ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant={detailStatus === null ? 'default' : 'outline'} onClick={() => { setDetailStatus(null); void loadDetail(c.id, null); }}>
+                              {t('history.all')} ({detail.total})
+                            </Button>
+                            {STATUSES.filter((st) => detail.counts[st] > 0).map((st) => (
+                              <Button key={st} size="sm" variant={detailStatus === st ? 'default' : 'outline'} onClick={() => { setDetailStatus(st); void loadDetail(c.id, st); }}>
+                                {t(`recipientStatus.${st}`)} ({detail.counts[st]})
+                              </Button>
+                            ))}
+                          </div>
+                          {detail.rows.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">{t('history.noRecipients')}</p>
+                          ) : (
+                            <ul className="divide-y text-xs">
+                              {detail.rows.map((r) => (
+                                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                                  <span className="truncate">{r.email}</span>
+                                  <span className="flex items-center gap-2">
+                                    {r.error && <span className="text-destructive">{r.error}</span>}
+                                    <Badge variant={r.status === 'failed' || r.status === 'bounced' || r.status === 'spam' ? 'destructive' : 'outline'}>
+                                      {t(`recipientStatus.${r.status}`)}
+                                    </Badge>
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {detail.hasMore && (
+                            <Button size="sm" variant="ghost" disabled={detailLoading} onClick={() => void loadDetail(c.id, detailStatus, detail.rows.length)}>
+                              {detailLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                              {t('history.loadMore')}
+                            </Button>
+                          )}
+                          <p className="text-xs text-muted-foreground">{t('history.deliveryHint')}</p>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

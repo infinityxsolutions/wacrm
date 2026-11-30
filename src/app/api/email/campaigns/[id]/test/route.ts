@@ -39,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const result = await sendTestEmail(createEmailSender(), settings, c as { subject: string; body_text: string }, to, publicBaseUrl(request))
     if (!result.ok) {
       console.error('[email/test] provider error:', result.error)
-      return NextResponse.json({ error: t('email.errors.testFailed') }, { status: 502 })
+      return NextResponse.json({ error: t('email.errors.testFailed'), detail: (result.error ?? '').slice(0, 300) }, { status: 502 })
     }
     return NextResponse.json({ success: true, sent_to: to })
   } catch (err) {
