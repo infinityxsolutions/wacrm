@@ -45,6 +45,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <p className="font-medium text-foreground">
               {COMPANY.product} by {COMPANY.legalName}
             </p>
+            <p>{COMPANY.tagline}.</p>
             <p>{COMPANY.address}</p>
             <p>
               <a href={`mailto:${COMPANY.email}`} className="hover:text-foreground">

@@ -5,9 +5,9 @@ import { createClient } from '@/lib/supabase/server'
 import { COMPANY } from '@/lib/legal/company'
 
 export const metadata: Metadata = {
-  title: `${COMPANY.product}: the WhatsApp CRM that sets itself up`,
+  title: `${COMPANY.product}: ${COMPANY.tagline}`,
   description:
-    'Answer every WhatsApp enquiry in seconds with an AI agent, keep customers in one shared inbox, and set everything up from a single questionnaire.',
+    'GrowthXAi answers customer enquiries with an AI agent, keeps every conversation in one inbox, follows up automatically, and sets itself up from a single questionnaire. Works with WhatsApp and email.',
 }
 
 const FEATURES = [
@@ -29,11 +29,11 @@ export default async function HomePage() {
     <div className="space-y-16">
       <section className="space-y-5 py-8 text-center">
         <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">
-          The WhatsApp CRM that sets itself up
+          {COMPANY.tagline}
         </h1>
         <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
-          Answer every customer enquiry in seconds, keep every chat in one inbox, and turn more enquiries into bookings,
-          without hiring anyone.
+          An AI agent answers your customers in seconds, every conversation lives in one inbox, and follow-ups happen on
+          their own, so more enquiries turn into customers without hiring anyone.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <Link href="/signup" className="rounded-md bg-primary px-5 py-2.5 font-medium text-primary-foreground">
@@ -43,7 +43,7 @@ export default async function HomePage() {
             See pricing
           </Link>
         </div>
-        <p className="text-sm text-muted-foreground">No card needed to start. Works with the official WhatsApp Business Platform.</p>
+        <p className="text-sm text-muted-foreground">No card needed to start. Works with WhatsApp (official Business Platform) and email.</p>
       </section>
 
       <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
