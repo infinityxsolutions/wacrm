@@ -44,7 +44,8 @@
     "menuSignOut": "로그아웃",
     "platformAdmin": "Admin console",
     "autopilot": "Autopilot",
-    "email": "Email"
+    "email": "Email",
+    "instagram": "Instagram"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -3330,6 +3331,95 @@
       "failed": "Failed",
       "unsubscribed": "Unsubscribed",
       "spam": "Marked spam"
+    }
+  },
+  "InstagramUi": {
+    "title": "Instagram",
+    "subtitle": "Reply to Instagram DMs and comments automatically, and answer customers from one inbox.",
+    "failed": "Something went wrong. Please try again.",
+    "saved": "Automation saved",
+    "connected": "Instagram connected",
+    "connectedNoWebhook": "Instagram connected, but message delivery is not switched on yet. Please contact support.",
+    "connectError": {
+      "denied": "Instagram connection was cancelled.",
+      "login": "Please sign in again and retry.",
+      "state": "The connection link expired. Please try again.",
+      "not_configured": "Instagram is not switched on yet. Please contact support.",
+      "in_use": "This Instagram account is already connected to another business.",
+      "different_account": "This business is linked to a different Instagram account. Remove the old connection first.",
+      "failed": "Could not connect Instagram. Please try again."
+    },
+    "notConfigured": "Instagram is not switched on yet. Please contact support.",
+    "disconnectConfirm": "Remove the Instagram connection? Your automations and Instagram conversations will be deleted.",
+    "deleteConfirm": "Delete this automation?",
+    "connection": {
+      "title": "Connected account",
+      "desc": "Connect the Instagram Business or Creator account customers message.",
+      "connect": "Connect Instagram",
+      "reconnect": "Reconnect",
+      "remove": "Remove connection",
+      "requirements": "Needs an Instagram Business or Creator account. You will log in on Instagram and allow access to messages and comments.",
+      "redirectHint": "For support: the Instagram redirect address is {uri}",
+      "status": {
+        "active": "Connected",
+        "expired": "Needs reconnecting",
+        "disconnected": "Disconnected"
+      }
+    },
+    "tabs": {
+      "automations": "Automations",
+      "inbox": "Inbox"
+    },
+    "form": {
+      "title": "New automation",
+      "desc": "Reply automatically when someone messages you or comments on a post.",
+      "name": "Name (only you see this)",
+      "when": "When someone…",
+      "source": {
+        "dm": "Sends a message",
+        "comment": "Comments on a post"
+      },
+      "match": "And the text…",
+      "matchType": {
+        "keyword": "Contains a keyword",
+        "any": "Is anything"
+      },
+      "keywordsPlaceholder": "price, cost, link (separate with commas)",
+      "anyNeedsPost": "Choose a specific post below: replying to every comment on every post is not allowed.",
+      "post": "Which post?",
+      "allPosts": "Any post",
+      "choosePost": "Pick from my posts",
+      "noPosts": "No posts found.",
+      "noCaption": "(no caption)",
+      "postChosen": "Applies only to post {id}.",
+      "replyMode": "Reply by",
+      "mode": {
+        "both": "Public reply and DM",
+        "dm_only": "DM only",
+        "public_only": "Public reply only"
+      },
+      "dm": "Message to send",
+      "dmHint": "Up to 1000 characters. People are messaged only once per automation per day when they comment.",
+      "public": "Public replies (one per line)",
+      "publicPlaceholder": "Check your DMs!\nSent, check your inbox!",
+      "publicHint": "We pick one at random. Leave empty to use friendly defaults.",
+      "create": "Create automation"
+    },
+    "list": {
+      "title": "Your automations",
+      "empty": "No automations yet.",
+      "anyMessage": "any message",
+      "onePost": "one post",
+      "hits": "{n} replies sent",
+      "active": "Active",
+      "delete": "Delete"
+    },
+    "inbox": {
+      "empty": "No Instagram conversations yet.",
+      "pick": "Pick a conversation.",
+      "auto": "Automatic",
+      "replyPlaceholder": "Write a reply…",
+      "windowClosed": "Instagram only allows a reply within 24 hours of the customer's last message."
     }
   }
 }

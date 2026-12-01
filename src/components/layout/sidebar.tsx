@@ -11,6 +11,7 @@ import {
   Bell,
   Bot,
   Crown,
+  Camera,
   Mail,
   Sparkles,
   GitBranch,
@@ -103,6 +104,7 @@ const navItems: NavItem[] = [
   { href: "/agents", labelKey: "aiAgents", icon: Bot },
   { href: "/autopilot", labelKey: "autopilot", icon: Sparkles },
   { href: "/email", labelKey: "email", icon: Mail },
+  { href: "/instagram", labelKey: "instagram", icon: Camera },
 ];
 
 const bottomNavItems = [
