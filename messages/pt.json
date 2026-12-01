@@ -3024,6 +3024,21 @@
         "testNoEmail": "Your account has no email address to send the test to.",
         "testFailed": "The test email could not be sent. Please try again."
       }
+    },
+    "instagram": {
+      "errors": {
+        "notConfigured": "Instagram is not switched on yet. Please contact support.",
+        "not_connected": "Connect your Instagram account first.",
+        "invalid_automation": "Please check the highlighted fields and try again.",
+        "window_closed": "Instagram only allows a reply within 24 hours of the customer's last message.",
+        "send_failed": "Instagram could not send this message. Please try again.",
+        "token_expired": "Your Instagram connection has expired. Reconnect it to continue.",
+        "not_found": "Conversation not found.",
+        "apiFailed": "Instagram could not complete this request. Please try again.",
+        "saveFailed": "Could not save. Please try again.",
+        "loadFailed": "Could not load Instagram details.",
+        "emptyMessage": "Please write a message."
+      }
     }
   },
   "Billing": {
