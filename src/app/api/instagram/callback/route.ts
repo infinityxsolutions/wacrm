@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth/account'
 import { encrypt } from '@/lib/whatsapp/encryption'
 import { createInstagram } from '@/lib/instagram'
-import { instagramRedirectUri } from '@/lib/instagram/connection'
+import { instagramRedirectUri, publicBaseUrl } from '@/lib/instagram/connection'
 import { verifyOAuthState } from '@/lib/instagram/oauth-state'
 import { platformDb } from '@/lib/platform/admin'
 
+// Behind Railway's proxy `request.url` is the internal address (0.0.0.0:8080),
+// so build the redirect from the public site address instead.
 const back = (request: Request, params: Record<string, string>) => {
-  const url = new URL('/instagram', request.url)
+  const url = new URL('/instagram', publicBaseUrl(request))
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
   return NextResponse.redirect(url, 303)
 }
