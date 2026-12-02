@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { assertWritable, getEntitlements, planErrorFromDb } from '@/lib/billing/entitlements'
-import { parseAutomationInput } from '@/lib/instagram/automation-input'
+import { MAX_ICE_BREAKERS, parseAutomationInput } from '@/lib/instagram/automation-input'
 import { getPublicConnection } from '@/lib/instagram/connection'
 import { leadDestinationValid } from '@/lib/instagram/lead-destination'
 import { InstagramRouteError, instagramErrorResponse } from '@/lib/instagram/route-errors'
@@ -48,6 +48,17 @@ export async function POST(request: Request) {
 
     const connection = await getPublicConnection(supabase, accountId)
     if (!connection) throw new InstagramRouteError('not_connected', 409)
+
+    if (parsed.value.trigger_source === 'ice_breaker') {
+      const { count } = await supabase
+        .from('instagram_automations')
+        .select('id', { count: 'exact', head: true })
+        .eq('account_id', accountId)
+        .eq('trigger_source', 'ice_breaker')
+      if ((count ?? 0) >= MAX_ICE_BREAKERS) {
+        return NextResponse.json({ error: t('instagram.errors.tooManyIceBreakers'), code: 'too_many_ice_breakers' }, { status: 409 })
+      }
+    }
 
     const { data, error } = await supabase
       .from('instagram_automations')

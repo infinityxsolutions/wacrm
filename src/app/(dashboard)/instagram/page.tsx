@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { AiPanel } from '@/components/instagram/ai-panel';
 import { AnalyticsPanel } from '@/components/instagram/analytics-panel';
 import { LeadsPanel } from '@/components/instagram/leads-panel';
 import { createClient } from '@/lib/supabase/client';
@@ -23,7 +24,7 @@ interface Connection {
   status: 'active' | 'expired' | 'disconnected';
   token_expires_at: string | null;
 }
-type Source = 'dm' | 'comment' | 'story_reply' | 'story_mention';
+type Source = 'dm' | 'comment' | 'story_reply' | 'story_mention' | 'ice_breaker';
 interface Pipeline {
   id: string;
   name: string;
@@ -60,6 +61,8 @@ interface Convo {
   last_message_at: string;
   last_message_preview: string | null;
   last_inbound_at: string | null;
+  ai_disabled: boolean;
+  ai_handoff_summary: string | null;
 }
 interface Msg {
   id: string;
@@ -181,6 +184,13 @@ export default function InstagramPage() {
     else toast.error((data.error as string) ?? t('failed'));
   };
 
+  /** Publish the active ice-breaker buttons to Instagram (best effort, tells the owner if it fails). */
+  const syncIceBreakers = async () => {
+    const { ok, data } = await api('/api/instagram/ice-breakers/sync', { method: 'POST' });
+    if (!ok || data.synced !== true) toast.error(t('iceSyncFailed'));
+    else toast.success(t('iceSynced'));
+  };
+
   const create = async () => {
     setBusy('create');
     const { ok, data } = await api('/api/instagram/automations', {
@@ -189,9 +199,11 @@ export default function InstagramPage() {
     });
     setBusy(null);
     if (ok) {
+      const wasIce = form.trigger_source === 'ice_breaker';
       setForm(emptyForm);
       toast.success(t('saved'));
       await load();
+      if (wasIce) await syncIceBreakers();
     } else toast.error((data.error as string) ?? t('failed'));
   };
 
@@ -201,12 +213,21 @@ export default function InstagramPage() {
     if (!ok) {
       toast.error((data.error as string) ?? t('failed'));
       await load();
-    }
+    } else if (a.trigger_source === 'ice_breaker') await syncIceBreakers();
   };
 
   const remove = async (a: Automation) => {
     if (!window.confirm(t('deleteConfirm'))) return;
     const { ok, data } = await api(`/api/instagram/automations/${a.id}`, { method: 'DELETE' });
+    if (ok) {
+      await load();
+      if (a.trigger_source === 'ice_breaker') await syncIceBreakers();
+    } else toast.error((data.error as string) ?? t('failed'));
+  };
+
+  /** Pause the AI on one chat, or resume it with a fresh reply allowance. */
+  const setConvoAi = async (id: string, enabled: boolean) => {
+    const { ok, data } = await api(`/api/instagram/conversations/${id}/ai`, { method: 'POST', body: JSON.stringify({ enabled }) });
     if (ok) await load();
     else toast.error((data.error as string) ?? t('failed'));
   };
@@ -239,12 +260,14 @@ export default function InstagramPage() {
 
   const isComment = form.trigger_source === 'comment';
   const isMention = form.trigger_source === 'story_mention';
-  const needsKeywords = form.trigger_type === 'keyword' && !isMention;
+  const isIce = form.trigger_source === 'ice_breaker';
+  const needsKeywords = form.trigger_type === 'keyword' && !isMention && !isIce;
   const hasDm = !(isComment && form.reply_mode === 'public_only');
   const stagesOf = pipelines.find((p) => p.id === form.lead_pipeline_id)?.stages ?? [];
   const formReady =
     form.name.trim() &&
     (!needsKeywords || form.trigger_value.trim()) &&
+    (!isIce || form.trigger_value.trim()) &&
     (form.reply_mode === 'public_only' && isComment ? true : form.dm_message.trim()) &&
     (!(isComment && form.trigger_type === 'any') || form.media_id.trim()) &&
     (!form.capture_phone || !!form.lead_pipeline_id === !!form.lead_stage_id);
@@ -306,6 +329,7 @@ export default function InstagramPage() {
           <TabsList>
             <TabsTrigger value="automations">{t('tabs.automations')}</TabsTrigger>
             <TabsTrigger value="leads">{t('tabs.leads')}</TabsTrigger>
+            <TabsTrigger value="ai">{t('tabs.ai')}</TabsTrigger>
             <TabsTrigger value="inbox">{t('tabs.inbox')}</TabsTrigger>
             <TabsTrigger value="analytics">{t('tabs.analytics')}</TabsTrigger>
           </TabsList>
@@ -325,8 +349,8 @@ export default function InstagramPage() {
                   <div className="space-y-1.5">
                     <Label>{t('form.when')}</Label>
                     <div className="flex flex-wrap gap-2">
-                      {(['dm', 'comment', 'story_reply', 'story_mention'] as const).map((v) => (
-                        <Button key={v} type="button" size="sm" variant={form.trigger_source === v ? 'default' : 'outline'} onClick={() => setForm({ ...form, trigger_source: v, reply_mode: 'both', trigger_type: v === 'story_mention' ? 'any' : form.trigger_type })}>
+                      {(['dm', 'comment', 'story_reply', 'story_mention', 'ice_breaker'] as const).map((v) => (
+                        <Button key={v} type="button" size="sm" variant={form.trigger_source === v ? 'default' : 'outline'} onClick={() => setForm({ ...form, trigger_source: v, reply_mode: 'both', trigger_value: '', trigger_type: v === 'story_mention' || v === 'ice_breaker' ? 'any' : form.trigger_type === 'any' && v === 'dm' ? 'any' : 'keyword' })}>
                           {t(`form.source.${v}`)}
                         </Button>
                       ))}
@@ -335,7 +359,14 @@ export default function InstagramPage() {
                 </div>
 
                 {isMention && <p className="text-sm text-muted-foreground">{t('form.mentionHint')}</p>}
-                <div className={isMention ? 'hidden' : 'space-y-1.5'}>
+                {isIce && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ig_ice">{t('form.iceQuestion')}</Label>
+                    <Input id="ig_ice" value={form.trigger_value} maxLength={80} placeholder={t('form.icePlaceholder')} onChange={(e) => setForm({ ...form, trigger_value: e.target.value })} />
+                    <p className="text-xs text-muted-foreground">{t('form.iceHint')}</p>
+                  </div>
+                )}
+                <div className={isMention || isIce ? 'hidden' : 'space-y-1.5'}>
                   <Label>{t('form.match')}</Label>
                   <div className="flex gap-2">
                     {(['keyword', 'any'] as const).map((v) => (
@@ -498,6 +529,10 @@ export default function InstagramPage() {
             <LeadsPanel />
           </TabsContent>
 
+          <TabsContent value="ai">
+            <AiPanel pipelines={pipelines} tags={tagRows} />
+          </TabsContent>
+
           <TabsContent value="analytics">
             <AnalyticsPanel />
           </TabsContent>
@@ -510,7 +545,10 @@ export default function InstagramPage() {
                   {convos.map((c) => (
                     <li key={c.id}>
                       <button type="button" className={`w-full p-3 text-left hover:bg-muted ${activeId === c.id ? 'bg-muted' : ''}`} onClick={() => void openConvo(c.id)}>
-                        <p className="truncate font-medium">{c.sender_username ? `@${c.sender_username}` : c.ig_sender_id}</p>
+                        <p className="flex items-center gap-2 truncate font-medium">
+                          {c.sender_username ? `@${c.sender_username}` : c.ig_sender_id}
+                          {c.ai_handoff_summary && <Badge variant="destructive">{t('inbox.needsPerson')}</Badge>}
+                        </p>
                         <p className="truncate text-xs text-muted-foreground">{c.last_message_preview}</p>
                       </button>
                     </li>
@@ -521,12 +559,20 @@ export default function InstagramPage() {
                     <p className="text-sm text-muted-foreground">{t('inbox.pick')}</p>
                   ) : (
                     <>
+                      {(active.ai_handoff_summary || active.ai_disabled) && (
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted p-2 text-xs">
+                          <span>{active.ai_handoff_summary ?? t('inbox.aiPaused')}</span>
+                          <Button size="sm" variant="outline" onClick={() => void setConvoAi(active.id, true)}>
+                            {t('inbox.resumeAi')}
+                          </Button>
+                        </div>
+                      )}
                       <div className="flex-1 space-y-2 overflow-auto pb-3">
                         {msgs.map((m) => (
                           <div key={m.id} className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${m.direction === 'out' ? 'ml-auto bg-primary text-primary-foreground' : 'bg-muted'}`}>
                             <p className="whitespace-pre-wrap">{m.content}</p>
                             <p className="mt-1 text-[10px] opacity-70">
-                              {m.source === 'automation' ? `${t('inbox.auto')} · ` : ''}
+                              {m.source === 'automation' ? `${t('inbox.auto')} · ` : m.source === 'ai' ? `${t('inbox.ai')} · ` : ''}
                               {new Date(m.created_at).toLocaleString()}
                             </p>
                           </div>

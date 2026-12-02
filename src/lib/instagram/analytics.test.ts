@@ -21,6 +21,7 @@ const seed = (): Record<string, Row[]> => ({
     { account_id: A, direction: 'in', source: 'user', content: '💬 Comment: link', created_at: day(2) },
     { account_id: A, direction: 'out', source: 'automation', content: 'Rs 499', created_at: day(1) },
     { account_id: A, direction: 'out', source: 'inbox', content: 'manual', created_at: day(1) },
+    { account_id: A, direction: 'out', source: 'ai', content: 'ai reply', created_at: day(1) },
     { account_id: A, direction: 'in', source: 'user', content: 'old', created_at: day(60) },
     { account_id: 'OTHER', direction: 'in', source: 'user', content: 'other tenant', created_at: day(1) },
   ],
@@ -49,6 +50,7 @@ describe('getInstagramAnalytics', () => {
       inboundMessages: 2,
       commentsHandled: 1,
       automatedReplies: 1,
+      aiReplies: 1,
       leads: { total: 4, new: 1, booked: 1, won: 1, lost: 1, contacted: 0 },
       funnel: { engaged: 2, leads: 4, booked: 2, won: 1 },
     })

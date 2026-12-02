@@ -70,7 +70,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     })
     await supabase
       .from('instagram_conversations')
-      .update({ last_message_at: new Date().toISOString(), last_message_preview: text.slice(0, 140) })
+      .update({ last_message_at: new Date().toISOString(), last_message_preview: text.slice(0, 140), ai_disabled: true })
       .eq('id', c.id)
     return NextResponse.json({ success: true })
   } catch (err) {

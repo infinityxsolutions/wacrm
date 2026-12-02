@@ -9,6 +9,7 @@ export interface InstagramAnalytics {
   inboundMessages: number
   commentsHandled: number
   automatedReplies: number
+  aiReplies: number
   leads: Record<LeadStatus, number> & { total: number }
   funnel: { engaged: number; leads: number; booked: number; won: number }
   rates: { leadRate: number; winRate: number }
@@ -39,12 +40,13 @@ export async function getInstagramAnalytics(
   }
   const msgs = () => db.from('instagram_messages').select('id', { count: 'exact', head: true }).eq('account_id', accountId).gte('created_at', since)
 
-  const [engaged, newConversations, inboundMessages, commentsHandled, automatedReplies, leadRows, autoRows] = await Promise.all([
+  const [engaged, newConversations, inboundMessages, commentsHandled, automatedReplies, aiReplies, leadRows, autoRows] = await Promise.all([
     count(db.from('instagram_conversations').select('id', { count: 'exact', head: true }).eq('account_id', accountId).gte('last_message_at', since)),
     count(db.from('instagram_conversations').select('id', { count: 'exact', head: true }).eq('account_id', accountId).gte('created_at', since)),
     count(msgs().eq('direction', 'in')),
     count(msgs().eq('direction', 'in').like('content', '💬 Comment:%')),
     count(msgs().eq('direction', 'out').eq('source', 'automation')),
+    count(msgs().eq('direction', 'out').eq('source', 'ai')),
     db.from('instagram_leads').select('status, automation_id').eq('account_id', accountId).gte('captured_at', since).limit(5000),
     db.from('instagram_automations').select('id, name, hit_count').eq('account_id', accountId).order('hit_count', { ascending: false }).limit(5),
   ])
@@ -68,6 +70,7 @@ export async function getInstagramAnalytics(
     inboundMessages,
     commentsHandled,
     automatedReplies,
+    aiReplies,
     leads,
     funnel: { engaged, leads: leads.total, booked, won: leads.won },
     rates: { leadRate: pct(leads.total, engaged), winRate: pct(leads.won, leads.total) },
