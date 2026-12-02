@@ -312,3 +312,187 @@ describe('lead capture', () => {
     expect(t.tables.instagram_leads ?? []).toHaveLength(0)
   })
 })
+
+// ---------------------------------------------------------------------------
+// Phase 2b: ice breakers and the AI agent
+// ---------------------------------------------------------------------------
+import type { AiConfig } from '@/lib/ai/types'
+import type { AiDeps } from './processor'
+
+const aiConfig = (over: Partial<AiConfig> = {}): AiConfig => ({
+  provider: 'anthropic', model: 'm', baseUrl: null, apiKey: 'k', systemPrompt: 'We are Shine Studio.', isActive: true,
+  autoReplyEnabled: false, autoReplyMaxPerConversation: 3, handoffAgentId: null, embeddingsApiKey: null, ...over,
+})
+
+function aiDeps(reply: unknown, over: Partial<AiDeps> = {}) {
+  const generate = vi.fn(async () => ({ text: typeof reply === 'string' ? reply : JSON.stringify(reply), handoff: false, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } }))
+  const deps = {
+    loadConfig: vi.fn(async () => aiConfig()),
+    allowed: vi.fn(async () => true),
+    retrieve: vi.fn(async () => ['Ceramic coating: Rs 18000']),
+    generate,
+    logUsage: vi.fn(async () => {}),
+    ...over,
+  } as unknown as AiDeps & { generate: typeof generate; logUsage: ReturnType<typeof vi.fn>; loadConfig: ReturnType<typeof vi.fn> }
+  return deps
+}
+
+const aiSettings = (over: Row = {}): Row => ({
+  connection_id: 'conn1', enabled: true, max_replies: 2, ask_phone: true, goal: 'book a detailing appointment',
+  guardrails: 'Never quote a discount.', lead_pipeline_id: null, lead_stage_id: null, lead_tag_id: null, ...over,
+})
+
+function aiWorld(reply: unknown, opts: { rules?: Row[]; settings?: Row | null; ai?: Partial<AiDeps>; account?: string } = {}) {
+  const agent = aiDeps(reply, opts.ai)
+  const f = fakeDb(
+    {
+      instagram_connections: [conn({ account_id: opts.account ?? 'A', connected_by: 'OWNER' })],
+      instagram_automations: opts.rules ?? [],
+      instagram_ai_settings: opts.settings === null ? [] : [opts.settings ?? aiSettings()],
+      accounts: [{ id: 'A', default_currency: 'INR' }],
+    },
+    UNIQUE,
+    () => NOW,
+  )
+  const a = api()
+  const deps = { db: f.db, api: a, crypto, isWritable: async () => true, now: () => NOW, random: () => 0, ai: agent }
+  return { ...f, a, agent, run: (body: unknown) => processInstagramWebhook(deps, body) }
+}
+
+describe('ice breakers', () => {
+  const ice = (over: Row = {}) => rule({ id: 'ib1', trigger_source: 'ice_breaker', trigger_type: 'any', trigger_value: 'Get a quote', dm_message: 'Sure! Which car do you have?', ...over })
+  const tap = (payload: string, mid = 'pb1', via: 'postback' | 'quick' = 'postback') => ({
+    entry: [{ id: 'IG1', messaging: [via === 'postback'
+      ? { sender: { id: 'U1' }, timestamp: 5, postback: { mid, payload, title: 'Get a quote' } }
+      : { sender: { id: 'U1' }, message: { mid, quick_reply: { payload } } }] }],
+  })
+
+  it('answers a tapped button with its rule and records what was tapped', async () => {
+    const t = setup([ice()])
+    const s = await t.run(tap('ICE_BREAKER_ib1'))
+    expect(s.dmsSent).toBe(1)
+    expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Sure! Which car do you have?')
+    expect(t.tables.instagram_messages![0]!.content).toBe('🔘 Tapped: Get a quote')
+  })
+
+  it('also reads the payload from a quick reply, and can collect a lead', async () => {
+    const t = setup([ice({ capture_phone: true, capture_prompt: 'Your number?' })])
+    await t.run(tap('ICE_BREAKER_ib1', 'pb2', 'quick'))
+    expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Sure! Which car do you have?\n\nYour number?')
+    expect(t.tables.instagram_conversations![0]!.awaiting).toBe('phone')
+  })
+
+  it('ignores unknown, inactive and foreign payloads, and a repeated tap', async () => {
+    const t = setup([ice(), ice({ id: 'off', trigger_value: 'Off', is_active: false })])
+    expect((await t.run(tap('ICE_BREAKER_nope', 'a'))).dmsSent).toBe(0)
+    expect((await t.run(tap('SOMETHING_ELSE', 'b'))).dmsSent).toBe(0)
+    expect((await t.run(tap('ICE_BREAKER_off', 'c'))).dmsSent).toBe(0)
+    await t.run(tap('ICE_BREAKER_ib1', 'd'))
+    await t.run(tap('ICE_BREAKER_ib1', 'd'))
+    expect(t.a.sendDm).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('AI agent', () => {
+  it('answers a message no rule matched, grounded in the goal, rules and knowledge base', async () => {
+    const t = aiWorld({ reply: 'Ceramic coating starts at Rs 18,000. Which car do you have?', actions: [] })
+    const s = await t.run(dm('m1', 'how much is ceramic coating'))
+    expect(s).toMatchObject({ aiReplies: 1, dmsSent: 1, failed: 0 })
+    expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Ceramic coating starts at Rs 18,000. Which car do you have?')
+    const prompt = (t.agent.generate.mock.calls[0] as unknown as [{ systemPrompt: string; messages: unknown }])[0].systemPrompt
+    expect(prompt).toContain('book a detailing appointment')
+    expect(prompt).toContain('Never quote a discount.')
+    expect(prompt).toContain('Ceramic coating: Rs 18000')
+    expect(t.tables.instagram_messages!.map((m) => m.source)).toEqual(['user', 'ai'])
+    expect(t.tables.instagram_ai_actions!.map((a) => a.action)).toEqual(['reply'])
+    expect(t.agent.logUsage).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves messages to a matching rule, and does nothing when the AI is off or not set up', async () => {
+    const rules = [rule({ trigger_value: 'price' })]
+    const ruled = aiWorld({ reply: 'x', actions: [] }, { rules })
+    await ruled.run(dm('m1', 'price?'))
+    expect(ruled.agent.generate).not.toHaveBeenCalled()
+    const off = aiWorld({ reply: 'x', actions: [] }, { settings: aiSettings({ enabled: false }) })
+    await off.run(dm('m1', 'hello'))
+    expect(off.agent.generate).not.toHaveBeenCalled()
+    const none = aiWorld({ reply: 'x', actions: [] }, { settings: null })
+    await none.run(dm('m1', 'hello'))
+    expect(none.a.sendDm).not.toHaveBeenCalled()
+    const inactive = aiWorld({ reply: 'x', actions: [] }, { ai: { loadConfig: vi.fn(async () => aiConfig({ isActive: false })) } })
+    await inactive.run(dm('m1', 'hello'))
+    expect(inactive.a.sendDm).not.toHaveBeenCalled()
+    const capped = aiWorld({ reply: 'x', actions: [] }, { ai: { allowed: vi.fn(async () => false) } })
+    await capped.run(dm('m1', 'hello'))
+    expect(capped.a.sendDm).not.toHaveBeenCalled()
+  })
+
+  it('does not answer comments with the AI', async () => {
+    const t = aiWorld({ reply: 'x', actions: [] })
+    await t.run(comment('cm1', 'nice car'))
+    expect(t.agent.generate).not.toHaveBeenCalled()
+  })
+
+  it('stops at the owner reply cap', async () => {
+    const t = aiWorld({ reply: 'ok', actions: [] }, { settings: aiSettings({ max_replies: 2 }) })
+    await t.run(dm('m1', 'one'))
+    await t.run(dm('m2', 'two'))
+    await t.run(dm('m3', 'three'))
+    expect(t.a.sendDm).toHaveBeenCalledTimes(2)
+  })
+
+  it('turns a phone number the customer wrote into a lead, with the AI note, and sends only its own reply', async () => {
+    const PIPE = randomUUID(), STAGE = randomUUID()
+    const t = aiWorld(
+      { reply: 'Thanks Rahul, we will WhatsApp you.', actions: [{ type: 'capture_phone', phone: '9876543210' }, { type: 'add_note', text: 'Creta, ceramic coating' }] },
+      { settings: aiSettings({ lead_pipeline_id: PIPE, lead_stage_id: STAGE }) },
+    )
+    await t.run(dm('m1', 'I have a Creta, reach me on 9876543210'))
+    expect(t.tables.instagram_leads![0]).toMatchObject({ phone: '919876543210', source: 'dm', notes: 'Creta, ceramic coating' })
+    expect(t.a.sendDm).toHaveBeenCalledTimes(1)
+    expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Thanks Rahul, we will WhatsApp you.')
+    expect(t.tables.instagram_ai_actions!.map((a) => a.action)).toEqual(['capture_phone', 'add_note', 'reply'])
+  })
+
+  it('logs and ignores an invalid action but still replies', async () => {
+    const t = aiWorld({ reply: 'Sure!', actions: [{ type: 'capture_phone', phone: 'nope' }, { type: 'delete_everything' }] })
+    await t.run(dm('m1', 'hello'))
+    expect(t.a.sendDm).toHaveBeenCalledTimes(1)
+    expect(t.tables.instagram_leads ?? []).toHaveLength(0)
+    expect(t.tables.instagram_ai_actions!.filter((a) => a.action === 'blocked')).toHaveLength(2)
+  })
+
+  it('hands over to a person, pauses the AI there and tells the team why', async () => {
+    const t = aiWorld({ reply: '', actions: [{ type: 'handoff', reason: 'Wants a refund' }] })
+    await t.run(dm('m1', 'I want my money back'))
+    expect(t.a.sendDm).not.toHaveBeenCalled()
+    expect(t.tables.instagram_conversations![0]).toMatchObject({ ai_disabled: true })
+    expect(String(t.tables.instagram_conversations![0]!.ai_handoff_summary)).toContain('I want my money back')
+    expect(t.tables.instagram_ai_actions![0]).toMatchObject({ action: 'handoff', detail: 'Wants a refund' })
+    await t.run(dm('m2', 'hello??'))
+    expect(t.agent.generate).toHaveBeenCalledTimes(1)
+  })
+
+  it('treats a bare phone number as a lead without calling the AI', async () => {
+    const t = aiWorld({ reply: 'x', actions: [] })
+    const s = await t.run(dm('m1', '9876543210'))
+    expect(s.leads).toBe(1)
+    expect(t.agent.generate).not.toHaveBeenCalled()
+    expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, expect.stringContaining('Thank you'))
+  })
+
+  it('survives a provider failure without sending anything', async () => {
+    const t = aiWorld({ reply: 'x', actions: [] }, { ai: { generate: vi.fn(async () => { throw new Error('provider down') }) } })
+    const s = await t.run(dm('m1', 'hello'))
+    expect(s.failed).toBe(1)
+    expect(t.a.sendDm).not.toHaveBeenCalled()
+  })
+
+  it('does nothing for read-only accounts', async () => {
+    const agent = aiDeps({ reply: 'x', actions: [] })
+    const f = fakeDb({ instagram_connections: [conn()], instagram_automations: [], instagram_ai_settings: [aiSettings()] }, UNIQUE, () => NOW)
+    const a = api()
+    await processInstagramWebhook({ db: f.db, api: a, crypto, isWritable: async () => false, now: () => NOW, ai: agent }, dm('m1', 'hello'))
+    expect(agent.generate).not.toHaveBeenCalled()
+  })
+})

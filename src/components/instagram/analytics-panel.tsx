@@ -13,6 +13,7 @@ interface Analytics {
   inboundMessages: number;
   commentsHandled: number;
   automatedReplies: number;
+  aiReplies: number;
   leads: { total: number; new: number; contacted: number; booked: number; won: number; lost: number };
   funnel: { engaged: number; leads: number; booked: number; won: number };
   rates: { leadRate: number; winRate: number };
@@ -93,6 +94,7 @@ export function AnalyticsPanel() {
             ['inboundMessages', data.inboundMessages],
             ['commentsHandled', data.commentsHandled],
             ['automatedReplies', data.automatedReplies],
+            ['aiReplies', data.aiReplies],
           ] as const
         ).map(([k, v]) => (
           <Card key={k}>

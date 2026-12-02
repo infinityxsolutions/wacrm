@@ -17,15 +17,47 @@
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { AiConfig, ChatMessage, GenerateResult, AiUsage } from '@/lib/ai/types'
+import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
+import { parseDecision } from './ai-decision'
 import type { InstagramApi } from './instagram.types'
 import { parseLeadPhone } from './lead-phone'
 import { captureLead, resolveOwnerUserId } from './leads'
-import { pickAutomation, type AutomationRule, type RuleSource } from './matching'
+import { findIceBreaker, pickAutomation, type AutomationRule, type RuleSource } from './matching'
 import { getAccessToken } from './tokens'
+
+/** The business's AI agent, injected so the processor stays testable. */
+export interface AiDeps {
+  loadConfig: (accountId: string) => Promise<AiConfig | null>
+  /** Rate limit and plan allowance check. */
+  allowed: (accountId: string, config: AiConfig) => Promise<boolean>
+  retrieve: (accountId: string, config: AiConfig, query: string) => Promise<string[]>
+  generate: (args: { config: AiConfig; systemPrompt: string; messages: ChatMessage[] }) => Promise<GenerateResult>
+  logUsage: (args: {
+    accountId: string
+    provider: AiConfig['provider']
+    model: string
+    usage: AiUsage | null
+    keySource?: 'own' | 'platform'
+  }) => Promise<void>
+}
+
+export interface AiSettings {
+  enabled: boolean
+  max_replies: number
+  ask_phone: boolean
+  goal: string
+  guardrails: string
+  lead_pipeline_id: string | null
+  lead_stage_id: string | null
+  lead_tag_id: string | null
+}
 
 export interface ProcessorDeps {
   db: SupabaseClient
   api: InstagramApi
+  /** Absent = AI replies are off everywhere. */
+  ai?: AiDeps
   crypto: { encrypt: (s: string) => string; decrypt: (s: string) => string }
   /** Whether the business may change data (plan active). Unknown = true. */
   isWritable: (accountId: string) => Promise<boolean>
@@ -39,6 +71,7 @@ export interface ProcessSummary {
   dmsSent: number
   commentsReplied: number
   leads: number
+  aiReplies: number
   skipped: number
   failed: number
 }
@@ -60,6 +93,7 @@ interface ConvoState {
   awaitingAutomationId: string | null
   awaitingAttempts: number
   awaitingSince: string | null
+  aiDisabled: boolean
 }
 
 export const DEFAULT_PUBLIC_REPLIES = ['Check your DMs! 📥', 'Sent! 🔥', 'Check inbox! ✨']
@@ -74,10 +108,12 @@ const MAX_NUDGES = 1
 interface MessagingEvent {
   sender?: { id?: string }
   timestamp?: number
+  postback?: { mid?: string; payload?: string; title?: string }
   message?: {
     mid?: string
     text?: string
     is_echo?: boolean
+    quick_reply?: { payload?: string }
     reply_to?: { story?: { id?: string } }
     attachments?: { type?: string }[]
   }
@@ -103,7 +139,7 @@ interface WebhookBody {
 type CommentValue = NonNullable<NonNullable<NonNullable<WebhookBody['entry']>[number]['changes']>[number]['value']>
 
 export async function processInstagramWebhook(deps: ProcessorDeps, body: unknown): Promise<ProcessSummary> {
-  const s: ProcessSummary = { entries: 0, stored: 0, dmsSent: 0, commentsReplied: 0, leads: 0, skipped: 0, failed: 0 }
+  const s: ProcessSummary = { entries: 0, stored: 0, dmsSent: 0, commentsReplied: 0, leads: 0, aiReplies: 0, skipped: 0, failed: 0 }
   const entries = (body as WebhookBody | null)?.entry
   if (!Array.isArray(entries)) return s
 
@@ -142,10 +178,18 @@ async function processEntry(deps: ProcessorDeps, entry: NonNullable<WebhookBody[
   if (ruleErr) throw ruleErr
   const rules = (ruleData ?? []) as AutomationRule[]
   const writable = await deps.isWritable(conn.account_id).catch(() => true)
+  const { data: aiData } = deps.ai
+    ? await deps.db
+        .from('instagram_ai_settings')
+        .select('enabled, max_replies, ask_phone, goal, guardrails, lead_pipeline_id, lead_stage_id, lead_tag_id')
+        .eq('connection_id', conn.id)
+        .maybeSingle()
+    : { data: null }
+  const aiSettings = (aiData as AiSettings | null)?.enabled ? (aiData as AiSettings) : null
 
   for (const event of entry.messaging ?? []) {
     try {
-      await handleInbound(deps, conn, rules, writable, event, s)
+      await handleInbound(deps, conn, rules, writable, aiSettings, event, s)
     } catch (err) {
       s.failed++
       console.error('[instagram webhook] dm failed:', err instanceof Error ? err.message : err)
@@ -178,7 +222,7 @@ async function upsertConversation(
 ): Promise<ConvoState> {
   const { data, error } = await deps.db
     .from('instagram_conversations')
-    .select('id, sender_username, awaiting, awaiting_automation_id, awaiting_attempts, awaiting_since')
+    .select('id, sender_username, awaiting, awaiting_automation_id, awaiting_attempts, awaiting_since, ai_disabled')
     .eq('connection_id', conn.id)
     .eq('ig_sender_id', senderId)
     .maybeSingle()
@@ -190,6 +234,7 @@ async function upsertConversation(
     awaiting_automation_id: string | null
     awaiting_attempts: number
     awaiting_since: string | null
+    ai_disabled: boolean
   } | null
   if (existing) {
     if (username && !existing.sender_username) {
@@ -202,10 +247,11 @@ async function upsertConversation(
       awaitingAutomationId: existing.awaiting_automation_id,
       awaitingAttempts: existing.awaiting_attempts ?? 0,
       awaitingSince: existing.awaiting_since,
+      aiDisabled: existing.ai_disabled === true,
     }
   }
   const fresh = (id: string): ConvoState => ({
-    id, hasUsername: !!username, awaiting: null, awaitingAutomationId: null, awaitingAttempts: 0, awaitingSince: null,
+    id, hasUsername: !!username, awaiting: null, awaitingAutomationId: null, awaitingAttempts: 0, awaitingSince: null, aiDisabled: false,
   })
   const { data: created, error: insErr } = await deps.db
     .from('instagram_conversations')
@@ -230,7 +276,7 @@ async function storeMessage(
   deps: ProcessorDeps,
   conn: ConnectionRow,
   conversationId: string,
-  m: { direction: 'in' | 'out'; source: 'user' | 'automation'; content: string; igMessageId?: string | null; automationId?: string },
+  m: { direction: 'in' | 'out'; source: 'user' | 'automation' | 'ai'; content: string; igMessageId?: string | null; automationId?: string },
   now: Date,
 ): Promise<boolean> {
   const { error } = await deps.db.from('instagram_messages').insert({
@@ -307,20 +353,29 @@ async function handleInbound(
   conn: ConnectionRow,
   rules: AutomationRule[],
   writable: boolean,
+  ai: AiSettings | null,
   event: MessagingEvent,
   s: ProcessSummary,
 ) {
   const msg = event.message
   const senderId = event.sender?.id
-  if (!msg?.mid || !senderId || msg.is_echo || senderId === conn.ig_user_id) return void s.skipped++
+  if (!senderId || msg?.is_echo || senderId === conn.ig_user_id) return void s.skipped++
 
-  const isMention = msg.attachments?.some((a) => a.type === 'story_mention') === true
-  const storyId = msg.reply_to?.story?.id ?? null
-  const text = msg.text?.trim() ?? ''
-  if (!text && !isMention) return void s.skipped++
-  if (!(await claim(deps.db, `dm:${msg.mid}`))) return void s.skipped++
+  // A tapped ice-breaker button arrives as a postback (or a quick reply) carrying our payload.
+  const payload = event.postback?.payload ?? msg?.quick_reply?.payload ?? null
+  const iceRule = findIceBreaker(rules, payload)
+  const isIce = !!payload?.startsWith('ICE_BREAKER_')
+  const mid = event.postback?.mid ?? msg?.mid ?? (isIce ? `${senderId}:${event.timestamp ?? 0}:${payload}` : null)
+  if (!mid) return void s.skipped++
 
-  const source: RuleSource = isMention ? 'story_mention' : storyId ? 'story_reply' : 'dm'
+  const isMention = msg?.attachments?.some((a) => a.type === 'story_mention') === true
+  const storyId = msg?.reply_to?.story?.id ?? null
+  const text = isIce ? '' : (msg?.text?.trim() ?? '')
+  if (!text && !isMention && !isIce) return void s.skipped++
+  if (isIce && !iceRule) return void s.skipped++
+  if (!(await claim(deps.db, `dm:${mid}`))) return void s.skipped++
+
+  const source: RuleSource = isIce ? 'ice_breaker' : isMention ? 'story_mention' : storyId ? 'story_reply' : 'dm'
   const now = deps.now?.() ?? new Date()
   const token = await getAccessToken(deps.db, deps.api, conn, deps.crypto, now)
   const convo = await upsertConversation(deps, conn, senderId, null)
@@ -330,8 +385,14 @@ async function handleInbound(
     if (username) await deps.db.from('instagram_conversations').update({ sender_username: username }).eq('id', convo.id)
   }
 
-  const label = isMention ? '📣 Mentioned you in a story' : storyId ? `📖 Story reply: ${text}` : text
-  if (await storeMessage(deps, conn, convo.id, { direction: 'in', source: 'user', content: label, igMessageId: msg.mid }, now)) {
+  const label = isIce
+    ? `🔘 Tapped: ${iceRule?.trigger_value ?? ''}`
+    : isMention
+      ? '📣 Mentioned you in a story'
+      : storyId
+        ? `📖 Story reply: ${text}`
+        : text
+  if (await storeMessage(deps, conn, convo.id, { direction: 'in', source: 'user', content: label, igMessageId: mid }, now)) {
     s.stored++
   }
   if (!writable) return
@@ -343,17 +404,43 @@ async function handleInbound(
     now.getTime() - new Date(convo.awaitingSince).getTime() < AWAITING_TTL_MS
   if (convo.awaiting === 'phone' && !waiting) await clearAwaiting(deps, convo.id)
 
+  const rule = isIce ? iceRule : pickAutomation(rules, source, text, storyId)
+
   if (waiting && text) {
     const phone = parseLeadPhone(text)
-    if (phone) return void (await completeLead(deps, conn, rules, convo, senderId, phone, token, now, s))
-    // Not a number. If it is a real question that a rule answers, answer it; otherwise nudge.
-    if (!pickAutomation(rules, source, text, storyId)) {
-      return void (await nudgeForPhone(deps, conn, convo, senderId, token, now, s))
+    if (phone) {
+      const waitingRule = rules.find((r) => r.id === convo.awaitingAutomationId) ?? null
+      return void (await completeLead(deps, conn, convo, senderId, phone, token, now, s, {
+        rule: waitingRule,
+        dest: waitingRule,
+        source: waitingRule?.trigger_source ?? 'dm',
+        thanks: waitingRule?.capture_thanks.trim() || DEFAULT_CAPTURE_THANKS,
+      }))
+    }
+    // Not a number. A real question gets an answer (by a rule or the AI); otherwise nudge, unless the AI is on.
+    if (!rule && !ai) return void (await nudgeForPhone(deps, conn, convo, senderId, token, now, s))
+  }
+
+  // With the AI on, a bare phone number from someone who is not a lead yet becomes a lead.
+  if (ai && !rule && !waiting && text && !(await hasLead(deps, convo.id))) {
+    const phone = parseLeadPhone(text)
+    if (phone) {
+      return void (await completeLead(deps, conn, convo, senderId, phone, token, now, s, {
+        rule: null,
+        dest: { lead_pipeline_id: ai.lead_pipeline_id, lead_stage_id: ai.lead_stage_id, lead_tag_id: ai.lead_tag_id },
+        source: 'dm',
+        thanks: DEFAULT_CAPTURE_THANKS,
+      }))
     }
   }
 
-  const rule = pickAutomation(rules, source, text, storyId)
-  if (!rule || !rule.dm_message.trim()) return
+  if (!rule || !rule.dm_message.trim()) {
+    if (!rule && ai && text && (source === 'dm' || source === 'story_reply')) {
+      await agentReply(deps, conn, ai, convo, senderId, token, now, s)
+    }
+    return
+  }
+
   const cooldown = source === 'story_mention' ? COMMENT_COOLDOWN_MS : DM_COOLDOWN_MS
   if (await inCooldown(deps, convo.id, rule.id, cooldown, now)) return void s.skipped++
 
@@ -370,18 +457,25 @@ async function handleInbound(
   await deps.db.rpc('bump_instagram_automation', { p_id: rule.id })
 }
 
+interface LeadOptions {
+  rule: AutomationRule | null
+  dest: { lead_pipeline_id: string | null; lead_stage_id: string | null; lead_tag_id: string | null } | null
+  source: AutomationRule['trigger_source']
+  /** Thank-you to send; null when the caller (the AI) already sent its own reply. */
+  thanks: string | null
+}
+
 async function completeLead(
   deps: ProcessorDeps,
   conn: ConnectionRow,
-  rules: AutomationRule[],
   convo: ConvoState,
   senderId: string,
   phone: string,
   token: string,
   now: Date,
   s: ProcessSummary,
+  opts: LeadOptions,
 ) {
-  const rule = rules.find((r) => r.id === convo.awaitingAutomationId) ?? null
   const { data: convoRow } = await deps.db.from('instagram_conversations').select('sender_username').eq('id', convo.id).maybeSingle()
   const owner = await resolveOwnerUserId(deps.db, conn.account_id, conn.connected_by)
   await captureLead(deps.db, {
@@ -391,19 +485,138 @@ async function completeLead(
     conversationId: convo.id,
     username: (convoRow as { sender_username?: string | null } | null)?.sender_username ?? null,
     phone,
-    rule,
-    source: rule?.trigger_source ?? 'dm',
+    rule: opts.dest
+      ? { id: opts.rule?.id ?? null, trigger_source: opts.source, ...opts.dest }
+      : null,
+    source: opts.source,
   })
   s.leads++
   await clearAwaiting(deps, convo.id)
+  if (!opts.thanks) return
 
-  const thanks = rule?.capture_thanks.trim() || DEFAULT_CAPTURE_THANKS
-  const sent = await deps.api.sendDm(token, { id: senderId }, thanks)
+  const sent = await deps.api.sendDm(token, { id: senderId }, opts.thanks)
   if (sent.ok) {
     s.dmsSent++
-    await storeMessage(deps, conn, convo.id, { direction: 'out', source: 'automation', content: thanks, igMessageId: sent.id ?? null, automationId: rule?.id }, now)
+    await storeMessage(deps, conn, convo.id, { direction: 'out', source: 'automation', content: opts.thanks, igMessageId: sent.id ?? null, automationId: opts.rule?.id }, now)
   } else if (sent.failure === 'token_invalid') {
     await markExpired(deps, conn)
+  }
+}
+
+async function logAction(deps: ProcessorDeps, conn: ConnectionRow, conversationId: string, action: string, detail: string | null) {
+  const { error } = await deps.db
+    .from('instagram_ai_actions')
+    .insert({ account_id: conn.account_id, conversation_id: conversationId, action, detail: detail?.slice(0, 500) ?? null })
+  if (error) console.error('[instagram ai] could not log an action:', error.message)
+}
+
+/**
+ * The AI answers a message no rule matched. It proposes a decision; every
+ * action is validated (see ai-decision.ts) and logged. It stops at the
+ * owner's reply cap and whenever it asks for a person.
+ */
+async function agentReply(
+  deps: ProcessorDeps,
+  conn: ConnectionRow,
+  ai: AiSettings,
+  convo: ConvoState,
+  senderId: string,
+  token: string,
+  now: Date,
+  s: ProcessSummary,
+) {
+  const agent = deps.ai
+  if (!agent || convo.aiDisabled) return void s.skipped++
+
+  const config = await agent.loadConfig(conn.account_id)
+  if (!config || !config.isActive) return void s.skipped++
+  if (!(await agent.allowed(conn.account_id, config))) return void s.skipped++
+
+  const { data: claimed, error: claimErr } = await deps.db.rpc('claim_instagram_ai_reply', {
+    p_conversation: convo.id,
+    p_max: ai.max_replies,
+  })
+  if (claimErr) {
+    console.error('[instagram ai] claim_instagram_ai_reply failed:', claimErr)
+    return void s.failed++
+  }
+  if (claimed !== true) return void s.skipped++
+
+  const { data: rows } = await deps.db
+    .from('instagram_messages')
+    .select('direction, content, created_at')
+    .eq('conversation_id', convo.id)
+    .order('created_at', { ascending: false })
+    .limit(20)
+  const stored = ((rows ?? []) as { direction: 'in' | 'out'; content: string }[]).slice().reverse()
+  const messages = toChatMessages(stored)
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content ?? ''
+  if (!lastUser) return void s.skipped++
+
+  let raw: GenerateResult
+  try {
+    const knowledge = await agent.retrieve(conn.account_id, config, lastUser).catch(() => [] as string[])
+    const systemPrompt = buildInstagramPrompt({
+      userPrompt: config.systemPrompt,
+      knowledge,
+      askPhone: ai.ask_phone,
+      goal: ai.goal,
+      guardrails: ai.guardrails,
+    })
+    raw = await agent.generate({ config, systemPrompt, messages })
+  } catch (err) {
+    s.failed++
+    console.error('[instagram ai] generation failed:', err instanceof Error ? err.message : err)
+    return
+  }
+  void agent.logUsage({ accountId: conn.account_id, provider: config.provider, model: config.model, usage: raw.usage, keySource: config.keySource })
+
+  // generateReply strips the hand-over marker and flags it; keep the flag.
+  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text)
+  for (const note of decision.rejected) await logAction(deps, conn, convo.id, 'blocked', note)
+
+  if (decision.handoff) {
+    const reason = decision.actions.find((a) => a.type === 'handoff')
+    await deps.db
+      .from('instagram_conversations')
+      .update({ ai_disabled: true, ai_handoff_summary: handoffSummary(lastUser), ai_handoff_at: now.toISOString() })
+      .eq('id', convo.id)
+    await logAction(deps, conn, convo.id, 'handoff', reason && reason.type === 'handoff' ? reason.reason : null)
+    return
+  }
+
+  for (const action of decision.actions) {
+    if (action.type === 'capture_phone') {
+      if (await hasLead(deps, convo.id)) continue
+      await completeLead(deps, conn, convo, senderId, action.phone, token, now, s, {
+        rule: null,
+        dest: { lead_pipeline_id: ai.lead_pipeline_id, lead_stage_id: ai.lead_stage_id, lead_tag_id: ai.lead_tag_id },
+        source: 'dm',
+        thanks: null,
+      })
+      await logAction(deps, conn, convo.id, 'capture_phone', `+${action.phone}`)
+    } else if (action.type === 'add_note') {
+      const { data: lead } = await deps.db.from('instagram_leads').select('id, notes').eq('conversation_id', convo.id).maybeSingle()
+      const l = lead as { id: string; notes: string | null } | null
+      if (l) {
+        const merged = [l.notes, action.text].filter(Boolean).join('\n').slice(0, 1000)
+        await deps.db.from('instagram_leads').update({ notes: merged }).eq('id', l.id)
+      }
+      await logAction(deps, conn, convo.id, 'add_note', action.text)
+    }
+  }
+
+  if (decision.reply) {
+    const sent = await deps.api.sendDm(token, { id: senderId }, decision.reply)
+    if (sent.ok) {
+      s.dmsSent++
+      s.aiReplies++
+      await storeMessage(deps, conn, convo.id, { direction: 'out', source: 'ai', content: decision.reply, igMessageId: sent.id ?? null }, now)
+      await logAction(deps, conn, convo.id, 'reply', decision.reply)
+    } else {
+      s.failed++
+      if (sent.failure === 'token_invalid') await markExpired(deps, conn)
+    }
   }
 }
 

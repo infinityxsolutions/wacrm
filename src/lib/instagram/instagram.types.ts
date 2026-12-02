@@ -40,6 +40,8 @@ export interface InstagramApi {
   /** Send a text DM. `recipient` is a user id, or a comment id for a private reply. */
   sendDm(token: string, recipient: { id: string } | { commentId: string }, text: string): Promise<IgSendResult>
   replyToComment(token: string, commentId: string, text: string): Promise<IgSendResult>
+  /** Replace the account's ice-breaker buttons (up to 4). An empty list clears them. */
+  setIceBreakers(token: string, items: { question: string; payload: string }[]): Promise<boolean>
   getUsername(token: string, igScopedId: string): Promise<string | null>
   listMedia(token: string): Promise<IgMedia[]>
 }

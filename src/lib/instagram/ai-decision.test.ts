@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import { parseDecision } from './ai-decision'
+import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
+
+describe('parseDecision', () => {
+  it('reads a reply, even with code fences or text around the JSON', () => {
+    expect(parseDecision('{"reply":"Hi! What car do you have?","actions":[]}')).toMatchObject({ reply: 'Hi! What car do you have?', handoff: false, actions: [] })
+    expect(parseDecision('```json\n{"reply":"Sure","actions":[]}\n```').reply).toBe('Sure')
+    expect(parseDecision('Here you go: {"reply":"Sure","actions":[]} done').reply).toBe('Sure')
+  })
+
+  it('runs only validated actions', () => {
+    const d = parseDecision(JSON.stringify({
+      reply: 'Thanks!',
+      actions: [
+        { type: 'capture_phone', phone: '98765 43210' },
+        { type: 'add_note', text: 'Creta, wants ceramic coating' },
+      ],
+    }))
+    expect(d.actions).toEqual([
+      { type: 'capture_phone', phone: '919876543210' },
+      { type: 'add_note', text: 'Creta, wants ceramic coating' },
+    ])
+    expect(d.rejected).toEqual([])
+  })
+
+  it('rejects a bad phone number, empty notes and unknown actions, and caps the count', () => {
+    const d = parseDecision(JSON.stringify({
+      reply: 'ok',
+      actions: [
+        { type: 'capture_phone', phone: 'call me maybe' },
+        { type: 'add_note', text: '   ' },
+        { type: 'refund_customer', amount: 5000 },
+        { type: 'add_note', text: 'fourth is cut off' },
+      ],
+    }))
+    expect(d.actions).toEqual([])
+    expect(d.rejected).toEqual([
+      'capture_phone: not a valid phone number',
+      'add_note: empty note',
+      'unknown action: refund_customer',
+    ])
+    expect(d.reply).toBe('ok')
+  })
+
+  it('hands over on the marker, an explicit handoff, or nothing to say', () => {
+    expect(parseDecision('[[HANDOFF]]')).toMatchObject({ handoff: true, reply: '' })
+    const h = parseDecision('{"reply":"I will check","actions":[{"type":"handoff","reason":"Customer is upset"}]}')
+    expect(h).toMatchObject({ handoff: true, reply: '', actions: [{ type: 'handoff', reason: 'Customer is upset' }] })
+    expect(parseDecision('{"reply":"","actions":[]}').handoff).toBe(true)
+    expect(parseDecision('{"handoff":true,"reply":"x"}')).toMatchObject({ handoff: true, reply: '' })
+  })
+
+  it('accepts a plain-text reply but never sends broken JSON to a customer', () => {
+    expect(parseDecision('Sure, we open at 9.')).toMatchObject({ reply: 'Sure, we open at 9.', handoff: false })
+    expect(parseDecision('{"reply": "oops')).toMatchObject({ handoff: true, reply: '' })
+    expect(parseDecision('')).toMatchObject({ handoff: true })
+  })
+
+  it('limits the reply and note length', () => {
+    const d = parseDecision(JSON.stringify({ reply: 'x'.repeat(5000), actions: [{ type: 'add_note', text: 'n'.repeat(500) }] }))
+    expect(d.reply).toHaveLength(1000)
+    expect(d.actions[0]).toMatchObject({ type: 'add_note' })
+    expect((d.actions[0] as { text: string }).text).toHaveLength(200)
+  })
+})
+
+describe('AI prompt', () => {
+  it('includes the goal, the owner rules, the output contract and the phone invitation', () => {
+    const p = buildInstagramPrompt({ userPrompt: 'We are Shine Studio.', knowledge: ['Ceramic coating: Rs 18000'], askPhone: true, goal: 'book a detailing appointment', guardrails: 'Never quote a discount.' })
+    expect(p).toContain('We are Shine Studio.')
+    expect(p).toContain('Ceramic coating: Rs 18000')
+    expect(p).toContain('book a detailing appointment')
+    expect(p).toContain('Never quote a discount.')
+    expect(p).toContain('ONE JSON object')
+    expect(p).toContain('capture_phone')
+    expect(p).toContain('WhatsApp phone number')
+    expect(p).toContain('Instagram direct messages')
+  })
+  it('leaves out the phone invitation when switched off', () => {
+    expect(buildInstagramPrompt({ userPrompt: null, knowledge: [], askPhone: false })).not.toContain('WhatsApp phone number')
+  })
+})
+
+describe('toChatMessages', () => {
+  it('maps directions to roles, merges same-side turns, drops public-reply notes and leading assistant turns', () => {
+    const out = toChatMessages([
+      { direction: 'out', content: 'Welcome!' },
+      { direction: 'in', content: 'hi' },
+      { direction: 'in', content: 'price?' },
+      { direction: 'out', content: '↩ Public reply: Sent!' },
+      { direction: 'out', content: 'Rs 499' },
+      { direction: 'in', content: '  ' },
+    ])
+    expect(out).toEqual([{ role: 'user', content: 'hi\nprice?' }, { role: 'assistant', content: 'Rs 499' }])
+  })
+  it('summarises a handoff for the team', () => {
+    expect(handoffSummary('I want a refund')).toContain('I want a refund')
+    expect(handoffSummary(null)).toBe('The AI handed this chat to a person.')
+  })
+})

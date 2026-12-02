@@ -3039,7 +3039,8 @@
         "saveFailed": "Could not save. Please try again.",
         "loadFailed": "Could not load Instagram details.",
         "emptyMessage": "Please write a message.",
-        "invalidLead": "Please choose a valid status."
+        "invalidLead": "Please choose a valid status.",
+        "tooManyIceBreakers": "Instagram allows up to 4 ice breakers. Delete one to add another."
       }
     }
   },
@@ -3371,7 +3372,8 @@
       "automations": "Automations",
       "inbox": "Inbox",
       "leads": "Leads",
-      "analytics": "Funnel"
+      "analytics": "Funnel",
+      "ai": "AI agent"
     },
     "form": {
       "title": "New automation",
@@ -3382,7 +3384,8 @@
         "dm": "Sends a message",
         "comment": "Comments on a post",
         "story_reply": "Replies to your story",
-        "story_mention": "Mentions you in a story"
+        "story_mention": "Mentions you in a story",
+        "ice_breaker": "Taps an ice-breaker button"
       },
       "match": "And the text…",
       "matchType": {
@@ -3409,7 +3412,10 @@
       "publicPlaceholder": "Check your DMs!\nSent, check your inbox!",
       "publicHint": "We pick one at random. Leave empty to use friendly defaults.",
       "create": "Create automation",
-      "mentionHint": "Replies to anyone who mentions your account in their story. It always sends your message."
+      "mentionHint": "Replies to anyone who mentions your account in their story. It always sends your message.",
+      "iceQuestion": "Button text people tap",
+      "icePlaceholder": "Get a quote",
+      "iceHint": "Instagram shows up to 4 of these when someone opens a new chat. 80 characters at most."
     },
     "list": {
       "title": "Your automations",
@@ -3426,7 +3432,11 @@
       "pick": "Pick a conversation.",
       "auto": "Automatic",
       "replyPlaceholder": "Write a reply…",
-      "windowClosed": "Instagram only allows a reply within 24 hours of the customer's last message."
+      "windowClosed": "Instagram only allows a reply within 24 hours of the customer's last message.",
+      "needsPerson": "Needs a person",
+      "aiPaused": "The AI is paused on this chat.",
+      "resumeAi": "Resume AI",
+      "ai": "AI"
     },
     "capture": {
       "toggle": "Turn people into leads",
@@ -3459,7 +3469,8 @@
         "dm": "Direct message",
         "comment": "Comment",
         "story_reply": "Story reply",
-        "story_mention": "Story mention"
+        "story_mention": "Story mention",
+        "ice_breaker": "Ice-breaker button"
       }
     },
     "analytics": {
@@ -3478,11 +3489,50 @@
         "newConversations": "New conversations",
         "inboundMessages": "Messages and comments received",
         "commentsHandled": "Comments handled",
-        "automatedReplies": "Automatic replies sent"
+        "automatedReplies": "Automatic replies sent",
+        "aiReplies": "AI replies sent"
       },
       "top": "Your automations",
       "noAutomations": "No automations yet.",
       "autoStats": "{hits} replies · {leads} leads"
+    },
+    "iceSynced": "Ice breakers published to Instagram",
+    "iceSyncFailed": "Saved, but Instagram did not accept the ice breakers. Check that the webhook permissions are on and reconnect Instagram.",
+    "ai": {
+      "title": "AI agent",
+      "desc": "Let your AI agent answer Instagram messages no rule covers, work toward your goal, and turn chats into leads.",
+      "notReady": "Your AI agent is not set up yet. Add your AI details under AI Agents first, then come back to switch this on.",
+      "enable": "Let the AI reply to Instagram messages",
+      "enableHint": "It only answers messages that none of your automations answer. It stops after your reply limit, and hands over to a person when it is unsure.",
+      "goal": "Your goal for these chats",
+      "goalPlaceholder": "Book a detailing appointment for the customer's car",
+      "rules": "Rules the AI must follow",
+      "rulesPlaceholder": "Never promise a discount.\nNever quote a price that is not in the knowledge base.\nIf someone is upset, hand over to a person.",
+      "rulesHint": "These are added to every reply. The AI also uses your knowledge base and AI settings.",
+      "maxReplies": "Most replies per chat",
+      "maxRepliesHint": "After this many, the AI stops and a person takes over.",
+      "askPhone": "Invite people to share their phone number",
+      "destination": "Where new leads go",
+      "destinationHint": "When someone shares a number, the AI adds them to your contacts and, if you choose, a pipeline and a tag.",
+      "pipeline": "Pipeline",
+      "stage": "Stage",
+      "tag": "Tag",
+      "none": "None",
+      "save": "Save AI settings",
+      "saved": "AI settings saved",
+      "failed": "Could not save. Please try again.",
+      "log": {
+        "title": "What the AI did",
+        "desc": "Every action the AI took, newest first.",
+        "empty": "Nothing yet.",
+        "action": {
+          "reply": "Replied",
+          "capture_phone": "Saved a phone number",
+          "add_note": "Added a note",
+          "handoff": "Handed over to a person",
+          "blocked": "Blocked an unsafe action"
+        }
+      }
     }
   }
 }

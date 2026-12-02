@@ -10,7 +10,7 @@ export async function GET() {
     const { supabase, accountId } = await getCurrentAccount()
     const { data, error } = await supabase
       .from('instagram_conversations')
-      .select('id, ig_sender_id, sender_username, last_message_at, last_message_preview, last_inbound_at')
+      .select('id, ig_sender_id, sender_username, last_message_at, last_message_preview, last_inbound_at, ai_disabled, ai_handoff_summary')
       .eq('account_id', accountId)
       .order('last_message_at', { ascending: false })
       .limit(100)

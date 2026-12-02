@@ -24,6 +24,9 @@ export class NoopInstagram implements InstagramApi {
   async replyToComment(): Promise<never> {
     throw new InstagramNotConfiguredError()
   }
+  async setIceBreakers(): Promise<never> {
+    throw new InstagramNotConfiguredError()
+  }
   async getUsername(): Promise<never> {
     throw new InstagramNotConfiguredError()
   }
