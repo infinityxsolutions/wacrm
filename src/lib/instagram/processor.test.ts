@@ -342,7 +342,7 @@ const aiSettings = (over: Row = {}): Row => ({
   guardrails: 'Never quote a discount.', lead_pipeline_id: null, lead_stage_id: null, lead_tag_id: null, ...over,
 })
 
-function aiWorld(reply: unknown, opts: { rules?: Row[]; settings?: Row | null; ai?: Partial<AiDeps>; account?: string } = {}) {
+function aiWorld(reply: unknown, opts: { rules?: Row[]; settings?: Row | null; ai?: Partial<AiDeps>; account?: string; seed?: Record<string, Row[]> } = {}) {
   const agent = aiDeps(reply, opts.ai)
   const f = fakeDb(
     {
@@ -350,6 +350,7 @@ function aiWorld(reply: unknown, opts: { rules?: Row[]; settings?: Row | null; a
       instagram_automations: opts.rules ?? [],
       instagram_ai_settings: opts.settings === null ? [] : [opts.settings ?? aiSettings()],
       accounts: [{ id: 'A', default_currency: 'INR' }],
+      ...(opts.seed ?? {}),
     },
     UNIQUE,
     () => NOW,
@@ -494,5 +495,90 @@ describe('AI agent', () => {
     const a = api()
     await processInstagramWebhook({ db: f.db, api: a, crypto, isWritable: async () => false, now: () => NOW, ai: agent }, dm('m1', 'hello'))
     expect(agent.generate).not.toHaveBeenCalled()
+  })
+
+  describe('CRM actions the owner allowed', () => {
+    const TAG = randomUUID(), OTHER_TAG = randomUUID(), FOREIGN_TAG = randomUUID()
+    const PIPE = randomUUID(), S_NEW = randomUUID(), S_HOT = randomUUID(), S_OTHER = randomUUID()
+    const seed = {
+      tags: [
+        { id: TAG, account_id: 'A', name: 'Hot lead' },
+        { id: OTHER_TAG, account_id: 'A', name: 'VIP' },
+        { id: FOREIGN_TAG, account_id: 'B', name: 'Foreign' },
+      ],
+      pipelines: [{ id: PIPE, account_id: 'A' }],
+      pipeline_stages: [
+        { id: S_NEW, pipeline_id: PIPE, name: 'New' },
+        { id: S_HOT, pipeline_id: PIPE, name: 'Qualified' },
+        { id: S_OTHER, pipeline_id: PIPE, name: 'Negotiation' },
+      ],
+    }
+    const settings = (over: Row = {}) =>
+      aiSettings({ max_replies: 5, lead_pipeline_id: PIPE, lead_stage_id: S_NEW, allow_tag_ids: [TAG], allow_stage_ids: [S_HOT], ...over })
+    const acts = (...actions: unknown[]) => ({
+      reply: 'Great, we will call you.',
+      actions: [{ type: 'capture_phone', phone: '9876543210' }, ...actions],
+    })
+
+    it('tags the contact and moves the deal when the model picks allowed names', async () => {
+      const t = aiWorld(acts({ type: 'tag_contact', tag: 'hot LEAD' }, { type: 'move_deal', stage: 'Qualified' }), { settings: settings(), seed })
+      await t.run(dm('m1', 'call me on 9876543210, I want ceramic coating today'))
+      expect(t.tables.contact_tags).toHaveLength(1)
+      expect(t.tables.contact_tags![0]).toMatchObject({ tag_id: TAG })
+      expect(t.tables.deals![0]).toMatchObject({ stage_id: S_HOT, status: 'open' })
+      expect(t.tables.instagram_ai_actions!.map((a) => a.action)).toEqual(['capture_phone', 'tag_contact', 'move_deal', 'reply'])
+    })
+
+    it('tells the model only the allowed names', async () => {
+      const t = aiWorld({ reply: 'Hi', actions: [] }, { settings: settings(), seed })
+      await t.run(dm('m1', 'hello'))
+      const prompt = (t.agent.generate.mock.calls[0] as unknown as [{ systemPrompt: string }])[0].systemPrompt
+      expect(prompt).toContain('"Hot lead"')
+      expect(prompt).toContain('"Qualified"')
+      expect(prompt).not.toContain('VIP')
+      expect(prompt).not.toContain('Negotiation')
+      expect(prompt).not.toContain('Foreign')
+    })
+
+    it('does not offer CRM actions when the owner allowed none', async () => {
+      const t = aiWorld({ reply: 'Hi', actions: [] }, { settings: settings({ allow_tag_ids: [], allow_stage_ids: [] }), seed })
+      await t.run(dm('m1', 'hello'))
+      const prompt = (t.agent.generate.mock.calls[0] as unknown as [{ systemPrompt: string }])[0].systemPrompt
+      expect(prompt).not.toContain('tag_contact')
+      expect(prompt).not.toContain('move_deal')
+    })
+
+    it('blocks tags and stages that are not on the allow-list, and still replies', async () => {
+      const t = aiWorld(acts({ type: 'tag_contact', tag: 'VIP' }, { type: 'move_deal', stage: 'Negotiation' }), { settings: settings(), seed })
+      await t.run(dm('m1', 'call me on 9876543210'))
+      expect(t.tables.contact_tags ?? []).toHaveLength(0)
+      expect(t.tables.deals![0]).toMatchObject({ stage_id: S_NEW })
+      expect(t.tables.instagram_ai_actions!.filter((a) => a.action === 'blocked')).toHaveLength(2)
+      expect(t.a.sendDm).toHaveBeenCalledTimes(1)
+    })
+
+    it("ignores another business's tag even if it sits in the allow-list", async () => {
+      const t = aiWorld(acts({ type: 'tag_contact', tag: 'Foreign' }), { settings: settings({ allow_tag_ids: [FOREIGN_TAG] }), seed })
+      await t.run(dm('m1', 'call me on 9876543210'))
+      expect(t.tables.contact_tags ?? []).toHaveLength(0)
+      expect(t.tables.instagram_ai_actions!.some((a) => a.action === 'blocked')).toBe(true)
+    })
+
+    it('does not tag or move before there is a CRM contact (no phone yet)', async () => {
+      const t = aiWorld({ reply: 'Which car?', actions: [{ type: 'tag_contact', tag: 'Hot lead' }, { type: 'move_deal', stage: 'Qualified' }] }, { settings: settings(), seed })
+      await t.run(dm('m1', 'interested in coating'))
+      expect(t.tables.contact_tags ?? []).toHaveLength(0)
+      expect(t.tables.instagram_ai_actions!.filter((a) => a.action === 'blocked')).toHaveLength(2)
+      expect(t.a.sendDm).toHaveBeenCalledTimes(1)
+    })
+
+    it('never reopens a deal that is already won', async () => {
+      const t = aiWorld(acts({ type: 'move_deal', stage: 'Qualified' }), { settings: settings(), seed })
+      await t.run(dm('m1', 'call me on 9876543210'))
+      t.tables.deals![0]!.status = 'won'
+      t.tables.deals![0]!.stage_id = S_NEW
+      await t.run(dm('m2', 'again 9876543210 please move me'))
+      expect(t.tables.deals![0]).toMatchObject({ stage_id: S_NEW, status: 'won' })
+    })
   })
 })

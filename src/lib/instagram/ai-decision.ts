@@ -1,4 +1,5 @@
 import { HANDOFF_SENTINEL } from '@/lib/ai/defaults'
+import { EMPTY_MENU, matchByName, type AgentMenu, type MenuStage, type MenuTag } from '@/lib/agent/menu'
 import { parseLeadPhone } from './lead-phone'
 
 // ============================================================
@@ -13,6 +14,8 @@ export type AgentAction =
   | { type: 'capture_phone'; phone: string }
   | { type: 'add_note'; text: string }
   | { type: 'handoff'; reason: string }
+  | { type: 'tag_contact'; tag: MenuTag }
+  | { type: 'move_deal'; stage: MenuStage }
 
 export interface AgentDecision {
   /** Text to send to the customer (may be empty when handing over). */
@@ -45,7 +48,7 @@ const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice
  * Plain text (no JSON) is accepted as a plain reply; unreadable JSON hands
  * over to a person rather than guessing.
  */
-export function parseDecision(raw: string): AgentDecision {
+export function parseDecision(raw: string, menu: AgentMenu = EMPTY_MENU): AgentDecision {
   const decision: AgentDecision = { reply: '', actions: [], handoff: false, rejected: [] }
   if (raw.includes(HANDOFF_SENTINEL)) {
     decision.handoff = true
@@ -81,6 +84,14 @@ export function parseDecision(raw: string): AgentDecision {
       const text = str(a.text, MAX_NOTE)
       if (text) decision.actions.push({ type: 'add_note', text })
       else decision.rejected.push('add_note: empty note')
+    } else if (a.type === 'tag_contact') {
+      const tag = matchByName(menu.tags, a.tag)
+      if (tag) decision.actions.push({ type: 'tag_contact', tag })
+      else decision.rejected.push(`tag_contact: "${str(a.tag, 40)}" is not an allowed tag`)
+    } else if (a.type === 'move_deal') {
+      const stage = matchByName(menu.stages, a.stage)
+      if (stage) decision.actions.push({ type: 'move_deal', stage })
+      else decision.rejected.push(`move_deal: "${str(a.stage, 40)}" is not an allowed stage`)
     } else if (a.type === 'handoff') {
       decision.actions.push({ type: 'handoff', reason: str(a.reason, MAX_NOTE) || 'The AI asked for a person to take over.' })
     } else {

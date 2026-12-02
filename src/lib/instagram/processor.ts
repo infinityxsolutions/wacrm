@@ -19,6 +19,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiConfig, ChatMessage, GenerateResult, AiUsage } from '@/lib/ai/types'
 import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
+import { moveDeal, tagContact } from '@/lib/agent/crm-actions'
+import { loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
 import { parseDecision } from './ai-decision'
 import type { InstagramApi } from './instagram.types'
 import { parseLeadPhone } from './lead-phone'
@@ -51,6 +53,8 @@ export interface AiSettings {
   lead_pipeline_id: string | null
   lead_stage_id: string | null
   lead_tag_id: string | null
+  allow_tag_ids?: string[]
+  allow_stage_ids?: string[]
 }
 
 export interface ProcessorDeps {
@@ -181,7 +185,7 @@ async function processEntry(deps: ProcessorDeps, entry: NonNullable<WebhookBody[
   const { data: aiData } = deps.ai
     ? await deps.db
         .from('instagram_ai_settings')
-        .select('enabled, max_replies, ask_phone, goal, guardrails, lead_pipeline_id, lead_stage_id, lead_tag_id')
+        .select('enabled, max_replies, ask_phone, goal, guardrails, lead_pipeline_id, lead_stage_id, lead_tag_id, allow_tag_ids, allow_stage_ids')
         .eq('connection_id', conn.id)
         .maybeSingle()
     : { data: null }
@@ -553,6 +557,11 @@ async function agentReply(
   const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content ?? ''
   if (!lastUser) return void s.skipped++
 
+  // The tags and stages the owner has allowed the AI to use (empty = none).
+  const menu: AgentMenu = await loadAgentMenu(deps.db, conn.account_id, ai.allow_tag_ids ?? [], ai.allow_stage_ids ?? []).catch(
+    () => ({ tags: [], stages: [] }),
+  )
+
   let raw: GenerateResult
   try {
     const knowledge = await agent.retrieve(conn.account_id, config, lastUser).catch(() => [] as string[])
@@ -562,6 +571,7 @@ async function agentReply(
       askPhone: ai.ask_phone,
       goal: ai.goal,
       guardrails: ai.guardrails,
+      menu,
     })
     raw = await agent.generate({ config, systemPrompt, messages })
   } catch (err) {
@@ -572,7 +582,7 @@ async function agentReply(
   void agent.logUsage({ accountId: conn.account_id, provider: config.provider, model: config.model, usage: raw.usage, keySource: config.keySource })
 
   // generateReply strips the hand-over marker and flags it; keep the flag.
-  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text)
+  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text, menu)
   for (const note of decision.rejected) await logAction(deps, conn, convo.id, 'blocked', note)
 
   if (decision.handoff) {
@@ -603,6 +613,17 @@ async function agentReply(
         await deps.db.from('instagram_leads').update({ notes: merged }).eq('id', l.id)
       }
       await logAction(deps, conn, convo.id, 'add_note', action.text)
+    } else if (action.type === 'tag_contact' || action.type === 'move_deal') {
+      // Both need the CRM contact / deal that capturing a phone number creates.
+      const { data: lead } = await deps.db.from('instagram_leads').select('contact_id, deal_id').eq('conversation_id', convo.id).maybeSingle()
+      const l = lead as { contact_id: string | null; deal_id: string | null } | null
+      if (action.type === 'tag_contact') {
+        const r = await tagContact(deps.db, { accountId: conn.account_id, contactId: l?.contact_id ?? null, tag: action.tag })
+        await logAction(deps, conn, convo.id, r.ok ? 'tag_contact' : 'blocked', r.ok ? r.detail : `tag_contact: ${r.detail}`)
+      } else {
+        const r = await moveDeal(deps.db, { accountId: conn.account_id, dealId: l?.deal_id ?? null, stage: action.stage })
+        await logAction(deps, conn, convo.id, r.ok ? 'move_deal' : 'blocked', r.ok ? r.detail : `move_deal: ${r.detail}`)
+      }
     }
   }
 

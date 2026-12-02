@@ -3530,9 +3530,17 @@
           "capture_phone": "Saved a phone number",
           "add_note": "Added a note",
           "handoff": "Handed over to a person",
-          "blocked": "Blocked an unsafe action"
+          "blocked": "Blocked an unsafe action",
+          "tag_contact": "Etiquetou o contato",
+          "move_deal": "Moveu um negócio"
         }
-      }
+      },
+      "allowTitle": "O que a IA pode alterar no seu CRM",
+      "allowHint": "Escolha as etiquetas e etapas do funil que a IA pode usar. Ela só poderá escolher entre o que você marcar aqui. Deixe tudo desmarcado para que ela não altere nada.",
+      "allowTags": "Etiquetas que pode aplicar",
+      "allowStages": "Etapas para as quais pode mover um negócio",
+      "noTags": "Ainda não há etiquetas. Crie algumas em Contatos.",
+      "noStages": "Ainda não há etapas. Crie um funil primeiro."
     }
   }
 }

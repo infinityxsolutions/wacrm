@@ -1,5 +1,6 @@
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import type { ChatMessage } from '@/lib/ai/types'
+import type { AgentMenu } from '@/lib/agent/menu'
 
 /** The shape of a stored Instagram message the AI needs. */
 export interface StoredMessage {
@@ -8,14 +9,30 @@ export interface StoredMessage {
 }
 
 /** The only way the AI may answer: a JSON decision, which our code validates. */
-export const OUTPUT_FORMAT = [
+export function outputFormat(menu?: AgentMenu): string {
+  const lines = [
   'Answer with ONE JSON object and nothing else, in this exact shape:',
   '{"reply": "text to send to the customer", "actions": []}',
   'Allowed actions (use [] when none apply; never invent other actions):',
   '- {"type":"capture_phone","phone":"<the phone number exactly as the customer wrote it>"} only when the customer has given a phone number in their messages.',
   '- {"type":"add_note","text":"<one useful fact for the team, 200 characters at most, e.g. the car model and the service wanted>"}',
   '- {"type":"handoff","reason":"<why a person should take over>"} when you cannot help, the customer asks for a person, or they are upset. Then leave "reply" empty.',
-].join('\n')
+]
+  if (menu && menu.tags.length > 0) {
+    lines.push(
+      `- {"type":"tag_contact","tag":"<one of: ${menu.tags.map((t) => JSON.stringify(t.name)).join(', ')}>"} to label the customer when it clearly fits. Use only a name from that list.`,
+    )
+  }
+  if (menu && menu.stages.length > 0) {
+    lines.push(
+      `- {"type":"move_deal","stage":"<one of: ${menu.stages.map((s) => JSON.stringify(s.name)).join(', ')}>"} to move the customer's deal forward when the conversation has genuinely reached that stage. Use only a name from that list; never move a deal backwards without a clear reason.`,
+    )
+  }
+  return lines.join('\n')
+}
+
+/** The base contract (no CRM actions), kept for callers and tests that need the plain text. */
+export const OUTPUT_FORMAT = outputFormat()
 
 const PUBLIC_REPLY_PREFIX = '↩ Public reply:'
 const MAX_CONTENT = 1000
@@ -53,6 +70,8 @@ export function buildInstagramPrompt(args: {
   goal?: string
   /** Extra rules the AI must follow, in the owner's words. */
   guardrails?: string
+  /** Tags and stages the owner allowed the AI to use. */
+  menu?: AgentMenu
 }): string {
   const base = buildSystemPrompt({ userPrompt: args.userPrompt, mode: 'auto_reply', knowledge: args.knowledge })
   const rules = [
@@ -65,7 +84,7 @@ export function buildInstagramPrompt(args: {
       'Your aim is to help the customer and turn the chat into a booking. After you have answered their first question, invite them once to share their WhatsApp phone number so the team can follow up. Do not ask again if they ignore it. Never ask for payment details, passwords or one-time codes.',
     )
   }
-  rules.push(OUTPUT_FORMAT)
+  rules.push(outputFormat(args.menu))
   return `${base}\n\n${rules.join('\n')}`
 }
 

@@ -3530,9 +3530,17 @@
           "capture_phone": "Saved a phone number",
           "add_note": "Added a note",
           "handoff": "Handed over to a person",
-          "blocked": "Blocked an unsafe action"
+          "blocked": "Blocked an unsafe action",
+          "tag_contact": "Etiquetó al contacto",
+          "move_deal": "Movió un trato"
         }
-      }
+      },
+      "allowTitle": "Qué puede cambiar la IA en tu CRM",
+      "allowHint": "Elige las etiquetas y etapas del pipeline que la IA puede usar. Solo podrá elegir entre lo que marques aquí. Déjalo todo sin marcar para que no cambie nada.",
+      "allowTags": "Etiquetas que puede aplicar",
+      "allowStages": "Etapas a las que puede mover un trato",
+      "noTags": "Aún no hay etiquetas. Crea algunas en Contactos.",
+      "noStages": "Aún no hay etapas. Crea primero un pipeline."
     }
   }
 }

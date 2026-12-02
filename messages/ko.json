@@ -3530,9 +3530,17 @@
           "capture_phone": "Saved a phone number",
           "add_note": "Added a note",
           "handoff": "Handed over to a person",
-          "blocked": "Blocked an unsafe action"
+          "blocked": "Blocked an unsafe action",
+          "tag_contact": "연락처에 태그를 붙였습니다",
+          "move_deal": "거래를 이동했습니다"
         }
-      }
+      },
+      "allowTitle": "AI가 CRM에서 변경할 수 있는 것",
+      "allowHint": "AI가 사용할 수 있는 태그와 파이프라인 단계를 선택하세요. 여기서 선택한 항목 중에서만 고를 수 있습니다. 모두 선택하지 않으면 아무것도 변경하지 않습니다.",
+      "allowTags": "적용 가능한 태그",
+      "allowStages": "거래를 이동할 수 있는 단계",
+      "noTags": "아직 태그가 없습니다. 연락처에서 만들어 주세요.",
+      "noStages": "아직 파이프라인 단계가 없습니다. 먼저 파이프라인을 만드세요."
     }
   }
 }

@@ -9,6 +9,9 @@ export interface AiSettingsInput {
   lead_pipeline_id: string | null
   lead_stage_id: string | null
   lead_tag_id: string | null
+  /** Tags the AI may apply, and stages it may move a deal into (owner's allow-list). */
+  allow_tag_ids: string[]
+  allow_stage_ids: string[]
 }
 
 export const AI_SETTINGS_DEFAULTS: AiSettingsInput = {
@@ -20,9 +23,19 @@ export const AI_SETTINGS_DEFAULTS: AiSettingsInput = {
   lead_pipeline_id: null,
   lead_stage_id: null,
   lead_tag_id: null,
+  allow_tag_ids: [],
+  allow_stage_ids: [],
 }
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+const MAX_ALLOWED = 10
+/** A de-duplicated list of ids, or null when it is too long or holds anything that is not an id. */
+function uuidList(v: unknown): string[] | null {
+  if (v === undefined || v === null) return []
+  if (!Array.isArray(v) || v.length > MAX_ALLOWED) return null
+  if (!v.every((x) => typeof x === 'string' && UUID.test(x))) return null
+  return [...new Set(v.map((x) => (x as string).toLowerCase()))]
+}
 const uuidOrNull = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v : null)
 
 export type AiSettingsResult = { ok: true; value: AiSettingsInput } | { ok: false; error: string }
@@ -35,6 +48,10 @@ export function parseAiSettings(raw: unknown): AiSettingsResult {
   const pipeline = uuidOrNull(b.lead_pipeline_id)
   const stage = uuidOrNull(b.lead_stage_id)
   if (!!pipeline !== !!stage) return { ok: false, error: 'pipeline_stage' }
+  const tagIds = uuidList(b.allow_tag_ids)
+  const stageIds = uuidList(b.allow_stage_ids)
+  if (!tagIds) return { ok: false, error: 'allow_tag_ids' }
+  if (!stageIds) return { ok: false, error: 'allow_stage_ids' }
   return {
     ok: true,
     value: {
@@ -46,6 +63,8 @@ export function parseAiSettings(raw: unknown): AiSettingsResult {
       lead_pipeline_id: pipeline,
       lead_stage_id: stage,
       lead_tag_id: uuidOrNull(b.lead_tag_id),
+      allow_tag_ids: tagIds,
+      allow_stage_ids: stageIds,
     },
   }
 }

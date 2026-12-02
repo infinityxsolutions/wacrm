@@ -5,13 +5,13 @@ import { assertWritable, getEntitlements, planErrorFromDb } from '@/lib/billing/
 import { loadAiConfig } from '@/lib/ai/config'
 import { AI_SETTINGS_DEFAULTS, parseAiSettings } from '@/lib/instagram/ai-settings-input'
 import { getPublicConnection } from '@/lib/instagram/connection'
-import { leadDestinationValid } from '@/lib/instagram/lead-destination'
+import { aiAllowListValid, leadDestinationValid } from '@/lib/instagram/lead-destination'
 import { InstagramRouteError, instagramErrorResponse } from '@/lib/instagram/route-errors'
 import { platformDb } from '@/lib/platform/admin'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
-const COLUMNS = 'enabled, max_replies, ask_phone, goal, guardrails, lead_pipeline_id, lead_stage_id, lead_tag_id'
+const COLUMNS = 'enabled, max_replies, ask_phone, goal, guardrails, lead_pipeline_id, lead_stage_id, lead_tag_id, allow_tag_ids, allow_stage_ids'
 
 /** GET /api/instagram/ai — the AI settings, and whether the business's AI agent is set up (any member). */
 export async function GET() {
@@ -43,6 +43,10 @@ export async function PUT(request: Request) {
     if (!parsed.ok) return NextResponse.json({ error: t('instagram.errors.invalid_automation'), code: 'invalid_automation', field: parsed.error }, { status: 400 })
     if (!(await leadDestinationValid(supabase, accountId, parsed.value))) {
       return NextResponse.json({ error: t('instagram.errors.invalid_automation'), code: 'invalid_automation', field: 'destination' }, { status: 400 })
+    }
+
+    if (!(await aiAllowListValid(supabase, accountId, parsed.value))) {
+      return NextResponse.json({ error: t('instagram.errors.invalid_automation'), code: 'invalid_automation', field: 'allow_list' }, { status: 400 })
     }
 
     const connection = await getPublicConnection(supabase, accountId)

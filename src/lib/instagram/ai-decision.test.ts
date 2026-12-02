@@ -99,3 +99,25 @@ describe('toChatMessages', () => {
     expect(handoffSummary(null)).toBe('The AI handed this chat to a person.')
   })
 })
+
+describe('parseDecision with CRM actions', () => {
+  const menu = {
+    tags: [{ id: 't1', name: 'Hot lead' }],
+    stages: [{ id: 's1', name: 'Qualified', pipelineId: 'p1' }],
+  }
+  it('resolves names from the menu to the owner-approved items', () => {
+    const d = parseDecision(JSON.stringify({ reply: 'ok', actions: [{ type: 'tag_contact', tag: ' hot  LEAD ' }, { type: 'move_deal', stage: 'qualified' }] }), menu)
+    expect(d.actions).toEqual([
+      { type: 'tag_contact', tag: menu.tags[0] },
+      { type: 'move_deal', stage: menu.stages[0] },
+    ])
+  })
+  it('rejects names that are not on the menu, ids the model invents, and everything when the menu is empty', () => {
+    const raw = JSON.stringify({ reply: 'ok', actions: [{ type: 'tag_contact', tag: 'VIP' }, { type: 'move_deal', stage: 's1' }, { type: 'tag_contact', tag: 't1' }] })
+    expect(parseDecision(raw, menu).actions).toEqual([])
+    expect(parseDecision(raw, menu).rejected).toHaveLength(3)
+    const none = parseDecision(JSON.stringify({ reply: 'ok', actions: [{ type: 'tag_contact', tag: 'Hot lead' }] }))
+    expect(none.actions).toEqual([])
+    expect(none.rejected).toHaveLength(1)
+  })
+})

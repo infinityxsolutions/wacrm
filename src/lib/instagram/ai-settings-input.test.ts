@@ -7,7 +7,7 @@ describe('parseAiSettings', () => {
   it('keeps valid settings and trims the owner text', () => {
     expect(parseAiSettings({ enabled: true, max_replies: 8, ask_phone: false, goal: '  book a slot ', guardrails: ' no discounts ', lead_pipeline_id: P, lead_stage_id: S, lead_tag_id: P })).toEqual({
       ok: true,
-      value: { enabled: true, max_replies: 8, ask_phone: false, goal: 'book a slot', guardrails: 'no discounts', lead_pipeline_id: P, lead_stage_id: S, lead_tag_id: P },
+      value: { enabled: true, max_replies: 8, ask_phone: false, goal: 'book a slot', guardrails: 'no discounts', lead_pipeline_id: P, lead_stage_id: S, lead_tag_id: P, allow_tag_ids: [], allow_stage_ids: [] },
     })
   })
   it('defaults safely: off unless explicitly enabled, asking for the phone number on', () => {

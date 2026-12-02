@@ -21,10 +21,12 @@ interface Settings {
   lead_pipeline_id: string | null;
   lead_stage_id: string | null;
   lead_tag_id: string | null;
+  allow_tag_ids: string[];
+  allow_stage_ids: string[];
 }
 interface ActionRow {
   id: string;
-  action: 'reply' | 'capture_phone' | 'add_note' | 'handoff' | 'blocked';
+  action: 'reply' | 'capture_phone' | 'add_note' | 'handoff' | 'blocked' | 'tag_contact' | 'move_deal';
   detail: string | null;
   username: string | null;
   created_at: string;
@@ -64,7 +66,7 @@ export function AiPanel({ pipelines, tags }: { pipelines: Pipeline[]; tags: Tag[
       if (cancelled) return;
       if (s.ok) {
         const d = s.data as { settings: Settings; ai_ready: boolean };
-        setSettings(d.settings);
+        setSettings({ ...d.settings, allow_tag_ids: d.settings.allow_tag_ids ?? [], allow_stage_ids: d.settings.allow_stage_ids ?? [] });
         setReady(d.ai_ready);
       }
       if (a.ok) setActions((a.data as { actions: ActionRow[] }).actions ?? []);
@@ -77,6 +79,10 @@ export function AiPanel({ pipelines, tags }: { pipelines: Pipeline[]; tags: Tag[
   if (!settings) return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
 
   const set = (patch: Partial<Settings>) => setSettings({ ...settings, ...patch });
+  const toggle = (key: 'allow_tag_ids' | 'allow_stage_ids', id: string, on: boolean) => {
+    const cur = settings[key];
+    set({ [key]: on ? [...cur, id].slice(0, 10) : cur.filter((x) => x !== id) });
+  };
   const stages = pipelines.find((p) => p.id === settings.lead_pipeline_id)?.stages ?? [];
 
   const save = async () => {
@@ -164,6 +170,44 @@ export function AiPanel({ pipelines, tags }: { pipelines: Pipeline[]; tags: Tag[
                   <option key={tg.id} value={tg.id}>{tg.name}</option>
                 ))}
               </select>
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-md border p-3">
+            <p className="text-sm font-medium">{t('allowTitle')}</p>
+            <p className="text-xs text-muted-foreground">{t('allowHint')}</p>
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium">{t('allowTags')}</p>
+              {tags.length === 0 ? (
+                <p className="text-xs text-muted-foreground">{t('noTags')}</p>
+              ) : (
+                <div className="flex flex-wrap gap-3">
+                  {tags.map((tg) => (
+                    <label key={tg.id} className="flex items-center gap-1.5 text-sm">
+                      <input type="checkbox" checked={settings.allow_tag_ids.includes(tg.id)} onChange={(e) => toggle('allow_tag_ids', tg.id, e.target.checked)} />
+                      {tg.name}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium">{t('allowStages')}</p>
+              {pipelines.every((p) => p.stages.length === 0) ? (
+                <p className="text-xs text-muted-foreground">{t('noStages')}</p>
+              ) : (
+                pipelines.map((p) => (
+                  <div key={p.id} className="flex flex-wrap items-center gap-3">
+                    <span className="text-xs text-muted-foreground">{p.name}:</span>
+                    {p.stages.map((st) => (
+                      <label key={st.id} className="flex items-center gap-1.5 text-sm">
+                        <input type="checkbox" checked={settings.allow_stage_ids.includes(st.id)} onChange={(e) => toggle('allow_stage_ids', st.id, e.target.checked)} />
+                        {st.name}
+                      </label>
+                    ))}
+                  </div>
+                ))
+              )}
             </div>
           </div>
 

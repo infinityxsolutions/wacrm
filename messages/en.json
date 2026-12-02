@@ -3530,9 +3530,17 @@
           "capture_phone": "Saved a phone number",
           "add_note": "Added a note",
           "handoff": "Handed over to a person",
-          "blocked": "Blocked an unsafe action"
+          "blocked": "Blocked an unsafe action",
+          "tag_contact": "Tagged the contact",
+          "move_deal": "Moved a deal"
         }
-      }
+      },
+      "allowTitle": "What the AI may change in your CRM",
+      "allowHint": "Pick the tags and pipeline stages the AI is allowed to use. It can only choose from what you tick here. Leave everything unticked to keep it from changing anything.",
+      "allowTags": "Tags it may apply",
+      "allowStages": "Stages it may move a deal into",
+      "noTags": "No tags yet. Create some under Contacts.",
+      "noStages": "No pipeline stages yet. Create a pipeline first."
     }
   }
 }
