@@ -4,12 +4,13 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { assertWritable, getEntitlements, planErrorFromDb } from '@/lib/billing/entitlements'
 import { parseAutomationInput } from '@/lib/instagram/automation-input'
 import { getPublicConnection } from '@/lib/instagram/connection'
+import { leadDestinationValid } from '@/lib/instagram/lead-destination'
 import { InstagramRouteError, instagramErrorResponse } from '@/lib/instagram/route-errors'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
 const COLUMNS =
-  'id, name, trigger_source, trigger_type, trigger_value, media_id, reply_mode, dm_message, public_replies, is_active, hit_count, created_at'
+  'id, name, trigger_source, trigger_type, trigger_value, media_id, reply_mode, dm_message, public_replies, is_active, hit_count, created_at, capture_phone, capture_prompt, capture_thanks, lead_pipeline_id, lead_stage_id, lead_tag_id'
 
 /** GET /api/instagram/automations (any member). */
 export async function GET() {
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
 
     const parsed = parseAutomationInput(await request.json().catch(() => null))
     if (!parsed.ok) return NextResponse.json({ error: t('instagram.errors.invalid_automation'), code: 'invalid_automation', field: parsed.error }, { status: 400 })
+
+    if (!(await leadDestinationValid(supabase, accountId, parsed.value))) {
+      return NextResponse.json({ error: t('instagram.errors.invalid_automation'), code: 'invalid_automation', field: 'destination' }, { status: 400 })
+    }
 
     const connection = await getPublicConnection(supabase, accountId)
     if (!connection) throw new InstagramRouteError('not_connected', 409)

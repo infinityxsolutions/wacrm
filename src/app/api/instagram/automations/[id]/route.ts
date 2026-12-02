@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { assertWritable, getEntitlements, planErrorFromDb } from '@/lib/billing/entitlements'
 import { parseAutomationInput } from '@/lib/instagram/automation-input'
+import { leadDestinationValid } from '@/lib/instagram/lead-destination'
 import { instagramErrorResponse } from '@/lib/instagram/route-errors'
 import { getT } from '@/lib/i18n/translate'
 
@@ -23,6 +24,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     } else {
       const parsed = parseAutomationInput(body)
       if (!parsed.ok) return NextResponse.json({ error: t('instagram.errors.invalid_automation'), code: 'invalid_automation', field: parsed.error }, { status: 400 })
+      if (!(await leadDestinationValid(supabase, accountId, parsed.value))) {
+        return NextResponse.json({ error: t('instagram.errors.invalid_automation'), code: 'invalid_automation', field: 'destination' }, { status: 400 })
+      }
       patch = { ...parsed.value }
     }
 

@@ -3038,7 +3038,8 @@
         "apiFailed": "Instagram could not complete this request. Please try again.",
         "saveFailed": "Could not save. Please try again.",
         "loadFailed": "Could not load Instagram details.",
-        "emptyMessage": "Please write a message."
+        "emptyMessage": "Please write a message.",
+        "invalidLead": "Please choose a valid status."
       }
     }
   },
