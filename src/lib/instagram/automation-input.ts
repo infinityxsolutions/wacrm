@@ -19,7 +19,10 @@ export type AutomationInput = Pick<
 
 export type ParseResult = { ok: true; value: AutomationInput } | { ok: false; error: string }
 
-const SOURCES: RuleSource[] = ['dm', 'comment', 'story_reply', 'story_mention']
+const SOURCES: RuleSource[] = ['dm', 'comment', 'story_reply', 'story_mention', 'ice_breaker']
+/** Instagram shows at most 4 ice breakers, each up to 80 characters. */
+export const MAX_ICE_BREAKERS = 4
+export const ICE_BREAKER_MAX_CHARS = 80
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** Instagram allows about 1000 characters per message. */
 export const MAX_DM_CHARS = 1000
@@ -37,10 +40,14 @@ export function parseAutomationInput(raw: unknown): ParseResult {
   const source = SOURCES.find((s) => s === b.trigger_source)
   if (!source) return { ok: false, error: 'trigger_source' }
   // A story mention has no text to match, so it always answers.
-  const type = source === 'story_mention' || b.trigger_type === 'any' ? 'any' : 'keyword'
+  const type = source === 'story_mention' || source === 'ice_breaker' || b.trigger_type === 'any' ? 'any' : 'keyword'
 
   let keywords = ''
-  if (type === 'keyword') {
+  if (source === 'ice_breaker') {
+    // The button text people see: keep the owner's capitalisation.
+    keywords = text(b.trigger_value, ICE_BREAKER_MAX_CHARS).replace(/\s+/g, ' ')
+    if (!keywords) return { ok: false, error: 'question' }
+  } else if (type === 'keyword') {
     const list = [
       ...new Set(
         String(b.trigger_value ?? '')

@@ -118,7 +118,7 @@ export class HttpInstagram implements InstagramApi {
   async subscribeWebhooks(token: string): Promise<boolean> {
     try {
       const res = await this.fetchImpl(
-        `${GRAPH}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: 'comments,messages', access_token: token })}`,
+        `${GRAPH}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: 'comments,messages,messaging_postbacks', access_token: token })}`,
         { method: 'POST', signal: AbortSignal.timeout(15000) },
       )
       const d = (await res.json().catch(() => ({}))) as { success?: boolean }
@@ -154,6 +154,11 @@ export class HttpInstagram implements InstagramApi {
 
   replyToComment(token: string, commentId: string, text: string): Promise<IgSendResult> {
     return this.post(`${encodeURIComponent(commentId)}/replies`, token, { message: text })
+  }
+
+  async setIceBreakers(token: string, items: { question: string; payload: string }[]): Promise<boolean> {
+    const r = await this.post('me/messenger_profile', token, { platform: 'instagram', ice_breakers: items.slice(0, 4) })
+    return r.ok
   }
 
   async getUsername(token: string, igScopedId: string): Promise<string | null> {

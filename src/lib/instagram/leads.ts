@@ -17,8 +17,9 @@ import { addContactTagIfAbsent } from '@/lib/contacts/tag-write'
 import { leadNameFrom } from './lead-phone'
 
 export interface LeadRule {
-  id: string
-  trigger_source: 'dm' | 'comment' | 'story_reply' | 'story_mention'
+  /** Null for a lead the AI collected (no automation rule behind it). */
+  id: string | null
+  trigger_source: 'dm' | 'comment' | 'story_reply' | 'story_mention' | 'ice_breaker'
   lead_pipeline_id: string | null
   lead_stage_id: string | null
   lead_tag_id: string | null

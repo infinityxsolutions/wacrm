@@ -1,4 +1,4 @@
-export type RuleSource = 'dm' | 'comment' | 'story_reply' | 'story_mention'
+export type RuleSource = 'dm' | 'comment' | 'story_reply' | 'story_mention' | 'ice_breaker'
 
 export interface AutomationRule {
   id: string
@@ -73,4 +73,13 @@ export function pickAutomation(
     )
   }
   return active.find(keyword) ?? active.find((r) => r.trigger_type === 'any') ?? null
+}
+
+export const ICE_BREAKER_PREFIX = 'ICE_BREAKER_'
+
+/** The ice-breaker rule a tapped button's payload points at (active rules only). */
+export function findIceBreaker(rules: AutomationRule[], payload: string | null | undefined): AutomationRule | null {
+  if (!payload?.startsWith(ICE_BREAKER_PREFIX)) return null
+  const id = payload.slice(ICE_BREAKER_PREFIX.length)
+  return rules.find((r) => r.id === id && r.is_active && r.trigger_source === 'ice_breaker') ?? null
 }
