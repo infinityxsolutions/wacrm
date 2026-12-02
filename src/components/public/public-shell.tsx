@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { COMPANY } from '@/lib/legal/company'
@@ -20,8 +21,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
-          <Link href="/" className="text-lg font-semibold">
-            {COMPANY.product}
+          <Link href="/" aria-label={`${COMPANY.product} home`} className="rounded-md bg-white px-2 py-1.5">
+            <Image src="/growthxai-logo.png" alt={COMPANY.product} width={900} height={152} priority className="h-6 w-auto" />
           </Link>
           <nav className="flex items-center gap-4 text-sm">
             {NAV.map((n) => (
@@ -42,6 +43,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <footer className="border-t">
         <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 text-sm md:grid-cols-2">
           <div className="space-y-1 text-muted-foreground">
+            <div className="mb-2 inline-block rounded-md bg-white px-2 py-1.5">
+              <Image src="/growthxai-logo-tagline.png" alt={`${COMPANY.product}: ${COMPANY.tagline}`} width={900} height={225} className="h-10 w-auto" />
+            </div>
             <p className="font-medium text-foreground">
               {COMPANY.product} by {COMPANY.legalName}
             </p>
