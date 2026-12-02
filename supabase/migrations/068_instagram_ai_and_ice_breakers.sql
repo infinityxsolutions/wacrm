@@ -9,6 +9,7 @@
 --   * AI replies: instagram_ai_settings switches the business's existing AI
 --     agent on for Instagram DMs. Per-conversation counters let the AI stop
 --     after N replies or hand over to a person.
+--   * instagram_ai_actions: a log of everything the AI did, for review.
 --   * claim_instagram_ai_reply(): atomically takes one AI reply slot, so
 --     two messages arriving together can never overshoot the cap.
 --   * instagram_messages.source gains 'ai'.
@@ -50,6 +51,9 @@ CREATE TABLE IF NOT EXISTS instagram_ai_settings (
   max_replies       INTEGER NOT NULL DEFAULT 6 CHECK (max_replies BETWEEN 1 AND 20),
   -- Invite people to share a phone number so they become leads.
   ask_phone         BOOLEAN NOT NULL DEFAULT TRUE,
+  -- What the owner wants the AI to achieve, and what it must never do.
+  goal              TEXT NOT NULL DEFAULT '' CHECK (char_length(goal) <= 500),
+  guardrails        TEXT NOT NULL DEFAULT '' CHECK (char_length(guardrails) <= 800),
   lead_pipeline_id  UUID REFERENCES pipelines(id) ON DELETE SET NULL,
   lead_stage_id     UUID REFERENCES pipeline_stages(id) ON DELETE SET NULL,
   lead_tag_id       UUID REFERENCES tags(id) ON DELETE SET NULL,
@@ -81,6 +85,26 @@ GRANT ALL ON instagram_ai_settings TO service_role;
 DROP TRIGGER IF EXISTS update_instagram_ai_settings_updated_at ON instagram_ai_settings;
 CREATE TRIGGER update_instagram_ai_settings_updated_at
   BEFORE UPDATE ON instagram_ai_settings FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ------------------------------------------------------------
+-- Everything the AI did, for the owner to review (service role writes).
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS instagram_ai_actions (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id       UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  conversation_id  UUID NOT NULL REFERENCES instagram_conversations(id) ON DELETE CASCADE,
+  action           TEXT NOT NULL CHECK (action IN ('reply', 'capture_phone', 'add_note', 'handoff', 'blocked')),
+  detail           TEXT CHECK (detail IS NULL OR char_length(detail) <= 500),
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_instagram_ai_actions_account ON instagram_ai_actions(account_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_instagram_ai_actions_conversation ON instagram_ai_actions(conversation_id, created_at);
+ALTER TABLE instagram_ai_actions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS instagram_ai_actions_select ON instagram_ai_actions;
+CREATE POLICY instagram_ai_actions_select ON instagram_ai_actions
+  FOR SELECT TO authenticated USING (is_account_member(account_id, 'viewer'));
+GRANT SELECT ON instagram_ai_actions TO authenticated;
+GRANT ALL ON instagram_ai_actions TO service_role;
 
 -- ------------------------------------------------------------
 -- Atomically take one AI reply slot for a conversation.
@@ -211,6 +235,7 @@ BEGIN
     UNION ALL SELECT 1 FROM instagram_messages WHERE account_id = v_old_account_id
     UNION ALL SELECT 1 FROM instagram_leads WHERE account_id = v_old_account_id
     UNION ALL SELECT 1 FROM instagram_ai_settings WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM instagram_ai_actions WHERE account_id = v_old_account_id
     LIMIT 1
   ) INTO v_has_data;
 

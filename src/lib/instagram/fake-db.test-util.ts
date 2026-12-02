@@ -68,6 +68,15 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
       const rule = tables.instagram_automations?.find((r) => r.id === (args as { p_id: string }).p_id)
       if (rule) rule.hit_count = Number(rule.hit_count ?? 0) + 1
     }
+    if (fn === 'claim_instagram_ai_reply') {
+      const a = args as { p_conversation: string; p_max: number }
+      const c = tables.instagram_conversations?.find((r) => r.id === a.p_conversation)
+      if (c && c.ai_disabled !== true && Number(c.ai_reply_count ?? 0) < a.p_max) {
+        c.ai_reply_count = Number(c.ai_reply_count ?? 0) + 1
+        return { data: true, error: null }
+      }
+      return { data: false, error: null }
+    }
     return { data: null, error: null }
   }
   return { db: { from, rpc } as unknown as SupabaseClient, tables, rpcCalls }

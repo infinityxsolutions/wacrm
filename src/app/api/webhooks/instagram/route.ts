@@ -3,6 +3,7 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import { getEntitlements } from '@/lib/billing/entitlements'
 import { createInstagram } from '@/lib/instagram'
+import { createInstagramAiDeps } from '@/lib/instagram/ai-deps'
 import { processInstagramWebhook } from '@/lib/instagram/processor'
 import { verifyInstagramSignature, verifyTokenMatches } from '@/lib/instagram/signature'
 import { platformDb } from '@/lib/platform/admin'
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
         {
           db,
           api: createInstagram(),
+          ai: createInstagramAiDeps(db),
           crypto: { encrypt, decrypt },
           isWritable: async (accountId) => (await getEntitlements(db, accountId))?.writable ?? true,
         },
