@@ -3369,7 +3369,9 @@
     },
     "tabs": {
       "automations": "Automations",
-      "inbox": "Inbox"
+      "inbox": "Inbox",
+      "leads": "Leads",
+      "analytics": "Funnel"
     },
     "form": {
       "title": "New automation",
@@ -3378,7 +3380,9 @@
       "when": "When someone…",
       "source": {
         "dm": "Sends a message",
-        "comment": "Comments on a post"
+        "comment": "Comments on a post",
+        "story_reply": "Replies to your story",
+        "story_mention": "Mentions you in a story"
       },
       "match": "And the text…",
       "matchType": {
@@ -3404,7 +3408,8 @@
       "public": "Public replies (one per line)",
       "publicPlaceholder": "Check your DMs!\nSent, check your inbox!",
       "publicHint": "We pick one at random. Leave empty to use friendly defaults.",
-      "create": "Create automation"
+      "create": "Create automation",
+      "mentionHint": "Replies to anyone who mentions your account in their story. It always sends your message."
     },
     "list": {
       "title": "Your automations",
@@ -3413,7 +3418,8 @@
       "onePost": "one post",
       "hits": "{n} replies sent",
       "active": "Active",
-      "delete": "Delete"
+      "delete": "Delete",
+      "collects": "collects phone numbers"
     },
     "inbox": {
       "empty": "No Instagram conversations yet.",
@@ -3421,6 +3427,62 @@
       "auto": "Automatic",
       "replyPlaceholder": "Write a reply…",
       "windowClosed": "Instagram only allows a reply within 24 hours of the customer's last message."
+    },
+    "capture": {
+      "toggle": "Turn people into leads",
+      "hint": "After your message, ask for a phone number. When they reply with one, GrowthXAi adds them to your contacts and, if you choose, a pipeline and a tag.",
+      "prompt": "Question to ask",
+      "promptPlaceholder": "Could you share your WhatsApp number so we can send you the details?",
+      "thanks": "Message after they send it",
+      "thanksPlaceholder": "Thank you! We will message you on WhatsApp shortly.",
+      "pipeline": "Add to pipeline",
+      "stage": "Stage",
+      "tag": "Tag",
+      "none": "None"
+    },
+    "leads": {
+      "intro": "People who gave their phone number. Move each one through your sales steps, and message them on WhatsApp.",
+      "all": "All",
+      "empty": "No leads yet. Turn on 'Turn people into leads' in an automation.",
+      "unknown": "Instagram user",
+      "whatsapp": "WhatsApp",
+      "notes": "Notes (saved when you click away)",
+      "failed": "Could not update this lead.",
+      "status": {
+        "new": "New",
+        "contacted": "Contacted",
+        "booked": "Booked",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "source": {
+        "dm": "Direct message",
+        "comment": "Comment",
+        "story_reply": "Story reply",
+        "story_mention": "Story mention"
+      }
+    },
+    "analytics": {
+      "failed": "Could not load the report.",
+      "lastDays": "Last {n} days",
+      "funnel": "Lead funnel",
+      "funnelDesc": "From people who talked to you to sales won.",
+      "step": {
+        "engaged": "Engaged (messaged, commented or mentioned)",
+        "leads": "Leads (gave a phone number)",
+        "booked": "Booked",
+        "won": "Won"
+      },
+      "rates": "{lead}% of engaged people became leads. {win}% of leads were won.",
+      "stat": {
+        "newConversations": "New conversations",
+        "inboundMessages": "Messages and comments received",
+        "commentsHandled": "Comments handled",
+        "automatedReplies": "Automatic replies sent"
+      },
+      "top": "Your automations",
+      "noAutomations": "No automations yet.",
+      "autoStats": "{hits} replies · {leads} leads"
     }
   }
 }

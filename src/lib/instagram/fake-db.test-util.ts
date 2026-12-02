@@ -7,7 +7,6 @@ export type Row = Record<string, unknown>
 export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, string[]> = {}, clock: () => Date = () => new Date()) {
   const tables: Record<string, Row[]> = structuredClone(seed)
   const rpcCalls: { fn: string; args: unknown }[] = []
-  let n = 0
   const from = (table: string) => {
     tables[table] ??= []
     const preds: ((r: Row) => boolean)[] = []
@@ -24,7 +23,6 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
         if (keys && keys.every((k) => payload[k] != null) && rows.some((r) => keys.every((k) => r[k] === payload[k]))) {
           return { data: null, error: { code: '23505', message: 'duplicate key' } }
         }
-        n++
         const row = { id: crypto.randomUUID(), created_at: clock().toISOString(), ...payload }
         rows.push(row)
         return { data: [row], error: null }
