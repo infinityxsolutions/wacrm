@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import type { InstagramApi } from './instagram.types'
 import { fakeDb, UNIQUE, type Row } from './fake-db.test-util'
@@ -12,7 +13,8 @@ const conn = (over: Row = {}): Row => ({
 })
 const rule = (over: Row = {}): Row => ({
   id: 'r1', connection_id: 'conn1', trigger_source: 'dm', trigger_type: 'keyword', trigger_value: 'price', media_id: null,
-  reply_mode: 'both', dm_message: 'Prices start at Rs 499.', public_replies: [], is_active: true, hit_count: 0, ...over,
+  reply_mode: 'both', dm_message: 'Prices start at Rs 499.', public_replies: [], is_active: true, hit_count: 0,
+  capture_phone: false, capture_prompt: '', capture_thanks: '', lead_pipeline_id: null, lead_stage_id: null, lead_tag_id: null, ...over,
 })
 
 function api(over: Partial<Record<keyof InstagramApi, unknown>> = {}) {
@@ -26,14 +28,20 @@ function api(over: Partial<Record<keyof InstagramApi, unknown>> = {}) {
   } as unknown as InstagramApi & { sendDm: ReturnType<typeof vi.fn>; replyToComment: ReturnType<typeof vi.fn>; refreshToken: ReturnType<typeof vi.fn> }
 }
 
-const setup = (rules: Row[] = [rule()], conns: Row[] = [conn()], writable = true, a = api()) => {
-  const f = fakeDb({ instagram_connections: conns, instagram_automations: rules }, UNIQUE, () => NOW)
+const setup = (rules: Row[] = [rule()], conns: Row[] = [conn()], writable = true, a = api(), extra: Record<string, Row[]> = {}) => {
+  const f = fakeDb({ instagram_connections: conns, instagram_automations: rules, ...extra }, UNIQUE, () => NOW)
   const deps = { db: f.db, api: a, crypto, isWritable: async () => writable, now: () => NOW, random: () => 0 }
   return { ...f, a, run: (body: unknown) => processInstagramWebhook(deps, body) }
 }
 
 const dm = (mid: string, text: string, sender = 'U1', entryId = 'IG1') => ({
   entry: [{ id: entryId, messaging: [{ sender: { id: sender }, timestamp: 1, message: { mid, text } }] }],
+})
+const story = (mid: string, text: string, storyId = 'ST1', sender = 'U1') => ({
+  entry: [{ id: 'IG1', messaging: [{ sender: { id: sender }, message: { mid, text, reply_to: { story: { id: storyId } } } }] }],
+})
+const mention = (mid: string, sender = 'U1') => ({
+  entry: [{ id: 'IG1', messaging: [{ sender: { id: sender }, message: { mid, attachments: [{ type: 'story_mention' }] } }] }],
 })
 const comment = (id: string, text: string, over: Row = {}) => ({
   entry: [{ id: 'IG1', changes: [{ field: 'comments', value: { id, text, from: { id: 'U2', username: 'ravi' }, media: { id: 'M1' }, ...over } }] }],
@@ -181,5 +189,126 @@ describe('getAccessToken', () => {
   it('keeps using the old token if the refresh fails', async () => {
     const a = api({ refreshToken: vi.fn(async () => { throw new Error('nope') }) })
     expect(await getAccessToken(fakeDb().db, a, row('2026-12-03T00:00:00Z'), crypto, NOW)).toBe('old')
+  })
+})
+
+
+describe('story triggers', () => {
+  it('answers a story reply, preferring the rule for that exact story', async () => {
+    const t = setup([
+      rule({ id: 'any', trigger_source: 'story_reply', trigger_type: 'any', trigger_value: '', dm_message: 'General story reply' }),
+      rule({ id: 'st1', trigger_source: 'story_reply', media_id: 'ST1', trigger_value: 'info', dm_message: 'Info for this story' }),
+    ])
+    const s = await t.run(story('m1', 'need INFO please'))
+    expect(s.dmsSent).toBe(1)
+    expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Info for this story')
+    expect(t.tables.instagram_messages![0]!.content).toBe('📖 Story reply: need INFO please')
+    const other = setup([rule({ id: 'any', trigger_source: 'story_reply', trigger_type: 'any', trigger_value: '', dm_message: 'General story reply' })])
+    await other.run(story('m2', 'hello', 'ST9'))
+    expect(other.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'General story reply')
+  })
+
+  it('does not run DM rules on a story reply, and lets DM rules answer plain DMs', async () => {
+    const t = setup([rule({ trigger_value: 'price' })])
+    await t.run(story('m1', 'price?'))
+    expect(t.a.sendDm).toHaveBeenCalledTimes(0)
+  })
+
+  it('thanks someone who mentions the story, once a day', async () => {
+    const t = setup([rule({ id: 'men', trigger_source: 'story_mention', trigger_type: 'any', trigger_value: '', dm_message: 'Thanks for the mention!' })])
+    expect((await t.run(mention('m1'))).dmsSent).toBe(1)
+    expect(t.tables.instagram_messages![0]!.content).toBe('📣 Mentioned you in a story')
+    expect((await t.run(mention('m2'))).dmsSent).toBe(0)
+  })
+})
+
+describe('lead capture', () => {
+  const A = randomUUID(), TAG = randomUUID(), PIPE = randomUUID(), STAGE = randomUUID(), OWNER = randomUUID()
+  const cap = (over: Row = {}) =>
+    rule({ id: 'cap', trigger_value: 'price', dm_message: 'Prices start at Rs 499.', capture_phone: true, capture_prompt: 'Your number please?',
+      capture_thanks: 'Got it, we will WhatsApp you!', lead_pipeline_id: PIPE, lead_stage_id: STAGE, lead_tag_id: TAG, ...over })
+  const world = (rules: Row[] = [cap()]) =>
+    setup(rules, [conn({ account_id: A, connected_by: OWNER })], true, api(), { accounts: [{ id: A, default_currency: 'INR' }], tags: [{ id: TAG, account_id: A }] })
+
+  it('adds the phone question to the reply and waits for the number', async () => {
+    const t = world()
+    await t.run(dm('m1', 'price?'))
+    expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Prices start at Rs 499.\n\nYour number please?')
+    expect(t.tables.instagram_conversations![0]).toMatchObject({ awaiting: 'phone', awaiting_automation_id: 'cap', awaiting_attempts: 0 })
+  })
+
+  it('turns the number into a CRM contact, tag, deal and lead, then thanks them', async () => {
+    const t = world()
+    await t.run(dm('m1', 'price?'))
+    const s = await t.run(dm('m2', '98765 43210'))
+    expect(s.leads).toBe(1)
+    expect(t.a.sendDm).toHaveBeenLastCalledWith('tok', { id: 'U1' }, 'Got it, we will WhatsApp you!')
+    expect(t.tables.contacts![0]).toMatchObject({ account_id: A, user_id: OWNER, phone: '+919876543210' })
+    expect(t.tables.deals![0]).toMatchObject({ pipeline_id: PIPE, stage_id: STAGE, status: 'open' })
+    expect(t.tables.contact_tags).toHaveLength(1)
+    expect(t.tables.instagram_leads![0]).toMatchObject({ phone: '919876543210', source: 'dm', automation_id: 'cap' })
+    expect(t.tables.instagram_conversations![0]).toMatchObject({ awaiting: null, awaiting_attempts: 0 })
+  })
+
+  it('does not ask again once a lead exists for the conversation', async () => {
+    const t = world()
+    await t.run(dm('m1', 'price?'))
+    await t.run(dm('m2', '9876543210'))
+    NOW.setTime(NOW.getTime() + 2 * 60 * 1000) // past the DM cooldown
+    await t.run(dm('m3', 'price again?'))
+    expect(t.a.sendDm).toHaveBeenLastCalledWith('tok', { id: 'U1' }, 'Prices start at Rs 499.')
+    NOW.setTime(new Date('2026-12-01T10:00:00Z').getTime())
+  })
+
+  it('nudges once when the reply is not a number, then stops quietly', async () => {
+    const t = world()
+    await t.run(dm('m1', 'price?'))
+    await t.run(dm('m2', 'hmm let me think'))
+    expect(t.a.sendDm).toHaveBeenLastCalledWith('tok', { id: 'U1' }, expect.stringContaining("couldn't read that number"))
+    const before = t.a.sendDm.mock.calls.length
+    await t.run(dm('m3', 'still thinking'))
+    expect(t.a.sendDm.mock.calls.length).toBe(before)
+    expect(t.tables.instagram_conversations![0]!.awaiting).toBeNull()
+    expect(t.tables.instagram_leads ?? []).toHaveLength(0)
+  })
+
+  it('answers a real question instead of nagging for the number', async () => {
+    const t = world([cap(), rule({ id: 'hours', trigger_value: 'timing', dm_message: 'We open 9 to 6.' })])
+    await t.run(dm('m1', 'price?'))
+    await t.run(dm('m2', 'what are your timing'))
+    expect(t.a.sendDm).toHaveBeenLastCalledWith('tok', { id: 'U1' }, 'We open 9 to 6.')
+    expect(t.tables.instagram_conversations![0]!.awaiting).toBe('phone')
+  })
+
+  it('forgets an unanswered question after 24 hours', async () => {
+    const t = world()
+    await t.run(dm('m1', 'price?'))
+    t.tables.instagram_conversations![0]!.awaiting_since = '2026-11-29T00:00:00Z'
+    const s = await t.run(dm('m2', '9876543210'))
+    expect(s.leads).toBe(0)
+    expect(t.tables.instagram_conversations![0]!.awaiting).toBeNull()
+  })
+
+  it('collects the number after a comment too, and records the comment as the source', async () => {
+    const t = world([cap({ trigger_source: 'comment', trigger_value: 'link' })])
+    await t.run(comment('cm1', 'send link'))
+    expect(t.a.sendDm).toHaveBeenCalledWith('tok', { commentId: 'cm1' }, 'Prices start at Rs 499.\n\nYour number please?')
+    await t.run(dm('m1', '9876543210', 'U2'))
+    expect(t.tables.instagram_leads![0]).toMatchObject({ source: 'comment', phone: '919876543210' })
+  })
+
+  it('collects leads from story replies and mentions too', async () => {
+    const t = world([cap({ trigger_source: 'story_mention', trigger_type: 'any', trigger_value: '' })])
+    await t.run(mention('m1'))
+    expect(t.tables.instagram_conversations![0]!.awaiting).toBe('phone')
+    await t.run(dm('m2', '9876543210'))
+    expect(t.tables.instagram_leads![0]).toMatchObject({ source: 'story_mention' })
+  })
+
+  it('does not collect on read-only accounts', async () => {
+    const t = setup([cap()], [conn({ account_id: A })], false, api(), { accounts: [{ id: A }] })
+    await t.run(dm('m1', 'price?'))
+    expect(t.a.sendDm).not.toHaveBeenCalled()
+    expect(t.tables.instagram_leads ?? []).toHaveLength(0)
   })
 })

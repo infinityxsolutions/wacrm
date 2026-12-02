@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type Row = Record<string, unknown>
@@ -6,13 +7,15 @@ export type Row = Record<string, unknown>
 export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, string[]> = {}, clock: () => Date = () => new Date()) {
   const tables: Record<string, Row[]> = structuredClone(seed)
   const rpcCalls: { fn: string; args: unknown }[] = []
-  let n = 0
   const from = (table: string) => {
     tables[table] ??= []
     const preds: ((r: Row) => boolean)[] = []
     let op: 'select' | 'insert' | 'update' = 'select'
     let payload: Row = {}
     let limit = Infinity
+    let head = false
+    let wantCount = false
+    let orderBy: [string, boolean] | null = null
     const run = () => {
       const rows = tables[table]!
       if (op === 'insert') {
@@ -20,7 +23,7 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
         if (keys && keys.every((k) => payload[k] != null) && rows.some((r) => keys.every((k) => r[k] === payload[k]))) {
           return { data: null, error: { code: '23505', message: 'duplicate key' } }
         }
-        const row = { id: `${table}-${++n}`, created_at: clock().toISOString(), ...payload }
+        const row = { id: crypto.randomUUID(), created_at: clock().toISOString(), ...payload }
         rows.push(row)
         return { data: [row], error: null }
       }
@@ -29,14 +32,22 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
         hit.forEach((r) => Object.assign(r, payload))
         return { data: hit, error: null }
       }
-      return { data: hit.slice(0, limit), error: null }
+      const sorted = orderBy ? [...hit].sort((a, b) => (Number(a[orderBy![0]]) - Number(b[orderBy![0]])) * (orderBy![1] ? 1 : -1)) : hit
+      return { data: head ? null : sorted.slice(0, limit), error: null, count: wantCount ? hit.length : null }
     }
     const b = {
-      select: () => b,
+      select: (_c?: string, o?: { count?: string; head?: boolean }) => {
+        head = o?.head === true
+        wantCount = o?.count !== undefined
+        return b
+      },
       insert: (p: Row) => ((op = 'insert'), (payload = p), b),
       update: (p: Row) => ((op = 'update'), (payload = p), b),
       eq: (k: string, v: unknown) => (preds.push((r) => r[k] === v), b),
       gte: (k: string, v: string) => (preds.push((r) => String(r[k]) >= v), b),
+      in: (k: string, vs: unknown[]) => (preds.push((r) => vs.includes(r[k])), b),
+      like: (k: string, v: string) => (preds.push((r) => String(r[k] ?? '').startsWith(v.replace(/%$/, ''))), b),
+      order: (k: string, o?: { ascending?: boolean }) => ((orderBy = [k, o?.ascending !== false]), b),
       limit: (x: number) => ((limit = x), b),
       maybeSingle: async () => {
         const r = run()
@@ -65,4 +76,5 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
 export const UNIQUE = {
   instagram_event_log: ['event_key'],
   instagram_messages: ['ig_message_id'],
+  instagram_leads: ['conversation_id'],
 }

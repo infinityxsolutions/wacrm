@@ -13,6 +13,9 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { AnalyticsPanel } from '@/components/instagram/analytics-panel';
+import { LeadsPanel } from '@/components/instagram/leads-panel';
+import { createClient } from '@/lib/supabase/client';
 
 interface Connection {
   username: string;
@@ -20,10 +23,20 @@ interface Connection {
   status: 'active' | 'expired' | 'disconnected';
   token_expires_at: string | null;
 }
+type Source = 'dm' | 'comment' | 'story_reply' | 'story_mention';
+interface Pipeline {
+  id: string;
+  name: string;
+  stages: { id: string; name: string }[];
+}
+interface TagRow {
+  id: string;
+  name: string;
+}
 interface Automation {
   id: string;
   name: string;
-  trigger_source: 'dm' | 'comment';
+  trigger_source: Source;
   trigger_type: 'keyword' | 'any';
   trigger_value: string;
   media_id: string | null;
@@ -32,6 +45,7 @@ interface Automation {
   public_replies: string[];
   is_active: boolean;
   hit_count: number;
+  capture_phone: boolean;
 }
 interface Media {
   id: string;
@@ -62,13 +76,19 @@ async function api(url: string, init?: RequestInit): Promise<{ ok: boolean; data
 
 const emptyForm = {
   name: '',
-  trigger_source: 'dm' as 'dm' | 'comment',
+  trigger_source: 'dm' as Source,
   trigger_type: 'keyword' as 'keyword' | 'any',
   trigger_value: '',
   media_id: '',
   reply_mode: 'both' as 'both' | 'dm_only' | 'public_only',
   dm_message: '',
   public_replies: '',
+  capture_phone: false,
+  capture_prompt: '',
+  capture_thanks: '',
+  lead_pipeline_id: '',
+  lead_stage_id: '',
+  lead_tag_id: '',
 };
 
 export default function InstagramPage() {
@@ -86,6 +106,8 @@ export default function InstagramPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [reply, setReply] = useState('');
+  const [pipelines, setPipelines] = useState<Pipeline[]>([]);
+  const [tagRows, setTagRows] = useState<TagRow[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -99,6 +121,15 @@ export default function InstagramPage() {
           const [a, c] = await Promise.all([api('/api/instagram/automations'), api('/api/instagram/conversations')]);
           if (a.ok) setAutomations((a.data as { automations: Automation[] }).automations ?? []);
           if (c.ok) setConvos((c.data as { conversations: Convo[] }).conversations ?? []);
+          const supabase = createClient();
+          const [pl, st, tg] = await Promise.all([
+            supabase.from('pipelines').select('id, name').order('name'),
+            supabase.from('pipeline_stages').select('id, name, pipeline_id, position').order('position'),
+            supabase.from('tags').select('id, name').order('name'),
+          ]);
+          const stages = (st.data ?? []) as { id: string; name: string; pipeline_id: string }[];
+          setPipelines(((pl.data ?? []) as { id: string; name: string }[]).map((p) => ({ ...p, stages: stages.filter((x) => x.pipeline_id === p.id) })));
+          setTagRows((tg.data ?? []) as TagRow[]);
         }
       }
     } finally {
@@ -207,12 +238,16 @@ export default function InstagramPage() {
   }
 
   const isComment = form.trigger_source === 'comment';
-  const needsKeywords = form.trigger_type === 'keyword';
+  const isMention = form.trigger_source === 'story_mention';
+  const needsKeywords = form.trigger_type === 'keyword' && !isMention;
+  const hasDm = !(isComment && form.reply_mode === 'public_only');
+  const stagesOf = pipelines.find((p) => p.id === form.lead_pipeline_id)?.stages ?? [];
   const formReady =
     form.name.trim() &&
     (!needsKeywords || form.trigger_value.trim()) &&
     (form.reply_mode === 'public_only' && isComment ? true : form.dm_message.trim()) &&
-    (!(isComment && form.trigger_type === 'any') || form.media_id.trim());
+    (!(isComment && form.trigger_type === 'any') || form.media_id.trim()) &&
+    (!form.capture_phone || !!form.lead_pipeline_id === !!form.lead_stage_id);
   const active = convos.find((c) => c.id === activeId);
   const windowOpen = !!active?.last_inbound_at && Date.now() - new Date(active.last_inbound_at).getTime() < 24 * 60 * 60 * 1000;
 
@@ -270,7 +305,9 @@ export default function InstagramPage() {
         <Tabs defaultValue="automations">
           <TabsList>
             <TabsTrigger value="automations">{t('tabs.automations')}</TabsTrigger>
+            <TabsTrigger value="leads">{t('tabs.leads')}</TabsTrigger>
             <TabsTrigger value="inbox">{t('tabs.inbox')}</TabsTrigger>
+            <TabsTrigger value="analytics">{t('tabs.analytics')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="automations" className="space-y-4">
@@ -287,9 +324,9 @@ export default function InstagramPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label>{t('form.when')}</Label>
-                    <div className="flex gap-2">
-                      {(['dm', 'comment'] as const).map((v) => (
-                        <Button key={v} type="button" size="sm" variant={form.trigger_source === v ? 'default' : 'outline'} onClick={() => setForm({ ...form, trigger_source: v, reply_mode: 'both' })}>
+                    <div className="flex flex-wrap gap-2">
+                      {(['dm', 'comment', 'story_reply', 'story_mention'] as const).map((v) => (
+                        <Button key={v} type="button" size="sm" variant={form.trigger_source === v ? 'default' : 'outline'} onClick={() => setForm({ ...form, trigger_source: v, reply_mode: 'both', trigger_type: v === 'story_mention' ? 'any' : form.trigger_type })}>
                           {t(`form.source.${v}`)}
                         </Button>
                       ))}
@@ -297,7 +334,8 @@ export default function InstagramPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                {isMention && <p className="text-sm text-muted-foreground">{t('form.mentionHint')}</p>}
+                <div className={isMention ? 'hidden' : 'space-y-1.5'}>
                   <Label>{t('form.match')}</Label>
                   <div className="flex gap-2">
                     {(['keyword', 'any'] as const).map((v) => (
@@ -367,6 +405,56 @@ export default function InstagramPage() {
                     <p className="text-xs text-muted-foreground">{t('form.publicHint')}</p>
                   </div>
                 )}
+                {hasDm && (
+                  <div className="space-y-3 rounded-md border p-3">
+                    <label className="flex items-center gap-2 text-sm font-medium">
+                      <Switch checked={form.capture_phone} onCheckedChange={(on) => setForm({ ...form, capture_phone: on })} />
+                      {t('capture.toggle')}
+                    </label>
+                    <p className="text-xs text-muted-foreground">{t('capture.hint')}</p>
+                    {form.capture_phone && (
+                      <div className="space-y-3">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="ig_prompt">{t('capture.prompt')}</Label>
+                          <Input id="ig_prompt" value={form.capture_prompt} maxLength={300} placeholder={t('capture.promptPlaceholder')} onChange={(e) => setForm({ ...form, capture_prompt: e.target.value })} />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="ig_thanks">{t('capture.thanks')}</Label>
+                          <Input id="ig_thanks" value={form.capture_thanks} maxLength={500} placeholder={t('capture.thanksPlaceholder')} onChange={(e) => setForm({ ...form, capture_thanks: e.target.value })} />
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          <div className="space-y-1.5">
+                            <Label>{t('capture.pipeline')}</Label>
+                            <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={form.lead_pipeline_id} onChange={(e) => setForm({ ...form, lead_pipeline_id: e.target.value, lead_stage_id: '' })}>
+                              <option value="">{t('capture.none')}</option>
+                              {pipelines.map((p) => (
+                                <option key={p.id} value={p.id}>{p.name}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>{t('capture.stage')}</Label>
+                            <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={form.lead_stage_id} disabled={!form.lead_pipeline_id} onChange={(e) => setForm({ ...form, lead_stage_id: e.target.value })}>
+                              <option value="">{t('capture.none')}</option>
+                              {stagesOf.map((st) => (
+                                <option key={st.id} value={st.id}>{st.name}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>{t('capture.tag')}</Label>
+                            <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={form.lead_tag_id} onChange={(e) => setForm({ ...form, lead_tag_id: e.target.value })}>
+                              <option value="">{t('capture.none')}</option>
+                              {tagRows.map((tg) => (
+                                <option key={tg.id} value={tg.id}>{tg.name}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <Button disabled={busy !== null || !formReady} onClick={() => void create()}>
                   {busy === 'create' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {t('form.create')}
@@ -388,7 +476,7 @@ export default function InstagramPage() {
                         <div className="min-w-0">
                           <p className="truncate font-medium">{a.name}</p>
                           <p className="truncate text-xs text-muted-foreground">
-                            {t(`form.source.${a.trigger_source}`)} · {a.trigger_type === 'any' ? t('list.anyMessage') : a.trigger_value.split(',').join(', ')}
+                            {t(`form.source.${a.trigger_source}`)} · {a.trigger_type === 'any' ? t('list.anyMessage') : a.trigger_value.split(',').join(', ')}{a.capture_phone ? ` · ${t('list.collects')}` : ''}
                             {a.media_id ? ` · ${t('list.onePost')}` : ''} · {t('list.hits', { n: a.hit_count })}
                           </p>
                         </div>
@@ -404,6 +492,14 @@ export default function InstagramPage() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="leads">
+            <LeadsPanel />
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <AnalyticsPanel />
           </TabsContent>
 
           <TabsContent value="inbox">
