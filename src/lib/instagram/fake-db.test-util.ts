@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type Row = Record<string, unknown>
@@ -20,7 +21,8 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
         if (keys && keys.every((k) => payload[k] != null) && rows.some((r) => keys.every((k) => r[k] === payload[k]))) {
           return { data: null, error: { code: '23505', message: 'duplicate key' } }
         }
-        const row = { id: `${table}-${++n}`, created_at: clock().toISOString(), ...payload }
+        n++
+        const row = { id: crypto.randomUUID(), created_at: clock().toISOString(), ...payload }
         rows.push(row)
         return { data: [row], error: null }
       }
@@ -37,6 +39,7 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
       update: (p: Row) => ((op = 'update'), (payload = p), b),
       eq: (k: string, v: unknown) => (preds.push((r) => r[k] === v), b),
       gte: (k: string, v: string) => (preds.push((r) => String(r[k]) >= v), b),
+      in: (k: string, vs: unknown[]) => (preds.push((r) => vs.includes(r[k])), b),
       limit: (x: number) => ((limit = x), b),
       maybeSingle: async () => {
         const r = run()
@@ -65,4 +68,5 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
 export const UNIQUE = {
   instagram_event_log: ['event_key'],
   instagram_messages: ['ig_message_id'],
+  instagram_leads: ['conversation_id'],
 }
