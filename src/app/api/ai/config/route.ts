@@ -171,6 +171,9 @@ export async function POST(request: Request) {
         auto_reply_enabled: autoReplyEnabled,
         auto_reply_max_per_conversation: maxPer,
       }
+      // The database requires a base URL whenever the provider is
+      // openai_compatible (ai_configs_openai_compatible_base_url_check).
+      if (platform.provider === 'openai_compatible') platformRow.base_url = platform.baseUrl
       if (handoffProvided) platformRow.handoff_agent_id = handoffAgentId
       if (rawEmbeddingsKey) platformRow.embeddings_api_key = encrypt(rawEmbeddingsKey)
       else if (clearEmbeddingsKey) platformRow.embeddings_api_key = null
