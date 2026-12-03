@@ -10,7 +10,7 @@ import type { CarDetailingAnswers } from './car-detailing.js'
 // ============================================================
 
 export const DEMO_DETAILING_ANSWERS: CarDetailingAnswers = {
-  businessName: 'Apex Auto Detailing Studio',
+  businessName: 'Adonai Detailers',
   city: 'Hyderabad',
   address: 'Plot 21, Road No. 36, Jubilee Hills (sample address)',
   mapsLink: 'https://maps.google.com/?q=Jubilee+Hills+Hyderabad',
@@ -60,7 +60,7 @@ export const DEMO_DETAILING_ANSWERS: CarDetailingAnswers = {
     'Free reschedule up to 24 hours before the slot. The advance is not refundable for late cancellations.',
   currentOffer: '10% off ceramic coating this month',
   highlights: '8 years of experience, covered air-conditioned workshop, certified coating products',
-  googleReviewLink: 'https://g.page/r/apex-demo/review',
-  instagram: 'apexdetailing.demo',
+  googleReviewLink: 'https://g.page/r/adonai-demo/review',
+  instagram: 'adonaidetailers.demo',
   tone: 'friendly',
 }
