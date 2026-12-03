@@ -24,17 +24,17 @@ describe('parseDecision', () => {
     expect(d.rejected).toEqual([])
   })
 
-  it('rejects a bad phone number, empty notes and unknown actions, and caps the count', () => {
+  it('rejects a bad phone number, empty notes and and unknown actions, and keeps the valid ones', () => {
     const d = parseDecision(JSON.stringify({
       reply: 'ok',
       actions: [
         { type: 'capture_phone', phone: 'call me maybe' },
         { type: 'add_note', text: '   ' },
         { type: 'refund_customer', amount: 5000 },
-        { type: 'add_note', text: 'fourth is cut off' },
+        { type: 'add_note', text: 'a valid note is kept' },
       ],
     }))
-    expect(d.actions).toEqual([])
+    expect(d.actions).toEqual([{ type: 'add_note', text: 'a valid note is kept' }])
     expect(d.rejected).toEqual([
       'capture_phone: not a valid phone number',
       'add_note: empty note',
