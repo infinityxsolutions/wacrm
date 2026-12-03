@@ -28,7 +28,7 @@ export interface AgentDecision {
 
 const MAX_REPLY = 1000
 const MAX_NOTE = 200
-const MAX_ACTIONS = 3
+const MAX_ACTIONS = 6
 
 function extractJson(raw: string): unknown | null {
   const start = raw.indexOf('{')
@@ -73,7 +73,10 @@ export function parseDecision(raw: string, menu: AgentMenu = EMPTY_MENU): AgentD
   const obj = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
   decision.reply = str(obj.reply, MAX_REPLY)
 
-  const proposed = Array.isArray(obj.actions) ? obj.actions.slice(0, MAX_ACTIONS) : []
+  const all = Array.isArray(obj.actions) ? obj.actions : []
+  // Extra actions are dropped, but never silently: the owner sees them in the log.
+  if (all.length > MAX_ACTIONS) decision.rejected.push(`too many actions: ${all.length - MAX_ACTIONS} ignored`)
+  const proposed = all.slice(0, MAX_ACTIONS)
   for (const item of proposed) {
     const a = (typeof item === 'object' && item !== null ? item : {}) as Record<string, unknown>
     if (a.type === 'capture_phone') {

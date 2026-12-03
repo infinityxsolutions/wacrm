@@ -121,3 +121,23 @@ describe('parseDecision with CRM actions', () => {
     expect(none.rejected).toHaveLength(1)
   })
 })
+
+describe('parseDecision action cap', () => {
+  it('keeps the usual four actions of one reply (phone, note, tag, move)', () => {
+    const menu = { tags: [{ id: 't1', name: 'Hot lead' }], stages: [{ id: 's1', name: 'Qualified', pipelineId: 'p1' }] }
+    const d = parseDecision(JSON.stringify({ reply: 'ok', actions: [
+      { type: 'capture_phone', phone: '9876543210' },
+      { type: 'add_note', text: 'Creta' },
+      { type: 'tag_contact', tag: 'Hot lead' },
+      { type: 'move_deal', stage: 'Qualified' },
+    ] }), menu)
+    expect(d.actions.map((a) => a.type)).toEqual(['capture_phone', 'add_note', 'tag_contact', 'move_deal'])
+    expect(d.rejected).toEqual([])
+  })
+  it('logs, rather than silently drops, anything beyond the cap', () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ type: 'add_note', text: `n${i}` }))
+    const d = parseDecision(JSON.stringify({ reply: 'ok', actions: many }))
+    expect(d.actions).toHaveLength(6)
+    expect(d.rejected).toEqual(['too many actions: 2 ignored'])
+  })
+})
