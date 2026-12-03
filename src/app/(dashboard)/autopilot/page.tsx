@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { DETAILING_SERVICES, VEHICLE_SIZES } from '@/lib/autopilot/car-detailing';
+import { DEMO_DETAILING_ANSWERS } from '@/lib/autopilot/demo-detailing';
 import type { AutopilotSetup } from '@/lib/autopilot/types';
 import type { ApplyReport } from '@/lib/autopilot/apply';
 
@@ -252,6 +253,21 @@ export default function AutopilotPage() {
             {t('lastApplied', { date: new Date(appliedAt).toLocaleString() })}
           </Badge>
         )}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setForm(fromAnswers(DEMO_DETAILING_ANSWERS as unknown as Record<string, unknown>));
+              setSetup(null);
+              toast.success(t('demo.loaded'));
+            }}
+          >
+            {t('demo.fill')}
+          </Button>
+          <span className="text-xs text-muted-foreground">{t('demo.hint')}</span>
+        </div>
       </div>
 
       <Card>

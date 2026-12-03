@@ -3182,6 +3182,11 @@
     "title": "Business Autopilot",
     "subtitle": "Answer a few questions about your car detailing studio. GrowthXAi builds your AI agent, knowledge base, quick replies, pipeline, tags and WhatsApp templates for you.",
     "lastApplied": "Last applied {date}",
+    "demo": {
+      "fill": "Fill with sample studio",
+      "hint": "Loads a fictional studio with sample prices. Edit anything, then preview or build.",
+      "loaded": "Sample studio loaded. Nothing is saved until you build."
+    },
     "failed": "Something went wrong. Please try again.",
     "applied": "Your account is set up",
     "preview": "Preview setup",
