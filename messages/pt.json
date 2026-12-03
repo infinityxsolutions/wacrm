@@ -3436,7 +3436,11 @@
       "needsPerson": "Needs a person",
       "aiPaused": "The AI is paused on this chat.",
       "resumeAi": "Resume AI",
-      "ai": "AI"
+      "ai": "AI",
+      "draftWaiting": "Rascunho aguardando",
+      "draftTitle": "A IA escreveu esta resposta. Edite se quiser e envie.",
+      "draftSend": "Enviar",
+      "draftDismiss": "Descartar"
     },
     "capture": {
       "toggle": "Turn people into leads",
@@ -3532,7 +3536,8 @@
           "handoff": "Handed over to a person",
           "blocked": "Blocked an unsafe action",
           "tag_contact": "Etiquetou o contato",
-          "move_deal": "Moveu um negócio"
+          "move_deal": "Moveu um negócio",
+          "draft": "Escreveu um rascunho para aprovação"
         }
       },
       "allowTitle": "O que a IA pode alterar no seu CRM",
@@ -3540,7 +3545,16 @@
       "allowTags": "Etiquetas que pode aplicar",
       "allowStages": "Etapas para as quais pode mover um negócio",
       "noTags": "Ainda não há etiquetas. Crie algumas em Contatos.",
-      "noStages": "Ainda não há etapas. Crie um funil primeiro."
+      "noStages": "Ainda não há etapas. Crie um funil primeiro.",
+      "modeTitle": "Como a IA deve responder?",
+      "mode": {
+        "auto": "Enviar as respostas automaticamente",
+        "approve": "Perguntar-me primeiro (rascunhos)"
+      },
+      "modeHint": {
+        "auto": "A IA envia as respostas sozinha, dentro dos seus limites.",
+        "approve": "A IA escreve cada resposta como rascunho. Nada é enviado até você aprovar na Caixa de entrada. Notas, etiquetas e movimentações de negócios continuam acontecendo na hora e aparecem no registro."
+      }
     }
   }
 }

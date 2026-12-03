@@ -64,6 +64,12 @@ interface Convo {
   ai_disabled: boolean;
   ai_handoff_summary: string | null;
 }
+interface Draft {
+  id: string;
+  conversation_id: string;
+  content: string;
+  created_at: string;
+}
 interface Msg {
   id: string;
   direction: 'in' | 'out';
@@ -109,6 +115,8 @@ export default function InstagramPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [reply, setReply] = useState('');
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [draftText, setDraftText] = useState<Record<string, string>>({});
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [tagRows, setTagRows] = useState<TagRow[]>([]);
 
@@ -121,7 +129,8 @@ export default function InstagramPage() {
         setConn(d.connection);
         setRedirectUri(d.redirect_uri);
         if (d.connection) {
-          const [a, c] = await Promise.all([api('/api/instagram/automations'), api('/api/instagram/conversations')]);
+          const [a, c, dr] = await Promise.all([api('/api/instagram/automations'), api('/api/instagram/conversations'), api('/api/instagram/ai/drafts')]);
+          if (dr.ok) setDrafts((dr.data as { drafts: Draft[] }).drafts ?? []);
           if (a.ok) setAutomations((a.data as { automations: Automation[] }).automations ?? []);
           if (c.ok) setConvos((c.data as { conversations: Convo[] }).conversations ?? []);
           const supabase = createClient();
@@ -230,6 +239,24 @@ export default function InstagramPage() {
     const { ok, data } = await api(`/api/instagram/conversations/${id}/ai`, { method: 'POST', body: JSON.stringify({ enabled }) });
     if (ok) await load();
     else toast.error((data.error as string) ?? t('failed'));
+  };
+
+  /** Send (optionally edited) or dismiss an AI draft that is waiting for approval. */
+  const decideDraft = async (d: Draft, action: 'send' | 'dismiss') => {
+    setBusy(`draft-${d.id}`);
+    const edited = draftText[d.id];
+    const { ok, data } = await api(`/api/instagram/ai/drafts/${d.id}`, {
+      method: 'POST',
+      body: JSON.stringify(action === 'send' ? { action, text: edited ?? d.content } : { action }),
+    });
+    setBusy(null);
+    if (ok) {
+      setDraftText((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== d.id)));
+      await Promise.all([load(), activeId ? openConvo(activeId) : Promise.resolve()]);
+    } else {
+      toast.error((data.error as string) ?? t('failed'));
+      await load();
+    }
   };
 
   const openConvo = async (id: string) => {
@@ -548,6 +575,7 @@ export default function InstagramPage() {
                         <p className="flex items-center gap-2 truncate font-medium">
                           {c.sender_username ? `@${c.sender_username}` : c.ig_sender_id}
                           {c.ai_handoff_summary && <Badge variant="destructive">{t('inbox.needsPerson')}</Badge>}
+                          {drafts.some((d) => d.conversation_id === c.id) && <Badge>{t('inbox.draftWaiting')}</Badge>}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">{c.last_message_preview}</p>
                       </button>
@@ -578,6 +606,28 @@ export default function InstagramPage() {
                           </div>
                         ))}
                       </div>
+                      {drafts
+                        .filter((d) => d.conversation_id === active.id)
+                        .map((d) => (
+                          <div key={d.id} className="mb-3 space-y-2 rounded-md border border-primary/40 bg-primary/5 p-3">
+                            <p className="text-xs font-medium">{t('inbox.draftTitle')}</p>
+                            <Textarea
+                              rows={3}
+                              maxLength={1000}
+                              value={draftText[d.id] ?? d.content}
+                              onChange={(e) => setDraftText((m) => ({ ...m, [d.id]: e.target.value }))}
+                            />
+                            <div className="flex flex-wrap gap-2">
+                              <Button size="sm" disabled={busy !== null || !(draftText[d.id] ?? d.content).trim() || !windowOpen} onClick={() => void decideDraft(d, 'send')}>
+                                {busy === `draft-${d.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : t('inbox.draftSend')}
+                              </Button>
+                              <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void decideDraft(d, 'dismiss')}>
+                                {t('inbox.draftDismiss')}
+                              </Button>
+                            </div>
+                            {!windowOpen && <p className="text-xs text-muted-foreground">{t('inbox.windowClosed')}</p>}
+                          </div>
+                        ))}
                       {windowOpen ? (
                         <div className="flex gap-2">
                           <Input value={reply} maxLength={1000} placeholder={t('inbox.replyPlaceholder')} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void send()} />

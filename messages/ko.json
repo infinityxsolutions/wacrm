@@ -3436,7 +3436,11 @@
       "needsPerson": "Needs a person",
       "aiPaused": "The AI is paused on this chat.",
       "resumeAi": "Resume AI",
-      "ai": "AI"
+      "ai": "AI",
+      "draftWaiting": "초안 대기 중",
+      "draftTitle": "AI가 이 답장을 작성했습니다. 필요하면 수정한 뒤 보내세요.",
+      "draftSend": "보내기",
+      "draftDismiss": "삭제"
     },
     "capture": {
       "toggle": "Turn people into leads",
@@ -3532,7 +3536,8 @@
           "handoff": "Handed over to a person",
           "blocked": "Blocked an unsafe action",
           "tag_contact": "연락처에 태그를 붙였습니다",
-          "move_deal": "거래를 이동했습니다"
+          "move_deal": "거래를 이동했습니다",
+          "draft": "승인용 초안을 작성했습니다"
         }
       },
       "allowTitle": "AI가 CRM에서 변경할 수 있는 것",
@@ -3540,7 +3545,16 @@
       "allowTags": "적용 가능한 태그",
       "allowStages": "거래를 이동할 수 있는 단계",
       "noTags": "아직 태그가 없습니다. 연락처에서 만들어 주세요.",
-      "noStages": "아직 파이프라인 단계가 없습니다. 먼저 파이프라인을 만드세요."
+      "noStages": "아직 파이프라인 단계가 없습니다. 먼저 파이프라인을 만드세요.",
+      "modeTitle": "AI는 어떻게 답장해야 하나요?",
+      "mode": {
+        "auto": "답장을 자동으로 보내기",
+        "approve": "먼저 확인받기(초안)"
+      },
+      "modeHint": {
+        "auto": "AI가 설정한 한도 내에서 스스로 답장을 보냅니다.",
+        "approve": "AI가 각 답장을 초안으로 작성합니다. 받은편지함에서 승인하기 전에는 아무것도 전송되지 않습니다. 메모, 태그, 거래 이동은 바로 실행되며 기록에 표시됩니다."
+      }
     }
   }
 }

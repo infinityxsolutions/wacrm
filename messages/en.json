@@ -3436,7 +3436,11 @@
       "needsPerson": "Needs a person",
       "aiPaused": "The AI is paused on this chat.",
       "resumeAi": "Resume AI",
-      "ai": "AI"
+      "ai": "AI",
+      "draftWaiting": "Draft waiting",
+      "draftTitle": "The AI wrote this reply. Edit it if you like, then send.",
+      "draftSend": "Send",
+      "draftDismiss": "Dismiss"
     },
     "capture": {
       "toggle": "Turn people into leads",
@@ -3532,7 +3536,8 @@
           "handoff": "Handed over to a person",
           "blocked": "Blocked an unsafe action",
           "tag_contact": "Tagged the contact",
-          "move_deal": "Moved a deal"
+          "move_deal": "Moved a deal",
+          "draft": "Wrote a draft for approval"
         }
       },
       "allowTitle": "What the AI may change in your CRM",
@@ -3540,7 +3545,16 @@
       "allowTags": "Tags it may apply",
       "allowStages": "Stages it may move a deal into",
       "noTags": "No tags yet. Create some under Contacts.",
-      "noStages": "No pipeline stages yet. Create a pipeline first."
+      "noStages": "No pipeline stages yet. Create a pipeline first.",
+      "modeTitle": "How should the AI reply?",
+      "mode": {
+        "auto": "Send replies automatically",
+        "approve": "Ask me first (drafts)"
+      },
+      "modeHint": {
+        "auto": "The AI sends its replies by itself, within your limits.",
+        "approve": "The AI writes each reply as a draft. Nothing is sent until you approve it in the Inbox. Notes, tags and deal moves still happen straight away and show in the log."
+      }
     }
   }
 }

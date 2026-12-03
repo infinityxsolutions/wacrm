@@ -12,6 +12,8 @@ export interface AiSettingsInput {
   /** Tags the AI may apply, and stages it may move a deal into (owner's allow-list). */
   allow_tag_ids: string[]
   allow_stage_ids: string[]
+  /** 'auto' = the AI sends its replies; 'approve' = it drafts them for a person to send. */
+  mode: 'auto' | 'approve'
 }
 
 export const AI_SETTINGS_DEFAULTS: AiSettingsInput = {
@@ -25,6 +27,7 @@ export const AI_SETTINGS_DEFAULTS: AiSettingsInput = {
   lead_tag_id: null,
   allow_tag_ids: [],
   allow_stage_ids: [],
+  mode: 'auto',
 }
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
@@ -65,6 +68,7 @@ export function parseAiSettings(raw: unknown): AiSettingsResult {
       lead_tag_id: uuidOrNull(b.lead_tag_id),
       allow_tag_ids: tagIds,
       allow_stage_ids: stageIds,
+      mode: b.mode === 'approve' ? 'approve' : 'auto',
     },
   }
 }

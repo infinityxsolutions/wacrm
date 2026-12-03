@@ -3436,7 +3436,11 @@
       "needsPerson": "Needs a person",
       "aiPaused": "The AI is paused on this chat.",
       "resumeAi": "Resume AI",
-      "ai": "AI"
+      "ai": "AI",
+      "draftWaiting": "Borrador pendiente",
+      "draftTitle": "La IA escribió esta respuesta. Edítala si quieres y envíala.",
+      "draftSend": "Enviar",
+      "draftDismiss": "Descartar"
     },
     "capture": {
       "toggle": "Turn people into leads",
@@ -3532,7 +3536,8 @@
           "handoff": "Handed over to a person",
           "blocked": "Blocked an unsafe action",
           "tag_contact": "Etiquetó al contacto",
-          "move_deal": "Movió un trato"
+          "move_deal": "Movió un trato",
+          "draft": "Escribió un borrador para aprobación"
         }
       },
       "allowTitle": "Qué puede cambiar la IA en tu CRM",
@@ -3540,7 +3545,16 @@
       "allowTags": "Etiquetas que puede aplicar",
       "allowStages": "Etapas a las que puede mover un trato",
       "noTags": "Aún no hay etiquetas. Crea algunas en Contactos.",
-      "noStages": "Aún no hay etapas. Crea primero un pipeline."
+      "noStages": "Aún no hay etapas. Crea primero un pipeline.",
+      "modeTitle": "¿Cómo debe responder la IA?",
+      "mode": {
+        "auto": "Enviar las respuestas automáticamente",
+        "approve": "Preguntarme primero (borradores)"
+      },
+      "modeHint": {
+        "auto": "La IA envía sus respuestas sola, dentro de tus límites.",
+        "approve": "La IA escribe cada respuesta como borrador. No se envía nada hasta que lo apruebes en la Bandeja. Las notas, etiquetas y movimientos de tratos siguen ocurriendo de inmediato y aparecen en el registro."
+      }
     }
   }
 }

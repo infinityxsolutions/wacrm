@@ -23,10 +23,11 @@ interface Settings {
   lead_tag_id: string | null;
   allow_tag_ids: string[];
   allow_stage_ids: string[];
+  mode: 'auto' | 'approve';
 }
 interface ActionRow {
   id: string;
-  action: 'reply' | 'capture_phone' | 'add_note' | 'handoff' | 'blocked' | 'tag_contact' | 'move_deal';
+  action: 'reply' | 'capture_phone' | 'add_note' | 'handoff' | 'blocked' | 'tag_contact' | 'move_deal' | 'draft';
   detail: string | null;
   username: string | null;
   created_at: string;
@@ -66,7 +67,7 @@ export function AiPanel({ pipelines, tags }: { pipelines: Pipeline[]; tags: Tag[
       if (cancelled) return;
       if (s.ok) {
         const d = s.data as { settings: Settings; ai_ready: boolean };
-        setSettings({ ...d.settings, allow_tag_ids: d.settings.allow_tag_ids ?? [], allow_stage_ids: d.settings.allow_stage_ids ?? [] });
+        setSettings({ ...d.settings, allow_tag_ids: d.settings.allow_tag_ids ?? [], allow_stage_ids: d.settings.allow_stage_ids ?? [], mode: d.settings.mode === 'approve' ? 'approve' : 'auto' });
         setReady(d.ai_ready);
       }
       if (a.ok) setActions((a.data as { actions: ActionRow[] }).actions ?? []);
@@ -109,6 +110,19 @@ export function AiPanel({ pipelines, tags }: { pipelines: Pipeline[]; tags: Tag[
             {t('enable')}
           </label>
           <p className="text-xs text-muted-foreground">{t('enableHint')}</p>
+
+          <div className="space-y-1.5 rounded-md border p-3">
+            <p className="text-sm font-medium">{t('modeTitle')}</p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
+              {(['auto', 'approve'] as const).map((m) => (
+                <label key={m} className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="ai_mode" checked={settings.mode === m} onChange={() => set({ mode: m })} />
+                  {t(`mode.${m}`)}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">{t(`modeHint.${settings.mode}`)}</p>
+          </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="ai_goal">{t('goal')}</Label>

@@ -22,6 +22,7 @@ import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-promp
 import { moveDeal, tagContact } from '@/lib/agent/crm-actions'
 import { loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
 import { parseDecision } from './ai-decision'
+import { createDraft, supersedePendingDraft } from './drafts'
 import type { InstagramApi } from './instagram.types'
 import { parseLeadPhone } from './lead-phone'
 import { captureLead, resolveOwnerUserId } from './leads'
@@ -55,6 +56,7 @@ export interface AiSettings {
   lead_tag_id: string | null
   allow_tag_ids?: string[]
   allow_stage_ids?: string[]
+  mode?: 'auto' | 'approve'
 }
 
 export interface ProcessorDeps {
@@ -76,6 +78,8 @@ export interface ProcessSummary {
   commentsReplied: number
   leads: number
   aiReplies: number
+  /** Replies the AI wrote for a person to approve (approve-first mode). */
+  aiDrafts: number
   skipped: number
   failed: number
 }
@@ -143,7 +147,7 @@ interface WebhookBody {
 type CommentValue = NonNullable<NonNullable<NonNullable<WebhookBody['entry']>[number]['changes']>[number]['value']>
 
 export async function processInstagramWebhook(deps: ProcessorDeps, body: unknown): Promise<ProcessSummary> {
-  const s: ProcessSummary = { entries: 0, stored: 0, dmsSent: 0, commentsReplied: 0, leads: 0, aiReplies: 0, skipped: 0, failed: 0 }
+  const s: ProcessSummary = { entries: 0, stored: 0, dmsSent: 0, commentsReplied: 0, leads: 0, aiReplies: 0, aiDrafts: 0, skipped: 0, failed: 0 }
   const entries = (body as WebhookBody | null)?.entry
   if (!Array.isArray(entries)) return s
 
@@ -185,7 +189,7 @@ async function processEntry(deps: ProcessorDeps, entry: NonNullable<WebhookBody[
   const { data: aiData } = deps.ai
     ? await deps.db
         .from('instagram_ai_settings')
-        .select('enabled, max_replies, ask_phone, goal, guardrails, lead_pipeline_id, lead_stage_id, lead_tag_id, allow_tag_ids, allow_stage_ids')
+        .select('enabled, max_replies, ask_phone, goal, guardrails, lead_pipeline_id, lead_stage_id, lead_tag_id, allow_tag_ids, allow_stage_ids, mode')
         .eq('connection_id', conn.id)
         .maybeSingle()
     : { data: null }
@@ -592,6 +596,7 @@ async function agentReply(
       .update({ ai_disabled: true, ai_handoff_summary: handoffSummary(lastUser), ai_handoff_at: now.toISOString() })
       .eq('id', convo.id)
     await logAction(deps, conn, convo.id, 'handoff', reason && reason.type === 'handoff' ? reason.reason : null)
+    await supersedePendingDraft(deps.db, conn.account_id, convo.id)
     return
   }
 
@@ -627,7 +632,13 @@ async function agentReply(
     }
   }
 
-  if (decision.reply) {
+  if (decision.reply && ai.mode === 'approve') {
+    // Approve-first: keep the reply for a person to send, edit or dismiss.
+    if (await createDraft(deps.db, { accountId: conn.account_id, conversationId: convo.id, content: decision.reply })) {
+      s.aiDrafts++
+      await logAction(deps, conn, convo.id, 'draft', decision.reply)
+    } else s.failed++
+  } else if (decision.reply) {
     const sent = await deps.api.sendDm(token, { id: senderId }, decision.reply)
     if (sent.ok) {
       s.dmsSent++

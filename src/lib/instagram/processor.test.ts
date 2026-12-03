@@ -497,6 +497,71 @@ describe('AI agent', () => {
     expect(agent.generate).not.toHaveBeenCalled()
   })
 
+  describe('approve-first mode', () => {
+    const approve = (over: Row = {}) => aiSettings({ mode: 'approve', max_replies: 5, ...over })
+
+    it('writes a draft and sends nothing', async () => {
+      const t = aiWorld({ reply: 'Ceramic coating starts at Rs 18,000. Which car?', actions: [] }, { settings: approve() })
+      const s = await t.run(dm('m1', 'how much is ceramic coating'))
+      expect(t.a.sendDm).not.toHaveBeenCalled()
+      expect(s).toMatchObject({ aiDrafts: 1, aiReplies: 0, dmsSent: 0, failed: 0 })
+      expect(t.tables.instagram_ai_drafts).toHaveLength(1)
+      expect(t.tables.instagram_ai_drafts![0]).toMatchObject({ account_id: 'A', status: 'pending', content: 'Ceramic coating starts at Rs 18,000. Which car?' })
+      expect(t.tables.instagram_ai_actions!.map((a) => a.action)).toEqual(['draft'])
+      expect(t.tables.instagram_messages!.map((m) => m.source)).toEqual(['user'])
+    })
+
+    it('keeps only the newest draft for a chat', async () => {
+      const t = aiWorld({ reply: 'Reply', actions: [] }, { settings: approve() })
+      await t.run(dm('m1', 'hello'))
+      await t.run(dm('m2', 'anyone there?'))
+      expect(t.tables.instagram_ai_drafts!.map((d) => d.status)).toEqual(['superseded', 'pending'])
+    })
+
+    it('still sends automatically when the owner chose automatic mode', async () => {
+      const t = aiWorld({ reply: 'Reply', actions: [] }, { settings: aiSettings({ mode: 'auto' }) })
+      await t.run(dm('m1', 'hello'))
+      expect(t.a.sendDm).toHaveBeenCalledTimes(1)
+      expect(t.tables.instagram_ai_drafts ?? []).toHaveLength(0)
+    })
+
+    it('treats a missing mode as automatic (settings saved before this existed)', async () => {
+      const settings = aiSettings()
+      delete settings.mode
+      const t = aiWorld({ reply: 'Reply', actions: [] }, { settings })
+      await t.run(dm('m1', 'hello'))
+      expect(t.a.sendDm).toHaveBeenCalledTimes(1)
+    })
+
+    it('cancels a waiting draft when the AI hands the chat to a person', async () => {
+      const replies = [
+        { reply: 'Happy to help!', actions: [] },
+        { reply: '', actions: [{ type: 'handoff', reason: 'wants a refund' }] },
+      ]
+      const usage = { promptTokens: 1, completionTokens: 1, totalTokens: 2 }
+      const generate = vi.fn(async () => ({ text: JSON.stringify(replies.shift()), handoff: false, usage }))
+      const t = aiWorld({}, { settings: approve(), ai: { generate } as unknown as Partial<AiDeps> })
+      await t.run(dm('m1', 'hello'))
+      expect(t.tables.instagram_ai_drafts!.map((d) => d.status)).toEqual(['pending'])
+      await t.run(dm('m2', 'I want a refund'))
+      expect(t.tables.instagram_ai_drafts!.map((d) => d.status)).toEqual(['superseded'])
+      expect(t.tables.instagram_conversations![0]).toMatchObject({ ai_disabled: true })
+    })
+
+    it('still saves the phone number and tags when only the reply waits for approval', async () => {
+      const TAG = randomUUID()
+      const t = aiWorld(
+        { reply: 'Thanks, we will call you.', actions: [{ type: 'capture_phone', phone: '9876543210' }, { type: 'tag_contact', tag: 'Hot lead' }] },
+        { settings: approve({ allow_tag_ids: [TAG] }), seed: { tags: [{ id: TAG, account_id: 'A', name: 'Hot lead' }] } },
+      )
+      await t.run(dm('m1', 'call me on 9876543210'))
+      expect(t.tables.instagram_leads).toHaveLength(1)
+      expect(t.tables.contact_tags).toHaveLength(1)
+      expect(t.a.sendDm).not.toHaveBeenCalled()
+      expect(t.tables.instagram_ai_drafts).toHaveLength(1)
+    })
+  })
+
   describe('CRM actions the owner allowed', () => {
     const TAG = randomUUID(), OTHER_TAG = randomUUID(), FOREIGN_TAG = randomUUID()
     const PIPE = randomUUID(), S_NEW = randomUUID(), S_HOT = randomUUID(), S_OTHER = randomUUID()
