@@ -12,7 +12,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { DETAILING_SERVICES, VEHICLE_SIZES } from '@/lib/autopilot/car-detailing';
+import { CAR_DETAILING_PACK, DETAILING_SERVICES, VEHICLE_SIZES } from '@/lib/autopilot/car-detailing';
+import { getNichePack, NICHE_PACKS } from '@/lib/autopilot/registry';
+import { emptyNicheForm, nicheFromAnswers, nicheToAnswers, type NicheForm } from '@/lib/autopilot/niche-form';
+import { NicheFields } from '@/components/autopilot/niche-fields';
 import type { AutopilotSetup } from '@/lib/autopilot/types';
 import type { ApplyReport } from '@/lib/autopilot/apply';
 
@@ -134,6 +137,9 @@ type TemplateStatus = 'pending' | 'ok' | 'error';
 export default function AutopilotPage() {
   const t = useTranslations('Autopilot');
   const [form, setForm] = useState<FormState>(initialForm);
+  const [pack, setPack] = useState<string>(CAR_DETAILING_PACK);
+  const [niche, setNiche] = useState<NicheForm>(emptyNicheForm);
+  const nichePack = getNichePack(pack);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<'preview' | 'apply' | 'templates' | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -148,10 +154,14 @@ export default function AutopilotPage() {
       try {
         const res = await fetch('/api/autopilot');
         const data = (await res.json().catch(() => ({}))) as {
-          profile?: { answers?: Record<string, unknown>; generated?: AutopilotSetup; applied_at?: string | null } | null;
+          profile?: { pack?: string; answers?: Record<string, unknown>; generated?: AutopilotSetup; applied_at?: string | null } | null;
         };
         if (cancelled || !data.profile) return;
-        if (data.profile.answers) setForm(fromAnswers(data.profile.answers));
+        const savedNiche = data.profile.pack ? getNichePack(data.profile.pack) : null;
+        if (savedNiche && data.profile.answers) {
+          setPack(savedNiche.id);
+          setNiche(nicheFromAnswers(savedNiche, data.profile.answers));
+        } else if (data.profile.answers) setForm(fromAnswers(data.profile.answers));
         if (data.profile.generated?.systemPrompt) setSetup(data.profile.generated);
         setAppliedAt(data.profile.applied_at ?? null);
       } finally {
@@ -174,7 +184,7 @@ export default function AutopilotPage() {
       const res = await fetch('/api/autopilot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers: toAnswers(form), mode }),
+        body: JSON.stringify({ pack, answers: nichePack ? nicheToAnswers(niche) : toAnswers(form), mode }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         setup?: AutopilotSetup;
@@ -247,6 +257,29 @@ export default function AutopilotPage() {
           <Sparkles className="h-6 w-6 text-primary" /> {t('title')}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
+        <div className="mt-3 space-y-1.5">
+          <Label>{t('niche.picker')}</Label>
+          <div className="flex flex-wrap gap-2">
+            {[{ id: CAR_DETAILING_PACK, label: t('niche.carDetailing') }, ...NICHE_PACKS.map((p) => ({ id: p.id, label: p.label }))].map((p) => (
+              <Button
+                key={p.id}
+                type="button"
+                size="sm"
+                variant={pack === p.id ? 'default' : 'outline'}
+                disabled={busy !== null}
+                onClick={() => {
+                  if (p.id === pack) return;
+                  setPack(p.id);
+                  setSetup(null);
+                  setReport(null);
+                  setErrors([]);
+                }}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </div>
+        </div>
         {appliedAt && (
           <Badge variant="secondary" className="mt-2">
             {t('lastApplied', { date: new Date(appliedAt).toLocaleString() })}
@@ -254,6 +287,10 @@ export default function AutopilotPage() {
         )}
       </div>
 
+      {nichePack ? (
+        <NicheFields pack={nichePack} form={niche} onChange={setNiche} />
+      ) : (
+        <>
       <Card>
         <CardHeader>
           <CardTitle>{t('business.title')}</CardTitle>
@@ -379,6 +416,9 @@ export default function AutopilotPage() {
         </CardContent>
       </Card>
 
+        </>
+      )}
+
       {errors.length > 0 && (
         <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
           <ul className="list-disc pl-5">
@@ -413,7 +453,7 @@ export default function AutopilotPage() {
             />
             <ReportLine ok text={t('report.quickReplies', { ...report.quickReplies })} />
             <ReportLine ok text={t('report.tags', { ...report.tags })} />
-            <ReportLine ok text={t(`report.pipeline.${report.pipeline}`)} />
+            <ReportLine ok text={t(`report.pipeline.${report.pipeline}`, { name: setup?.pipeline.name ?? '' })} />
             <p className="pt-2 text-muted-foreground">{t('report.autoReplyHint')}</p>
           </CardContent>
         </Card>
