@@ -153,7 +153,7 @@ export async function dispatchInboundToAiReply(
       knowledge,
     })
 
-    const { text, handoff, usage } = await generateReply({
+    const { text, handoff, knowledgeGap, usage } = await generateReply({
       config,
       systemPrompt,
       messages,
@@ -199,6 +199,44 @@ export async function dispatchInboundToAiReply(
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
       }
+
+      if (knowledgeGap) {
+        // Log the exact question the bot couldn't answer so the
+        // business owner can teach it once, and the next customer who
+        // asks the same thing gets an automatic answer.
+        const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')
+        const { data: account } = await db
+        .from('accounts')
+        .select('owner_user_id')
+        .eq('id', accountId)
+        .single()
+
+        await db
+        .from('ai_knowledge_questions')
+        .insert({
+          account_id: accountId,
+          channel: 'whatsapp',
+          conversation_id: conversationId,
+          contact_id: contactId,
+          question: lastUserMessage?.content ?? '(unable to recover the question text)',
+        })
+        .select('id')
+        .single()
+
+        if (account?.owner_user_id) {
+          await db.from('notifications').insert({
+            account_id: accountId,
+            user_id: account.owner_user_id,
+            type: 'ai_knowledge_gap',
+            conversation_id: conversationId,
+            contact_id: contactId,
+            title: 'The AI assistant hit a knowledge gap',
+            body: lastUserMessage?.content ?? 'A customer asked something the knowledge base does not cover yet.',
+          })
+        }
+      }
+        
+        
       return
     }
 
