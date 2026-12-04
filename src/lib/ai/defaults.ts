@@ -23,6 +23,14 @@ export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
  */
 export const HANDOFF_SENTINEL = '[[HANDOFF]]'
 
+// Sentinel the model is instructed to emit (in auto-reply mode) when
+// the knowledge base doesn't cover the question -- a pure information
+// gap, as opposed to a complaint or an explicit request for a human.
+// Still hands off (parsed as a handoff too), but the exact question
+// gets logged for the business owner to answer once -- see
+// `ai_knowledge_questions`. Parsed and stripped by `generateReply`.
+export const KNOWLEDGE_GAP_SENTINEL = '[[KNOWLEDGE_GAP]]'
+
 /** Cap on generated reply length — keeps WhatsApp replies short and
  *  bounds token spend on the caller's own key. */
 export const MAX_OUTPUT_TOKENS = 1024
@@ -80,7 +88,7 @@ export function buildSystemPrompt(args: {
   if (knowledge && knowledge.length > 0) {
     const fallback =
       mode === 'auto_reply'
-        ? `if they don't cover the question, do not guess — reply with exactly ${HANDOFF_SENTINEL} so a human can help`
+        ? `if they don't cover the question, do not guess -- reply with exactly ${KNOWLEDGE_GAP_SENTINEL} so the business owner can teach the assistant the answer`
         : "if they don't cover the question, don't guess — say you'll check and follow up"
     parts.push(
       'Knowledge base — excerpts from the business\'s own documentation, retrieved for this question. ' +
