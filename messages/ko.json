@@ -2217,6 +2217,18 @@
       "usePlatformAi": "Use GrowthXAi AI (included in your plan)",
       "usePlatformAiDesc": "No API key needed. Replies count towards your plan's monthly AI replies. Turn this off to use your own OpenAI or Anthropic key instead."
     },
+    "knowledgeQuestions": {
+      "title": "지식 공백",
+      "description": "AI 어시스턴트가 지식 베이스에서 답하지 못한 질문입니다. 한 번 답하면 다음에는 자동으로 답합니다.",
+      "loadFailed": "지식 공백 질문을 불러오지 못했습니다.",
+      "answerPlaceholder": "다음에 AI가 사용할 답변을 입력하세요...",
+      "answerRequired": "답변을 입력해야 합니다.",
+      "answerSuccess": "저장되었습니다. 이제부터 AI가 이 답변을 사용합니다.",
+      "dismissSuccess": "질문을 닫았습니다.",
+      "actionFailed": "문제가 발생했습니다. 다시 시도해 주세요.",
+      "dismiss": "닫기",
+      "saveAnswer": "답변 저장"
+    },
     "aiKnowledge": {
       "loadFailed": "지식베이스를 불러오지 못했습니다",
       "openFailed": "문서를 열지 못했습니다",
