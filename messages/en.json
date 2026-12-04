@@ -20,7 +20,7 @@
     "title": "GrowthXAi",
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
-    "inbox": "Inbox",
+    "inbox": "WhatsApp Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
     "pipelines": "Pipelines",
@@ -49,7 +49,7 @@
   },
   "Header": {
     "dashboard": "Dashboard",
-    "inbox": "Inbox",
+    "inbox": "WhatsApp Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
     "pipelines": "Pipelines",
