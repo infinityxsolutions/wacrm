@@ -28,6 +28,7 @@ import { parseLeadPhone } from './lead-phone'
 import { captureLead, resolveOwnerUserId } from './leads'
 import { findIceBreaker, pickAutomation, type AutomationRule, type RuleSource } from './matching'
 import { getAccessToken } from './tokens'
+import { trackInbound } from '@/lib/nurture/track'
 
 /** The business's AI agent, injected so the processor stays testable. */
 export interface AiDeps {
@@ -307,7 +308,11 @@ async function storeMessage(
   // Only a real DM (it has a message id) opens the 24-hour reply window.
   if (m.source === 'user' && m.direction === 'in' && m.igMessageId) patch.last_inbound_at = now.toISOString()
   await deps.db.from('instagram_conversations').update(patch).eq('id', conversationId)
-  return true
+// Any inbound customer message (DM or comment) resets the nurture clock.
+      if (m.source === 'user' && m.direction === 'in') {
+              await trackInbound(deps.db, { accountId: conn.account_id, channel: 'instagram', conversationId, now })
+      }
+      return true
 }
 
 /** True when this rule already answered this conversation within the cooldown. */
