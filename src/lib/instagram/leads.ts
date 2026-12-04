@@ -15,6 +15,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { findExistingContact } from '@/lib/contacts/dedupe'
 import { addContactTagIfAbsent } from '@/lib/contacts/tag-write'
 import { leadNameFrom } from './lead-phone'
+import { trackLeadCaptured } from '@/lib/nurture/track'
 
 export interface LeadRule {
   /** Null for a lead the AI collected (no automation rule behind it). */
@@ -139,7 +140,8 @@ export async function captureLead(db: SupabaseClient, input: LeadInput): Promise
     contact_id: contactId,
     deal_id: dealId,
   }
-  const { data: existingLead } = await db
+await trackLeadCaptured(db, { channel: 'instagram', conversationId: input.conversationId, contactId })
+    const { data: existingLead } = await db
     .from('instagram_leads')
     .select('id')
     .eq('conversation_id', input.conversationId)
