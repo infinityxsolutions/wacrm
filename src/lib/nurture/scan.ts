@@ -36,7 +36,15 @@ export interface NurtureCandidate {
 export interface NurtureScanDeps {
   db: SupabaseClient
   now?: () => Date
-  outsideServiceWindow: (c: NurtureCandidate) => Promise<boolean>
+/** The owner's per-channel on/off switch (Settings → AI). Checked before
+   *  anything else so a disabled channel costs nothing beyond the lookup
+      *  itself — no AI call, no send attempt, no nudge-count burn. Optional
+         *  only so existing tests that don't care about the toggle can omit it;
+            *  the cron route always provides it. */
+    isEnabled?: (c: NurtureCandidate) => Promise<boolean>
+    /** Per-channel: is this conversation currently outside WhatsApp's 24h
+       *  service window? Always false/ignored for Instagram. */
+    outsideServiceWindow: (c: NurtureCandidate) => Promise<boolean>
   generateMessage: (c: NurtureCandidate, kind: NudgeKind, opts: { requiresTemplate: boolean }) => Promise<string | null>
   send: (c: NurtureCandidate, message: string, kind: NudgeKind, opts: { requiresTemplate: boolean }) => Promise<boolean>
 }
@@ -94,7 +102,12 @@ for (const row of (data ?? []) as Array<{
   }
 
   try {
-    const outsideWindow = c.channel === 'whatsapp' ? await deps.outsideServiceWindow(c) : false
+if (deps.isEnabled && !(await deps.isEnabled(c))) {
+          s.skipped++
+                    continue
+}
+    
+          const outsideWindow = c.channel === 'whatsapp' ? await deps.outsideServiceWindow(c) : false
     const decision = decideNurture({
       stage: c.stage,
       channel: c.channel,
