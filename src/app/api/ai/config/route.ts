@@ -37,7 +37,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key, use_platform_key',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, nurture_enabled, handoff_agent_id, api_key, embeddings_api_key, use_platform_key',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -111,6 +111,9 @@ export async function POST(request: Request) {
         : null
     const isActive = body.is_active === true
     const autoReplyEnabled = body.auto_reply_enabled === true
+        // Defaults on: an existing business shouldn't go silent on quiet leads
+        // just because this toggle shipped after their config was created.
+        const nurtureEnabled = body.nurture_enabled !== false
 
     let maxPer = Number(body.auto_reply_max_per_conversation)
     if (!Number.isFinite(maxPer)) maxPer = 3
@@ -170,6 +173,7 @@ export async function POST(request: Request) {
         is_active: isActive,
         auto_reply_enabled: autoReplyEnabled,
         auto_reply_max_per_conversation: maxPer,
+            nurture_enabled: nurtureEnabled,
       }
       // The database requires a base URL whenever the provider is
       // openai_compatible (ai_configs_openai_compatible_base_url_check).
@@ -297,6 +301,7 @@ export async function POST(request: Request) {
       is_active: isActive,
       auto_reply_enabled: autoReplyEnabled,
       auto_reply_max_per_conversation: maxPer,
+          nurture_enabled: nurtureEnabled,
     }
     // Only touch the handoff target when the form actually sent the field,
     // so a partial save (e.g. flipping a toggle) doesn't wipe it.
