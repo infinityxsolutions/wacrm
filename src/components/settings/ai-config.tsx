@@ -75,6 +75,7 @@ export function AiConfig() {
   const [isActive, setIsActive] = useState(false);
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
   const [maxPerConversation, setMaxPerConversation] = useState(3);
+      const [nurtureEnabled, setNurtureEnabled] = useState(true);
   // Empty string = leave unassigned (shared queue).
   const [handoffAgentId, setHandoffAgentId] = useState('');
   const [members, setMembers] = useState<AccountMember[]>([]);
@@ -110,6 +111,7 @@ export function AiConfig() {
         setIsActive(data.is_active);
         setAutoReplyEnabled(data.auto_reply_enabled);
         setMaxPerConversation(data.auto_reply_max_per_conversation ?? 3);
+                  setNurtureEnabled(data.nurture_enabled !== false);
         setHandoffAgentId(data.handoff_agent_id ?? '');
         setHasStoredKey(Boolean(data.has_key));
         setApiKey(data.has_key ? MASKED_KEY : '');
@@ -164,6 +166,7 @@ export function AiConfig() {
     is_active: isActive,
     auto_reply_enabled: autoReplyEnabled,
     auto_reply_max_per_conversation: maxPerConversation,
+          nurture_enabled: nurtureEnabled,
     handoff_agent_id: handoffAgentId || null,
   });
 
@@ -492,6 +495,22 @@ export function AiConfig() {
                 disabled={disabled || !isActive}
               />
             </div>
+
+                    <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+                              <div>
+                                          <p className="text-sm font-medium text-foreground">
+                                            {t('nurtureEnable')}
+                                          </p>
+                                          <p className="text-xs text-muted-foreground">
+                                            {t('nurtureEnableHint')}
+                                          </p>
+                              </div>
+                              <Switch
+                                            checked={nurtureEnabled}
+                                            onCheckedChange={setNurtureEnabled}
+                                            disabled={disabled}
+                                         />     
+                    </div>
 
             <div className="flex items-center justify-between gap-4">
               <div>
