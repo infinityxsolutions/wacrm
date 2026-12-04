@@ -14,6 +14,8 @@ export interface AiSettingsInput {
   allow_stage_ids: string[]
   /** 'auto' = the AI sends its replies; 'approve' = it drafts them for a person to send. */
   mode: 'auto' | 'approve'
+    /** Whether silent cold leads / leads on this channel get AI follow-up nudges. */
+    nurture_enabled: boolean
 }
 
 export const AI_SETTINGS_DEFAULTS: AiSettingsInput = {
@@ -28,6 +30,7 @@ export const AI_SETTINGS_DEFAULTS: AiSettingsInput = {
   allow_tag_ids: [],
   allow_stage_ids: [],
   mode: 'auto',
+    nurture_enabled: true,
 }
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
@@ -69,6 +72,7 @@ export function parseAiSettings(raw: unknown): AiSettingsResult {
       allow_tag_ids: tagIds,
       allow_stage_ids: stageIds,
       mode: b.mode === 'approve' ? 'approve' : 'auto',
+                nurture_enabled: b.nurture_enabled !== false,
     },
   }
 }
