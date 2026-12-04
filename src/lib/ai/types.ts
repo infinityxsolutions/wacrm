@@ -66,6 +66,8 @@ export interface GenerateResult {
   text: string
   /** True when the model asked to hand off to a human (auto-reply mode). */
   handoff: boolean
+  /** True when the handoff was specifically a knowledge gap -- the KB didn't cover the question -- so the question can be logged for the owner to answer. */
+  knowledgeGap: boolean
   /** Provider token usage for this call, or null when unavailable. */
   usage: AiUsage | null
 }
