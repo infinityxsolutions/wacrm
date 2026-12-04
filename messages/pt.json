@@ -2217,6 +2217,18 @@
       "usePlatformAi": "Use GrowthXAi AI (included in your plan)",
       "usePlatformAiDesc": "No API key needed. Replies count towards your plan's monthly AI replies. Turn this off to use your own OpenAI or Anthropic key instead."
     },
+    "knowledgeQuestions": {
+      "title": "Lacunas de conhecimento",
+      "description": "Perguntas que o assistente de IA nao conseguiu responder usando a base de conhecimento. Responda uma vez e ele saberá da proxima vez.",
+      "loadFailed": "Falha ao carregar as perguntas sem resposta.",
+      "answerPlaceholder": "Digite a resposta que a IA deve usar da proxima vez...",
+      "answerRequired": "Uma resposta e obrigatoria.",
+      "answerSuccess": "Salvo. A IA usara esta resposta dai em diante.",
+      "dismissSuccess": "Pergunta descartada.",
+      "actionFailed": "Algo deu errado. Tente novamente.",
+      "dismiss": "Descartar",
+      "saveAnswer": "Salvar resposta"
+    },
     "aiKnowledge": {
       "loadFailed": "Falha ao carregar a base de conhecimento",
       "openFailed": "Falha ao abrir o documento",
