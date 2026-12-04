@@ -2218,6 +2218,18 @@
       "usePlatformAi": "Use GrowthXAi AI (included in your plan)",
       "usePlatformAiDesc": "No API key needed. Replies count towards your plan's monthly AI replies. Turn this off to use your own OpenAI or Anthropic key instead."
     },
+    "knowledgeQuestions": {
+      "title": "Knowledge gaps",
+      "description": "Questions the AI assistant couldn't answer from the knowledge base. Answer once and it will know for next time.",
+      "loadFailed": "Failed to load knowledge-gap questions.",
+      "answerPlaceholder": "Type the answer the AI should give next time...",
+      "answerRequired": "An answer is required.",
+      "answerSuccess": "Saved. The AI will use this answer going forward.",
+      "dismissSuccess": "Question dismissed.",
+      "actionFailed": "Something went wrong. Please try again.",
+      "dismiss": "Dismiss",
+      "saveAnswer": "Save answer"
+    },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",
       "openFailed": "Failed to open document",
