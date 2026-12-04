@@ -25,6 +25,14 @@ export async function GET(request: Request) {
 
   const summary = await scanNurtureCandidates({
         db,
+        isEnabled: async (c) => {
+                if (c.channel === 'whatsapp') {
+                          const { data } = await db.from('ai_configs').select('nurture_enabled').eq('account_id', c.accountId).maybeSingle()
+                                    return (data as { nurture_enabled?: boolean } | null)?.nurture_enabled !== false
+                }
+                const { data } = await db.from('instagram_ai_settings').select('nurture_enabled').eq('account_id', c.accountId).maybeSingle()
+                        return (data as { nurture_enabled?: boolean } | null)?.nurture_enabled !== false
+        },
         outsideServiceWindow: async (c) => {
                 if (c.channel !== 'whatsapp') return false
                 const { data } = await db
