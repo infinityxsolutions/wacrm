@@ -249,6 +249,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Payload too large' }, { status: 413 })
   }
   const signature = request.headers.get('x-hub-signature-256')
+  console.log('[webhook-debug]', { bodyLength: rawBody.length, bodyPreview: rawBody.slice(0, 120), contentType: request.headers.get('content-type'), contentEncoding: request.headers.get('content-encoding'), signatureHeader: signature })
 
   if (!verifyMetaWebhookSignature(rawBody, signature)) {
     // 401 (not 200) — we want Meta's delivery dashboard to show failures
