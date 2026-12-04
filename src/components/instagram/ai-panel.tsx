@@ -24,6 +24,7 @@ interface Settings {
   allow_tag_ids: string[];
   allow_stage_ids: string[];
   mode: 'auto' | 'approve';
+    nurture_enabled: boolean;
 }
 interface ActionRow {
   id: string;
@@ -67,7 +68,7 @@ export function AiPanel({ pipelines, tags }: { pipelines: Pipeline[]; tags: Tag[
       if (cancelled) return;
       if (s.ok) {
         const d = s.data as { settings: Settings; ai_ready: boolean };
-        setSettings({ ...d.settings, allow_tag_ids: d.settings.allow_tag_ids ?? [], allow_stage_ids: d.settings.allow_stage_ids ?? [], mode: d.settings.mode === 'approve' ? 'approve' : 'auto' });
+        setSettings({ ...d.settings, allow_tag_ids: d.settings.allow_tag_ids ?? [], allow_stage_ids: d.settings.allow_stage_ids ?? [], mode: d.settings.mode === 'approve' ? 'approve' :'auto', nurture_enabled: d.settings.nurture_enabled !== false });
         setReady(d.ai_ready);
       }
       if (a.ok) setActions((a.data as { actions: ActionRow[] }).actions ?? []);
@@ -146,6 +147,14 @@ export function AiPanel({ pipelines, tags }: { pipelines: Pipeline[]; tags: Tag[
             </label>
           </div>
 
+                  <div className="space-y-1.5 rounded-md border p-3">
+                            <label className="flex items-center gap-2 text-sm font-medium">
+                                        <Switch checked={settings.nurture_enabled} onCheckedChange={(on) => set({ nurture_enabled: on })} />
+                              {t('nurtureEnable')}
+                            </label>
+                            <p className="text-xs text-muted-foreground">{t('nurtureEnableHint')}</p>
+                  </div>
+          
           <div className="space-y-2 rounded-md border p-3">
             <p className="text-sm font-medium">{t('destination')}</p>
             <p className="text-xs text-muted-foreground">{t('destinationHint')}</p>
