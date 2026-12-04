@@ -206,7 +206,7 @@ async function processEntry(deps: ProcessorDeps, entry: NonNullable<WebhookBody[
   for (const change of entry.changes ?? []) {
     if (change.field !== 'comments') continue
     try {
-      await handleComment(deps, conn, rules, writable, change.value ?? {}, s)
+      await handleComment(deps, conn, rules, writable, aiSettings, change.value ?? {}, s)
     } catch (err) {
       s.failed++
       console.error('[instagram webhook] comment failed:', err instanceof Error ? err.message : err)
@@ -532,6 +532,11 @@ async function agentReply(
   token: string,
   now: Date,
   s: ProcessSummary,
+    /** Where to send the AI's own reply. A bare commenter has no open DM thread yet,
+       *  so the first reply must go through Meta's private-reply-to-comment API
+          *  (commentId); every later reply in the same conversation arrives as a normal
+             *  DM event and uses the default (the sender's id). */
+    replyTarget: { id: string } | { commentId: string } = { id: senderId },
 ) {
   const agent = deps.ai
   if (!agent || convo.aiDisabled) return void s.skipped++
@@ -639,7 +644,7 @@ async function agentReply(
       await logAction(deps, conn, convo.id, 'draft', decision.reply)
     } else s.failed++
   } else if (decision.reply) {
-    const sent = await deps.api.sendDm(token, { id: senderId }, decision.reply)
+    const sent = await deps.api.sendDm(token, replyTarget, decision.reply)
     if (sent.ok) {
       s.dmsSent++
       s.aiReplies++
@@ -678,6 +683,7 @@ async function handleComment(
   conn: ConnectionRow,
   rules: AutomationRule[],
   writable: boolean,
+  ai: AiSettings | null,
   v: CommentValue,
   s: ProcessSummary,
 ) {
@@ -685,16 +691,21 @@ async function handleComment(
   if (!v.id || !v.text || !commenterId || commenterId === conn.ig_user_id || v.parent_id) return void s.skipped++
   if (!writable) return void s.skipped++
   const rule = pickAutomation(rules, 'comment', v.text, v.media?.id ?? null)
-  if (!rule) return void s.skipped++
-  if (!(await claim(deps.db, `cm:${v.id}`))) return void s.skipped++
+if (!(await claim(deps.db, `cm:${v.id}`))) return void s.skipped++
 
   const now = deps.now?.() ?? new Date()
   const convo = await upsertConversation(deps, conn, commenterId, v.from?.username ?? null)
-  if (await inCooldown(deps, convo.id, rule.id, COMMENT_COOLDOWN_MS, now)) return void s.skipped++
+if (rule && (await inCooldown(deps, convo.id, rule.id, COMMENT_COOLDOWN_MS, now))) return void s.skipped++
 
   const token = await getAccessToken(deps.db, deps.api, conn, deps.crypto, now)
   if (await storeMessage(deps, conn, convo.id, { direction: 'in', source: 'user', content: `💬 Comment: ${v.text}` }, now)) {
     s.stored++
+  }
+
+  if (!rule) {
+      if (ai) await agentReply(deps, conn, ai, convo, commenterId, token, now, s, { commentId: v.id })
+      else s.skipped++
+      return
   }
 
   if (rule.reply_mode !== 'dm_only') {
