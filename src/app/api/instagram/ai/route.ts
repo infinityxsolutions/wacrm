@@ -11,7 +11,7 @@ import { platformDb } from '@/lib/platform/admin'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
-const COLUMNS = 'enabled, max_replies, ask_phone, goal, guardrails, lead_pipeline_id, lead_stage_id, lead_tag_id, allow_tag_ids, allow_stage_ids, mode'
+const COLUMNS = 'enabled, max_replies, ask_phone, goal, guardrails, lead_pipeline_id, lead_stage_id, lead_tag_id, allow_tag_ids, allow_stage_ids, mode, nurture_enabled'
 
 /** GET /api/instagram/ai — the AI settings, and whether the business's AI agent is set up (any member). */
 export async function GET() {
