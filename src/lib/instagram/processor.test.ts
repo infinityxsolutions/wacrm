@@ -428,11 +428,20 @@ describe('AI agent', () => {
     expect(capped.a.sendDm).not.toHaveBeenCalled()
   })
 
-  it('does not answer comments with the AI', async () => {
-    const t = aiWorld({ reply: 'x', actions: [] })
-    await t.run(comment('cm1', 'nice car'))
-    expect(t.agent.generate).not.toHaveBeenCalled()
-  })
+it('answers a comment no rule matched with the AI, via a private reply to the comment', async () => {
+      const t = aiWorld({ reply: 'Thanks for the kind words! Which service are you after?', actions: [] })
+      const s = await t.run(comment('cm1', 'nice car'))
+      expect(s).toMatchObject({ aiReplies: 1, dmsSent: 1, failed: 0 })
+      expect(t.a.sendDm).toHaveBeenCalledWith('tok', { commentId: 'cm1' }, 'Thanks for the kind words! Which service are you after?')
+      expect(t.agent.generate).toHaveBeenCalledTimes(1)
+})
+
+    it('still leaves a comment alone when the AI is off and no rule matches', async () => {
+          const t = aiWorld({ reply: 'x', actions: [] }, { settings: null })
+          const s = await t.run(comment('cm1', 'nice car'))
+          expect(s.skipped).toBe(1)
+          expect(t.a.sendDm).not.toHaveBeenCalled()
+    })
 
   it('stops at the owner reply cap', async () => {
     const t = aiWorld({ reply: 'ok', actions: [] }, { settings: aiSettings({ max_replies: 2 }) })
