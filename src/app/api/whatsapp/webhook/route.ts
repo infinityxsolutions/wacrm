@@ -23,6 +23,7 @@ import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
+import { trackInbound } from '@/lib/nurture/track'
 import {
   applyBroadcastRecipientStatus,
   flagBroadcastReply,
@@ -777,6 +778,16 @@ async function processMessage(
     conversation,
     receivedAt
   )
+
+      // A real customer message resets the nurture clock (best-effort — never
+      // blocks the rest of inbound handling).
+      await trackInbound(supabaseAdmin(), {
+              accountId,
+              channel: 'whatsapp',
+              conversationId: conversation.id,
+              now: new Date(receivedAt),
+              contactId: contactRecord.id,
+      })
 
   // Update conversation. The unread bump is done DB-side (migration 037's
   // bump_conversation_on_inbound) rather than as a read-modify-write of the
