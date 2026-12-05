@@ -138,6 +138,9 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
 
     for (const automation of automations as Automation[]) {
       if (!triggerMatches(automation, input.context)) continue
+      if (input.contactId && (await firedRecently(db, automation.id, input.contactId, input.triggerType))) {
+        continue
+      }
       try {
         await executeAutomation(automation, input)
       } catch (err) {
@@ -147,6 +150,72 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
   } catch (err) {
     console.error('[automations] dispatch failed:', err)
   }
+}
+
+/**
+ * Burst guard for content-level triggers (`new_message_received`,
+ * `keyword_match`, `interactive_reply`).
+ *
+ * WhatsApp delivers one webhook call per message, and a single customer
+ * "turn" is very often several messages in quick succession — multiple
+ * photos sent as separate attachments, a caption split across bubbles, a
+ * voice note followed by text. Each one independently fires
+ * `runAutomationsForTrigger`, so without this guard the same "welcome /
+ * send a quote" automation re-executes once per message in the burst and
+ * the contact gets the identical canned reply several times in a row
+ * (seen in production: 9 copies of the same message to one contact who'd
+ * sent a run of photos).
+ *
+ * Relationship-level triggers (`new_contact_created`,
+ * `first_inbound_message`, `tag_added`, …) aren't gated here — those
+ * fire at most once per contact by construction, so there's nothing to
+ * debounce and gating them would just add a query.
+ *
+ * Looks at automation_logs rather than a separate table: the log this
+ * same call will insert (via executeAutomation) is already the source of
+ * truth for "did this automation run for this contact", so reusing it
+ * keeps there from being a second place that can drift out of sync.
+ */
+const BURST_GUARDED_TRIGGERS: ReadonlySet<AutomationTriggerType> = new Set([
+  'new_message_received',
+  'keyword_match',
+  'interactive_reply',
+])
+
+/** How long after firing an automation for a contact to ignore further
+ *  inbound messages that would re-trigger the *same* automation. Long
+ *  enough to absorb a burst of attachments/captions sent as separate
+ *  messages, short enough that a genuine new question a few minutes
+ *  later still gets answered (that one isn't the same trigger firing
+ *  again — it runs through the AI reply / flow path, which this guard
+ *  doesn't touch). */
+const BURST_COOLDOWN_MS = 5 * 60 * 1000
+
+async function firedRecently(
+  db: ReturnType<typeof supabaseAdmin>,
+  automationId: string,
+  contactId: string,
+  triggerType: AutomationTriggerType,
+): Promise<boolean> {
+  if (!BURST_GUARDED_TRIGGERS.has(triggerType)) return false
+  const since = new Date(Date.now() - BURST_COOLDOWN_MS).toISOString()
+  const { data, error } = await db
+    .from('automation_logs')
+    .select('id')
+    .eq('automation_id', automationId)
+    .eq('contact_id', contactId)
+    .neq('status', 'failed')
+    .gte('created_at', since)
+    .limit(1)
+    .maybeSingle()
+  if (error) {
+    // Fail open on the lookup itself — a missed cooldown check is far
+    // better than silently dropping a real reply because of a transient
+    // DB error.
+    console.error('[automations] burst-guard lookup failed:', error)
+    return false
+  }
+  return !!data
 }
 
 /**

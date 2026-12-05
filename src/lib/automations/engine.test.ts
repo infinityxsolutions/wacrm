@@ -15,6 +15,11 @@ const h = vi.hoisted(() => ({
     upsertCalls: [] as { table: string; payload: unknown }[],
     logInserts: [] as Record<string, unknown>[],
     logUpdates: [] as Record<string, unknown>[],
+    // Pre-existing automation_logs rows, for the burst-guard lookup
+    // (runAutomationsForTrigger's firedRecently). Empty by default so
+    // existing tests — which never populate this — see no prior run and
+    // behave exactly as before the guard was added.
+    existingLogs: [] as Record<string, unknown>[],
     // automation_pending_executions rows, mutated in place by updates.
     pending: [] as Record<string, unknown>[],
     pendingUpdateError: null as { message: string } | null,
@@ -33,6 +38,7 @@ vi.mock("./admin-client", () => {
     return filters.every(([op, k, v]) => {
       const cell = row[k] ?? null;
       if (op === "eq") return cell === v;
+      if (op === "neq") return cell !== v;
       if (op === "is") return cell === v;
       if (op === "gte") return (cell as number | string) >= (v as number | string);
       if (op === "gt") return (cell as number | string) > (v as number | string);
@@ -111,6 +117,16 @@ vi.mock("./admin-client", () => {
         state.logUpdates.push(ops.payload as Record<string, unknown>);
         return { data: null, error: null };
       }
+      // Two distinct selects land here. appendResults looks up one row by
+      // `id` to merge steps_executed — that's the pre-existing stub.
+      // firedRecently (burst guard) looks up by automation_id + contact_id
+      // with no `id` filter — that one checks the real in-memory rows so
+      // tests can simulate "already ran for this contact recently".
+      const byId = ops.filters.some(([, k]) => k === "id");
+      if (!byId) {
+        const rows = state.existingLogs.filter((r) => matches(r, ops.filters));
+        return { data: one(rows), error: null };
+      }
       return { data: { steps_executed: [], status: "success" }, error: null };
     }
     if (table === "automation_steps") {
@@ -137,6 +153,7 @@ vi.mock("./admin-client", () => {
       delete: () => ((ops.type = "delete"), b),
       upsert: (p: unknown) => ((ops.type = "upsert"), (ops.payload = p), b),
       eq: (k: string, v: unknown) => (ops.filters.push(["eq", k, v]), b),
+      neq: (k: string, v: unknown) => (ops.filters.push(["neq", k, v]), b),
       is: (k: string, v: unknown) => (ops.filters.push(["is", k, v]), b),
       gte: (k: string, v: unknown) => (ops.filters.push(["gte", k, v]), b),
       gt: (k: string, v: unknown) => (ops.filters.push(["gt", k, v]), b),
@@ -195,6 +212,7 @@ beforeEach(() => {
   h.state.upsertCalls = [];
   h.state.logInserts = [];
   h.state.logUpdates = [];
+  h.state.existingLogs = [];
   h.state.pending = [];
   h.state.pendingUpdateError = null;
   h.state.pendingInsertError = null;
@@ -289,6 +307,126 @@ describe("runAutomationsForTrigger — tenant isolation", () => {
     const filters = h.state.updateCalls[0].filters;
     expect(filters).toContainEqual(["eq", "id", "c1"]);
     expect(filters).toContainEqual(["eq", "account_id", ACCOUNT]);
+  });
+});
+
+describe("runAutomationsForTrigger — burst guard (duplicate replies in a message burst)", () => {
+  it("skips a content-level trigger that already fired for this contact moments ago", async () => {
+    h.state.owned = { id: "c1" };
+    h.state.automations = [automationWithUpdateStep()];
+    h.state.steps = [updateStep()];
+    h.state.existingLogs = [
+      {
+        automation_id: "a1",
+        contact_id: "c1",
+        status: "success",
+        created_at: new Date(Date.now() - 60_000).toISOString(), // 1 min ago
+      },
+    ];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: "new_message_received",
+      contactId: "c1",
+      context: {},
+    });
+
+    // A burst of attachments (each its own webhook call / inbound message)
+    // must not re-send the same automation's reply for every one of them.
+    expect(h.state.updateCalls).toHaveLength(0);
+    expect(h.state.logInserts).toHaveLength(0);
+  });
+
+  it("still fires once the cooldown has passed", async () => {
+    h.state.owned = { id: "c1" };
+    h.state.automations = [automationWithUpdateStep()];
+    h.state.steps = [updateStep()];
+    h.state.existingLogs = [
+      {
+        automation_id: "a1",
+        contact_id: "c1",
+        status: "success",
+        created_at: new Date(Date.now() - 10 * 60_000).toISOString(), // 10 min ago
+      },
+    ];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: "new_message_received",
+      contactId: "c1",
+      context: {},
+    });
+
+    expect(h.state.logInserts).toHaveLength(1);
+  });
+
+  it("does not gate a different contact's first message", async () => {
+    h.state.owned = { id: "c2" };
+    h.state.automations = [automationWithUpdateStep()];
+    h.state.steps = [updateStep()];
+    h.state.existingLogs = [
+      {
+        automation_id: "a1",
+        contact_id: "c1", // a different contact fired this automation
+        status: "success",
+        created_at: new Date().toISOString(),
+      },
+    ];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: "new_message_received",
+      contactId: "c2",
+      context: {},
+    });
+
+    expect(h.state.logInserts).toHaveLength(1);
+  });
+
+  it("does not gate relationship-level triggers (fire-once-per-contact by construction)", async () => {
+    h.state.owned = { id: "c1" };
+    h.state.automations = [{ ...automationWithUpdateStep(), trigger_type: "first_inbound_message" }];
+    h.state.steps = [updateStep()];
+    h.state.existingLogs = [
+      {
+        automation_id: "a1",
+        contact_id: "c1",
+        status: "success",
+        created_at: new Date().toISOString(), // just now
+      },
+    ];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: "first_inbound_message",
+      contactId: "c1",
+      context: {},
+    });
+
+    expect(h.state.logInserts).toHaveLength(1);
+  });
+
+  it("ignores a prior failed run so a real error doesn't permanently block retries", async () => {
+    h.state.owned = { id: "c1" };
+    h.state.automations = [automationWithUpdateStep()];
+    h.state.steps = [updateStep()];
+    h.state.existingLogs = [
+      {
+        automation_id: "a1",
+        contact_id: "c1",
+        status: "failed",
+        created_at: new Date().toISOString(),
+      },
+    ];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: "new_message_received",
+      contactId: "c1",
+      context: {},
+    });
+
+    expect(h.state.logInserts).toHaveLength(1);
   });
 });
 
