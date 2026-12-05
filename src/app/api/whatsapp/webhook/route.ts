@@ -32,6 +32,11 @@ import {
   handleTemplateWebhookChange,
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
+import {
+  handleCallsWebhookChange,
+  isCallsWebhookField,
+  type CallsWebhookValue,
+} from '@/lib/whatsapp/call-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
 
 // The `after()` callback in POST runs within this route's max duration.
@@ -338,6 +343,18 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
             value: change.value as unknown,
             wabaId: entry.id,
           },
+          supabaseAdmin(),
+        )
+        continue
+      }
+
+      // WhatsApp Business Calling API events (connect / terminate) —
+      // see @/lib/whatsapp/call-webhook for what this does and does not
+      // do yet (Stage 2 of the calling rollout: logging only, no
+      // accept/reject — see that file's header comment).
+      if (isCallsWebhookField(change.field)) {
+        await handleCallsWebhookChange(
+          change.value as unknown as CallsWebhookValue,
           supabaseAdmin(),
         )
         continue
