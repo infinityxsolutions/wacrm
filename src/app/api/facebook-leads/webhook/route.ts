@@ -1,0 +1,168 @@
+import { NextResponse } from 'next/server'
+import { verifyMetaWebhookSignature, verifyTokenMatches } from '@/lib/whatsapp/webhook-signature'
+import { readCappedBody } from '@/lib/whatsapp/webhook-body'
+import { findAccountByPageId, supabaseAdmin } from '@/lib/facebook-leads/config'
+import { fetchLead, extractContactFields } from '@/lib/facebook-leads/graph'
+import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
+import { normalizePhone } from '@/lib/whatsapp/phone-utils'
+import { runAutomationsForTrigger } from '@/lib/automations/engine'
+
+/**
+ * Meta's Page-level webhook verification handshake (same `hub.mode` /
+ * `hub.challenge` / `hub.verify_token` dance as the WhatsApp webhook,
+ * but at the App level rather than per-number: one Page webhook
+ * subscription in Meta App → Webhooks covers every Page connected
+ * under this app, so one app-wide verify token is correct here,
+ * unlike whatsapp_config's per-number token).
+ */
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const mode = searchParams.get('hub.mode')
+  const challenge = searchParams.get('hub.challenge')
+  const verifyToken = searchParams.get('hub.verify_token')
+  const expected = process.env.FACEBOOK_LEADS_VERIFY_TOKEN
+
+  if (mode !== 'subscribe' || !challenge || !verifyToken || !expected) {
+    return NextResponse.json({ error: 'Missing verification parameters' }, { status: 400 })
+  }
+  if (!verifyTokenMatches(expected, verifyToken)) {
+    return NextResponse.json({ error: 'Verify token mismatch' }, { status: 403 })
+  }
+  return new NextResponse(challenge, { status: 200 })
+}
+
+interface LeadgenChange {
+  field: string
+  value: {
+    leadgen_id: string
+    page_id: string
+    form_id?: string
+    ad_id?: string
+  }
+}
+interface LeadgenEntry {
+  id: string // page id
+  changes: LeadgenChange[]
+}
+
+export async function POST(request: Request) {
+  const rawBody = await readCappedBody(request)
+  if (rawBody === null) return NextResponse.json({ error: 'Payload too large' }, { status: 413 })
+
+  const signature = request.headers.get('x-hub-signature-256')
+  if (!verifyMetaWebhookSignature(rawBody, signature)) {
+    return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
+  }
+
+  let body: { entry?: LeadgenEntry[] }
+  try {
+    body = JSON.parse(rawBody)
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  }
+
+  // Meta expects a fast 200 — do the Graph API fetch + DB work, but
+  // never let a single bad lead block acknowledging the rest of the
+  // batch or cause Meta to retry the whole payload.
+  for (const entry of body.entry ?? []) {
+    for (const change of entry.changes) {
+      if (change.field !== 'leadgen') continue
+      try {
+        await handleLead(change.value)
+      } catch (err) {
+        console.error('[facebook-leads/webhook] failed to process lead', change.value?.leadgen_id, err)
+      }
+    }
+  }
+
+  return NextResponse.json({ status: 'ok' })
+}
+
+async function handleLead(value: LeadgenChange['value']): Promise<void> {
+  const lookup = await findAccountByPageId(value.page_id)
+  if (!lookup) {
+    console.warn(`[facebook-leads/webhook] no account connected for Page ${value.page_id}`)
+    return
+  }
+
+  const db = supabaseAdmin()
+
+  // Idempotency: Meta retries webhook deliveries that don't 200 fast
+  // enough, and the unique index on leadgen_id makes a replay a no-op.
+  const { data: already } = await db
+    .from('facebook_leads')
+    .select('id')
+    .eq('leadgen_id', value.leadgen_id)
+    .maybeSingle()
+  if (already) return
+
+  const lead = await fetchLead(value.leadgen_id, lookup.pageAccessToken)
+  const { name, phone, email } = extractContactFields(lead.fieldData)
+
+  let contactId: string | null = null
+  if (phone) {
+    const normalized = normalizePhone(phone)
+    if (normalized) {
+      const existing = await findExistingContact(db, lookup.accountId, phone)
+      if (existing) {
+        contactId = existing.id
+      } else {
+        const { data: account } = await db
+          .from('accounts')
+          .select('owner_user_id')
+          .eq('id', lookup.accountId)
+          .single()
+        const { data: created, error: createErr } = await db
+          .from('contacts')
+          .insert({
+            account_id: lookup.accountId,
+            user_id: account?.owner_user_id,
+            name: name ?? 'Facebook lead',
+            phone,
+            email: email ?? null,
+            source: 'facebook_lead_ad',
+          })
+          .select('id')
+          .single()
+        if (createErr && !isUniqueViolation(createErr)) {
+          console.error('[facebook-leads/webhook] contact insert failed', createErr)
+        } else if (created) {
+          contactId = created.id
+        } else if (isUniqueViolation(createErr)) {
+          // Lost a race with another delivery for the same phone — look it up fresh.
+          const retry = await findExistingContact(db, lookup.accountId, phone)
+          contactId = retry?.id ?? null
+        }
+      }
+    }
+  }
+
+  await db.from('facebook_leads').insert({
+    account_id: lookup.accountId,
+    contact_id: contactId,
+    leadgen_id: value.leadgen_id,
+    form_id: lead.formId,
+    ad_id: lead.adId,
+    page_id: value.page_id,
+    field_data: lead.fieldData,
+  })
+
+  // Only a NEW contact should fire new_contact_created — an existing
+  // contact filling the same form again (or two overlapping lead ads)
+  // shouldn't re-trigger onboarding automations for them.
+  if (contactId) {
+    const { data: contact } = await db
+      .from('contacts')
+      .select('created_at')
+      .eq('id', contactId)
+      .single()
+    const justCreated = contact && Date.now() - new Date(contact.created_at).getTime() < 60_000
+    if (justCreated) {
+      await runAutomationsForTrigger({
+        accountId: lookup.accountId,
+        triggerType: 'new_contact_created',
+        contactId,
+      })
+    }
+  }
+}
