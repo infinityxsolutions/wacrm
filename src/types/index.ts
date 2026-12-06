@@ -201,7 +201,28 @@ export interface Conversation {
 // Notifications (migration 027)
 // ============================================================
 
-export type NotificationType = 'conversation_assigned';
+export type NotificationType = 'conversation_assigned' | 'ai_knowledge_gap' | 'call_task_created';
+
+// ============================================================
+// AI knowledge-gap Q&A loop (migration 073)
+// ============================================================
+
+export type AiKnowledgeQuestionStatus = 'pending' | 'answered' | 'dismissed';
+
+export interface AiKnowledgeQuestion {
+  id: string;
+  account_id: string;
+  channel: string;
+  conversation_id?: string | null;
+  contact_id?: string | null;
+  question: string;
+  status: AiKnowledgeQuestionStatus;
+  answer?: string | null;
+  answered_by?: string | null;
+  answered_at?: string | null;
+  document_id?: string | null;
+  created_at: string;
+}
 
 export interface Notification {
   id: string;

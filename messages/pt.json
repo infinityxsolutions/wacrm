@@ -45,7 +45,8 @@
     "platformAdmin": "Admin console",
     "autopilot": "Autopilot",
     "email": "Email",
-    "instagram": "Instagram"
+    "instagram": "Instagram",
+    "knowledgeGaps": "Respostas pendentes"
   },
   "Header": {
     "dashboard": "Painel",
@@ -2215,7 +2216,8 @@
       "baseUrlHint": "URL base da API compatível com OpenAI, por exemplo https://api.groq.com/openai/v1. O caminho /chat/completions é adicionado automaticamente, a menos que você informe esse caminho.",
       "missingBaseUrl": "Informe a URL base da API compatível com OpenAI.",
       "usePlatformAi": "Use GrowthXAi AI (included in your plan)",
-      "usePlatformAiDesc": "No API key needed. Replies count towards your plan's monthly AI replies. Turn this off to use your own OpenAI or Anthropic key instead."
+      "usePlatformAiDesc": "No API key needed. Replies count towards your plan's monthly AI replies. Turn this off to use your own OpenAI or Anthropic key instead.",
+      "loading": "Carregando…"
     },
     "knowledgeQuestions": {
       "title": "Lacunas de conhecimento",
@@ -3572,5 +3574,24 @@
         "approve": "A IA escreve cada resposta como rascunho. Nada é enviado até você aprovar na Caixa de entrada. Notas, etiquetas e movimentações de negócios continuam acontecendo na hora e aparecem no registro."
       }
     }
+  },
+  "KnowledgeGaps": {
+    "title": "Respostas pendentes",
+    "description": "Perguntas que o assistente de IA ainda não conseguiu responder com a base de conhecimento. Digite a resposta, ou toque no microfone e fale — ela é salva na base de conhecimento para que o próximo cliente a receba automaticamente.",
+    "emptyTitle": "Nada pendente",
+    "emptyDesc": "Quando o assistente de IA não conseguir responder algo, aparecerá aqui.",
+    "loadFailed": "Falha ao carregar as perguntas.",
+    "answerPlaceholder": "Digite a resposta, ou toque no microfone para falar...",
+    "micUnsupported": "Entrada de voz não é compatível com este navegador.",
+    "micError": "Não entendi — tente novamente.",
+    "micStart": "Iniciar entrada de voz",
+    "micStop": "Parar entrada de voz",
+    "micListening": "Ouvindo...",
+    "answerRequired": "Digite ou fale uma resposta primeiro.",
+    "saveFailed": "Falha ao salvar.",
+    "savedToast": "Salvo — adicionado à base de conhecimento.",
+    "dismissedToast": "Descartado.",
+    "saveAnswer": "Salvar resposta",
+    "dismiss": "Descartar"
   }
 }

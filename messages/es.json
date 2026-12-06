@@ -45,7 +45,8 @@
     "platformAdmin": "Admin console",
     "autopilot": "Autopilot",
     "email": "Email",
-    "instagram": "Instagram"
+    "instagram": "Instagram",
+    "knowledgeGaps": "Respuestas pendientes"
   },
   "Header": {
     "dashboard": "Panel",
@@ -2215,7 +2216,8 @@
       "baseUrlHint": "URL base de la API compatible con OpenAI, por ejemplo https://api.groq.com/openai/v1. /chat/completions se añade automáticamente, salvo que incluyas esa ruta.",
       "missingBaseUrl": "Introduce la URL base de la API compatible con OpenAI.",
       "usePlatformAi": "Use GrowthXAi AI (included in your plan)",
-      "usePlatformAiDesc": "No API key needed. Replies count towards your plan's monthly AI replies. Turn this off to use your own OpenAI or Anthropic key instead."
+      "usePlatformAiDesc": "No API key needed. Replies count towards your plan's monthly AI replies. Turn this off to use your own OpenAI or Anthropic key instead.",
+      "loading": "Cargando…"
     },
     "knowledgeQuestions": {
       "title": "Vacios de conocimiento",
@@ -3572,5 +3574,24 @@
         "approve": "La IA escribe cada respuesta como borrador. No se envía nada hasta que lo apruebes en la Bandeja. Las notas, etiquetas y movimientos de tratos siguen ocurriendo de inmediato y aparecen en el registro."
       }
     }
+  },
+  "KnowledgeGaps": {
+    "title": "Respuestas pendientes",
+    "description": "Preguntas que el asistente de IA todavía no supo responder con la base de conocimiento. Escribe la respuesta, o toca el micrófono y dila — se guarda en la base de conocimiento para que el próximo cliente la reciba automáticamente.",
+    "emptyTitle": "Nada pendiente",
+    "emptyDesc": "Cuando el asistente de IA no pueda responder algo, aparecerá aquí.",
+    "loadFailed": "Error al cargar las preguntas.",
+    "answerPlaceholder": "Escribe la respuesta, o toca el micrófono para decirla...",
+    "micUnsupported": "La entrada de voz no es compatible con este navegador.",
+    "micError": "No se entendió — intenta de nuevo.",
+    "micStart": "Iniciar entrada de voz",
+    "micStop": "Detener entrada de voz",
+    "micListening": "Escuchando...",
+    "answerRequired": "Escribe o di una respuesta primero.",
+    "saveFailed": "Error al guardar.",
+    "savedToast": "Guardado — añadido a la base de conocimiento.",
+    "dismissedToast": "Descartado.",
+    "saveAnswer": "Guardar respuesta",
+    "dismiss": "Descartar"
   }
 }
