@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
 
 const MASKED_TOKEN = '••••••••••••••••';
@@ -16,7 +17,10 @@ const MASKED_TOKEN = '••••••••••••••••';
 interface ConfigShape {
   pageId: string;
   isActive: boolean;
+  messengerEnabled: boolean;
+  messengerAiEnabled: boolean;
   webhookUrl: string;
+  messengerWebhookUrl: string;
 }
 
 export function FacebookLeadsConfig() {
@@ -29,6 +33,8 @@ export function FacebookLeadsConfig() {
   const [pageId, setPageId] = useState('');
   const [pageAccessToken, setPageAccessToken] = useState('');
   const [showToken, setShowToken] = useState(false);
+  const [messengerEnabled, setMessengerEnabled] = useState(false);
+  const [messengerAiEnabled, setMessengerAiEnabled] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,6 +46,8 @@ export function FacebookLeadsConfig() {
         if (data.config) {
           setConfig(data.config);
           setPageId(data.config.pageId);
+          setMessengerEnabled(data.config.messengerEnabled);
+          setMessengerAiEnabled(data.config.messengerAiEnabled);
         }
       } catch {
         // soft fail — form starts empty
@@ -58,7 +66,12 @@ export function FacebookLeadsConfig() {
       const res = await fetch('/api/facebook-leads/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pageId, pageAccessToken: pageAccessToken || undefined }),
+        body: JSON.stringify({
+          pageId,
+          pageAccessToken: pageAccessToken || undefined,
+          messengerEnabled,
+          messengerAiEnabled,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -147,6 +160,36 @@ export function FacebookLeadsConfig() {
             )}
           </div>
 
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <div>
+              <p className="text-sm font-medium">Facebook Messenger channel</p>
+              <p className="text-xs text-muted-foreground">
+                Needs the <code>pages_messaging</code> permission (separate App Review from Lead
+                Ads&apos; <code>leads_retrieval</code>) on the same Page Access Token above.
+              </p>
+            </div>
+            <Switch
+              checked={messengerEnabled}
+              onCheckedChange={setMessengerEnabled}
+              disabled={!canEditSettings}
+            />
+          </div>
+          {messengerEnabled && (
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <div>
+                <p className="text-sm font-medium">AI auto-reply on Messenger</p>
+                <p className="text-xs text-muted-foreground">
+                  Same AI Agent setup (provider, key, knowledge base) that answers WhatsApp.
+                </p>
+              </div>
+              <Switch
+                checked={messengerAiEnabled}
+                onCheckedChange={setMessengerAiEnabled}
+                disabled={!canEditSettings}
+              />
+            </div>
+          )}
+
           {canEditSettings && (
             <Button onClick={handleSave} disabled={saving}>
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -176,6 +219,15 @@ export function FacebookLeadsConfig() {
               Verify Token: whatever is set as <code>FACEBOOK_LEADS_VERIFY_TOKEN</code> on the
               server (ask whoever deployed this for the value, or set your own and redeploy).
             </p>
+            {messengerEnabled && (
+              <div className="space-y-1 border-t pt-3">
+                <Label className="text-xs text-muted-foreground">
+                  Messenger callback URL — subscribe the Page product&apos;s <code>messages</code>{' '}
+                  field to this one too (same verify token)
+                </Label>
+                <Input readOnly value={config.messengerWebhookUrl} className="font-mono text-xs" />
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
