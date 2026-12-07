@@ -63,7 +63,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "switchAccount": "Trocar de conta",
+    "switchClient": "Cliente",
+    "switchFailed": "Não foi possível trocar de conta"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
