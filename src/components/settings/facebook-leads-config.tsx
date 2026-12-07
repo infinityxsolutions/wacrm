@@ -80,7 +80,7 @@ export function FacebookLeadsConfig() {
       }
       setConfig(data.config);
       setPageAccessToken('');
-      toast.success('Facebook Lead Ads settings saved');
+      toast.success('Leads from Meta Ads settings saved');
     } catch {
       toast.error('Failed to save settings');
     } finally {
@@ -99,7 +99,7 @@ export function FacebookLeadsConfig() {
   return (
     <div className="space-y-6">
       <SettingsPanelHead
-        title="Facebook Lead Ads"
+        title="Leads from Meta Ads"
         description="Leads who fill in an Instant Form on your Facebook/Instagram lead-gen ads land here as contacts automatically, then your existing automations (New Contact Created) take it from there."
       />
 
