@@ -1,0 +1,66 @@
+import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { decrypt } from '@/lib/whatsapp/encryption'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let _adminClient: any = null
+export function supabaseAdmin() {
+  if (!_adminClient) {
+    _adminClient = createAdminClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    )
+  }
+  return _adminClient
+}
+
+export interface DecryptedPlivoConfig {
+  authId: string
+  authToken: string
+  plivoPhoneNumber: string | null
+  aiVoiceEnabled: boolean
+}
+
+/** Loads and decrypts an account's active Plivo config. Service-role only (webhook/call routes, not browser-facing). */
+export async function loadDecryptedPlivoConfig(
+  accountId: string,
+): Promise<DecryptedPlivoConfig | null> {
+  const db = supabaseAdmin()
+  const { data, error } = await db
+    .from('plivo_config')
+    .select('auth_id, auth_token_encrypted, plivo_phone_number, ai_voice_enabled, is_active')
+    .eq('account_id', accountId)
+    .eq('is_active', true)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  return {
+    authId: data.auth_id as string,
+    authToken: decrypt(data.auth_token_encrypted as string),
+    plivoPhoneNumber: data.plivo_phone_number as string | null,
+    aiVoiceEnabled: data.ai_voice_enabled as boolean,
+  }
+}
+
+/** Reverse lookup for the inbound webhook: which account owns this Plivo number? Plivo doesn't echo our account id, so the `to` number is the join key. */
+export async function findAccountByPlivoNumber(
+  plivoNumber: string,
+): Promise<{ accountId: string; config: DecryptedPlivoConfig } | null> {
+  const db = supabaseAdmin()
+  const { data, error } = await db
+    .from('plivo_config')
+    .select('account_id, auth_id, auth_token_encrypted, plivo_phone_number, ai_voice_enabled, is_active')
+    .eq('plivo_phone_number', plivoNumber)
+    .eq('is_active', true)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  return {
+    accountId: data.account_id as string,
+    config: {
+      authId: data.auth_id as string,
+      authToken: decrypt(data.auth_token_encrypted as string),
+      plivoPhoneNumber: data.plivo_phone_number as string | null,
+      aiVoiceEnabled: data.ai_voice_enabled as boolean,
+    },
+  }
+}

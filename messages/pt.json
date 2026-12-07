@@ -1979,7 +1979,8 @@
       "inbox": "Caixa de entrada",
       "members": "Membros da equipe",
       "api": "Chaves de API",
-      "billing": "Plan & billing"
+      "billing": "Plan & billing",
+      "voice": "Chamadas de voz"
     },
     "groups": {
       "account": "Conta",
