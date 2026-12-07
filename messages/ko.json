@@ -45,7 +45,8 @@
     "platformAdmin": "Admin console",
     "autopilot": "Autopilot",
     "email": "Email",
-    "instagram": "Instagram"
+    "instagram": "Instagram",
+    "messenger": "메신저"
   },
   "Header": {
     "dashboard": "대시보드",

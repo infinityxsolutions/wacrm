@@ -13,6 +13,7 @@ import {
   Crown,
   Camera,
   Mail,
+  MessageCircle,
   Sparkles,
   GitBranch,
   LayoutDashboard,
@@ -105,6 +106,7 @@ const navItems: NavItem[] = [
   { href: "/autopilot", labelKey: "autopilot", icon: Sparkles },
   { href: "/email", labelKey: "email", icon: Mail },
   { href: "/instagram", labelKey: "instagram", icon: Camera },
+  { href: "/messenger", labelKey: "messenger", icon: MessageCircle },
 ];
 
 const bottomNavItems = [
