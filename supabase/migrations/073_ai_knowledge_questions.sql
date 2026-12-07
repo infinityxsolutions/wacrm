@@ -44,6 +44,13 @@ DROP POLICY IF EXISTS ai_knowledge_questions_update ON ai_knowledge_questions;
 CREATE POLICY ai_knowledge_questions_update ON ai_knowledge_questions FOR UPDATE
   USING (is_account_member(account_id, 'admin'));
 
+-- Table-level grants -- RLS policies alone don't let `authenticated`
+-- touch the table without these. No INSERT/DELETE for `authenticated`,
+-- matching the comment above: rows are created exclusively by the
+-- service-role auto-reply path.
+GRANT SELECT, UPDATE ON ai_knowledge_questions TO authenticated;
+GRANT ALL ON ai_knowledge_questions TO service_role;
+
 -- ============================================================
 -- Let the auto-reply bot's notifications reach the account owner.
 -- ============================================================
