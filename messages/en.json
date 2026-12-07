@@ -3197,8 +3197,19 @@
   },
   "Autopilot": {
     "title": "Business Autopilot",
-    "subtitle": "Answer a few questions about your car detailing studio. GrowthXAi builds your AI agent, knowledge base, quick replies, pipeline, tags and WhatsApp templates for you.",
+    "subtitle": "Choose your industry and answer a few questions about your business. GrowthXAi builds your AI agent, knowledge base, quick replies, pipeline, tags and WhatsApp templates for you.",
     "lastApplied": "Last applied {date}",
+    "niche": {
+      "picker": "Your industry",
+      "carDetailing": "Car detailing",
+      "offeringsDesc": "List what you sell or offer, with a price if you have one. Leave the price blank if you quote on request.",
+      "name": "Name",
+      "price": "Price",
+      "note": "Details",
+      "addRow": "Add another",
+      "remove": "Remove",
+      "detailsTitle": "Policies and details"
+    },
     "failed": "Something went wrong. Please try again.",
     "applied": "Your account is set up",
     "preview": "Preview setup",
@@ -3264,8 +3275,8 @@
       "quickReplies": "Quick replies: {created} added, {skipped} already existed",
       "tags": "Tags: {created} added, {skipped} already existed",
       "pipeline": {
-        "created": "Pipeline \"Detailing jobs\" created",
-        "skipped": "Pipeline \"Detailing jobs\" already exists"
+        "created": "Pipeline \"{name}\" created",
+        "skipped": "Pipeline \"{name}\" already exists"
       },
       "autoReplyHint": "Auto-reply stays off until you switch it on in Settings → AI, so you can test in the playground first."
     },
