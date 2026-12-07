@@ -61,7 +61,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   security: { id: 'security', label: 'Login & security', icon: Shield, group: 'account' },
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
-  'facebook-leads': { id: 'facebook-leads', label: 'Facebook Lead Ads', icon: Megaphone, group: 'workspace' },
+  'facebook-leads': { id: 'facebook-leads', label: 'Leads from Meta Ads', icon: Megaphone, group: 'workspace' },
   voice: { id: 'voice', label: 'Voice calling', icon: Phone, group: 'workspace' },
   templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },
   'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
