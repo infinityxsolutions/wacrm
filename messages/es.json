@@ -63,7 +63,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "switchAccount": "Cambiar de cuenta",
+    "switchClient": "Cliente",
+    "switchFailed": "No se pudo cambiar de cuenta"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
