@@ -41,7 +41,7 @@ export function platformAiSettings(): {
     : 'anthropic'
   const model =
     process.env.PLATFORM_AI_MODEL?.trim() ||
-    (provider === 'anthropic' ? 'claude-haiku-5-5' : '')
+    (provider === 'anthropic' ? 'claude-sonnet-4-5-20250929' : '')
   if (!model) return null
   const baseUrl = process.env.PLATFORM_AI_BASE_URL?.trim() || null
   if (provider === 'openai_compatible' && !baseUrl) return null
