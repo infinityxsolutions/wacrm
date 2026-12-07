@@ -1,0 +1,160 @@
+import { NextResponse } from 'next/server'
+import { findAccountByPlivoNumber, supabaseAdmin } from '@/lib/plivo/config'
+import { greetingForCall, handleVoiceTurn } from '@/lib/plivo/ai-voice'
+import { buildVoiceTurnXml, buildHangupXml, buildUnavailableXml } from '@/lib/plivo/xml'
+import type { ChatMessage } from '@/lib/ai/types'
+
+function xmlResponse(xml: string) {
+  return new NextResponse(xml, { headers: { 'Content-Type': 'text/xml' } })
+}
+
+async function formFields(req: Request): Promise<Record<string, string>> {
+  // Plivo posts application/x-www-form-urlencoded for every callback
+  // (answer_url, GetInput action, hangup_url) — never JSON.
+  const form = await req.formData()
+  const out: Record<string, string> = {}
+  for (const [k, v] of form.entries()) out[k] = String(v)
+  return out
+}
+
+/** Appends one turn to calls.ai_transcript (JSONB array), capped so a long call can't grow it unbounded. */
+async function appendTranscript(
+  db: ReturnType<typeof supabaseAdmin>,
+  callId: string,
+  turn: ChatMessage,
+): Promise<ChatMessage[]> {
+  const { data } = await db.from('calls').select('ai_transcript').eq('id', callId).maybeSingle()
+  const transcript: ChatMessage[] = Array.isArray(data?.ai_transcript) ? data.ai_transcript : []
+  const next = [...transcript, turn].slice(-20)
+  await db.from('calls').update({ ai_transcript: next }).eq('id', callId)
+  return next
+}
+
+/**
+ * Single endpoint for all three Plivo callbacks on a call, distinguished
+ * by query params set when we built the URL (see src/lib/plivo/client.ts
+ * placeCall and this route's own answer_url for inbound):
+ *   - no `event`, no `call`    -> inbound call just rang in (answer_url)
+ *   - no `event`, `call=<id>` -> next voice turn (GetInput action url)
+ *   - `event=hangup`          -> call ended (hangup_url / status callback)
+ */
+export async function POST(req: Request) {
+  const url = new URL(req.url)
+  const event = url.searchParams.get('event')
+  const existingCallId = url.searchParams.get('call')
+  const fields = await formFields(req)
+  const db = supabaseAdmin()
+
+  if (event === 'hangup') {
+    if (existingCallId) {
+      await db
+        .from('calls')
+        .update({
+          status: fields.HangupCause === 'NO_ANSWER' || fields.HangupCause === 'UNANSWERED' ? 'missed' : 'completed',
+          ended_at: new Date().toISOString(),
+          duration_seconds: Number(fields.Duration ?? 0) || 0,
+        })
+        .eq('id', existingCallId)
+    }
+    return new NextResponse(null, { status: 200 })
+  }
+
+  // ---- Inbound call ringing in ----
+  if (!existingCallId) {
+    const toNumber = fields.To
+    const fromNumber = fields.From
+    const plivoCallUuid = fields.CallUUID
+
+    const lookup = toNumber ? await findAccountByPlivoNumber(toNumber) : null
+    if (!lookup) {
+      // No account owns this number (misconfiguration, or a number
+      // ported away) — tell the caller rather than silently drop.
+      return xmlResponse(buildUnavailableXml())
+    }
+
+    const { data: callRow, error } = await db
+      .from('calls')
+      .insert({
+        account_id: lookup.accountId,
+        phone_number_id: toNumber,
+        provider: 'plivo',
+        direction: 'inbound',
+        status: 'in_progress',
+        pstn_number: fromNumber,
+        plivo_call_uuid: plivoCallUuid,
+        started_at: new Date().toISOString(),
+      })
+      .select('id')
+      .single()
+    if (error || !callRow) {
+      console.error('[plivo/webhook] failed to create inbound call row', error)
+      return xmlResponse(buildUnavailableXml())
+    }
+
+    if (!lookup.config.aiVoiceEnabled) {
+      // AI voice is off for this account — ring the signed-in team
+      // instead of answering with AI. (Which numbers to ring is a
+      // follow-up: for now this tells the caller to use WhatsApp,
+      // same as the "no AI configured" fallback, rather than guessing
+      // at a PSTN number to forward to.)
+      return xmlResponse(buildUnavailableXml())
+    }
+
+    const greeting = await greetingForCall(db, lookup.accountId)
+    if (!greeting) {
+      return xmlResponse(buildUnavailableXml())
+    }
+
+    await appendTranscript(db, callRow.id, { role: 'assistant', content: greeting.speakText })
+
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
+    return xmlResponse(
+      buildVoiceTurnXml({
+        speakText: greeting.speakText,
+        actionUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}`,
+      }),
+    )
+  }
+
+  // ---- Subsequent voice turn ----
+  const callerSpeech = fields.SpeechText ?? ''
+  const { data: callRow } = await db
+    .from('calls')
+    .select('id, account_id, contact_id, ai_transcript')
+    .eq('id', existingCallId)
+    .maybeSingle()
+  if (!callRow) return xmlResponse(buildUnavailableXml())
+
+  if (!callerSpeech.trim()) {
+    // Plivo's own fallback <Speak>+retry already fired once in the
+    // prior turn's XML; a second empty turn means the caller hung up
+    // or gave up — end gracefully rather than looping forever.
+    return xmlResponse(buildHangupXml('Thanks for calling, goodbye.'))
+  }
+
+  const transcript: ChatMessage[] = Array.isArray(callRow.ai_transcript) ? callRow.ai_transcript : []
+  await appendTranscript(db, callRow.id, { role: 'user', content: callerSpeech })
+
+  const turn = await handleVoiceTurn({
+    db,
+    accountId: callRow.account_id,
+    callId: callRow.id,
+    contactId: callRow.contact_id,
+    transcript,
+    callerSpeech,
+  })
+
+  await appendTranscript(db, callRow.id, { role: 'assistant', content: turn.speakText })
+
+  if (turn.shouldHangup) {
+    return xmlResponse(buildHangupXml(turn.speakText))
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
+  return xmlResponse(
+    buildVoiceTurnXml({
+      speakText: turn.speakText,
+      actionUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}`,
+    }),
+  )
+}

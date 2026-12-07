@@ -78,7 +78,7 @@ describe('loadAiConfig platform AI (SaaS)', () => {
       const config = await loadAiConfig(dbReturning(PLATFORM_ROW), 'acct')
       expect(config).toMatchObject({
         provider: 'anthropic',
-        model: 'claude-haiku-5-5',
+        model: 'claude-sonnet-4-5-20250929',
         apiKey: 'platform-secret',
         keySource: 'platform',
         isActive: true,

@@ -1980,7 +1980,8 @@
       "inbox": "인박스",
       "members": "팀원",
       "api": "API 키",
-      "billing": "Plan & billing"
+      "billing": "Plan & billing",
+      "voice": "음성 통화"
     },
     "groups": {
       "account": "계정",
