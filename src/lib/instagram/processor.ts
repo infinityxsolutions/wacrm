@@ -22,6 +22,7 @@ import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-promp
 import { moveDeal, tagContact } from '@/lib/agent/crm-actions'
 import { loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
 import { parseDecision } from './ai-decision'
+import { checkReplyPrices, describeUnlisted } from './price-guard'
 import { createDraft, supersedePendingDraft } from './drafts'
 import type { InstagramApi } from './instagram.types'
 import { parseLeadPhone } from './lead-phone'
@@ -577,8 +578,9 @@ async function agentReply(
   )
 
   let raw: GenerateResult
+  let knowledge: string[] = []
   try {
-    const knowledge = await agent.retrieve(conn.account_id, config, lastUser).catch(() => [] as string[])
+    knowledge = await agent.retrieve(conn.account_id, config, lastUser).catch(() => [] as string[])
     const systemPrompt = buildInstagramPrompt({
       userPrompt: config.systemPrompt,
       knowledge,
@@ -639,6 +641,26 @@ async function agentReply(
         const r = await moveDeal(deps.db, { accountId: conn.account_id, dealId: l?.deal_id ?? null, stage: action.stage })
         await logAction(deps, conn, convo.id, r.ok ? 'move_deal' : 'blocked', r.ok ? r.detail : `move_deal: ${r.detail}`)
       }
+    }
+  }
+
+  // The reply may only state a price the owner wrote down (instructions, goal, rules,
+  // knowledge base); a number the customer supplied does not count. In automatic mode a
+  // reply that breaks this is not sent and the chat goes to a person; in approve-first
+  // mode a person reads the draft anyway, so it is kept and the log carries the warning.
+  const priceCheck = decision.reply
+    ? checkReplyPrices(decision.reply, [config.systemPrompt, ai.goal, ai.guardrails, ...knowledge])
+    : ({ ok: true } as const)
+  if (!priceCheck.ok) {
+    await logAction(deps, conn, convo.id, 'blocked', describeUnlisted(priceCheck.unlisted))
+    if (ai.mode !== 'approve') {
+      await deps.db
+        .from('instagram_conversations')
+        .update({ ai_disabled: true, ai_handoff_summary: handoffSummary(lastUser), ai_handoff_at: now.toISOString() })
+        .eq('id', convo.id)
+      await logAction(deps, conn, convo.id, 'handoff', 'The AI wanted to quote a price that is not in your knowledge base')
+      await supersedePendingDraft(deps.db, conn.account_id, convo.id)
+      return
     }
   }
 
