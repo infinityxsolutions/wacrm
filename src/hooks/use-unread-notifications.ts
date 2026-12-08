@@ -37,7 +37,7 @@ export function useUnreadNotifications(): number {
     void loadCount();
 
     const channel = supabase
-      .channel(`notifications-unread-count:${accountId}`)
+      .channel(`notifications-unread-count:${accountId}:${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

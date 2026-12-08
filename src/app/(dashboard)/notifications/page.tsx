@@ -78,7 +78,7 @@ export default function NotificationsPage() {
     if (!accountId) return;
     const supabase = createClient();
     const channel = supabase
-      .channel(`notifications-page:${accountId}`)
+      .channel(`notifications-page:${accountId}:${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {
