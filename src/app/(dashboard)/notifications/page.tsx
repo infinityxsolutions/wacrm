@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { notificationText } from "@/lib/notifications/notification-text";
 import { ConversationsTabs } from "@/components/layout/conversations-tabs";
+import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 
 // Icon per notification type. Only one type exists today
 // (conversation_assigned) but this keeps future types a one-line add.
@@ -78,7 +79,7 @@ export default function NotificationsPage() {
     if (!accountId) return;
     const supabase = createClient();
     const channel = supabase
-      .channel(`notifications-page:${accountId}:${crypto.randomUUID()}`)
+      .channel(uniqueChannelName(`notifications-page:${accountId}`))
       .on(
         "postgres_changes",
         {

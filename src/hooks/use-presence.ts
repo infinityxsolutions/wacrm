@@ -11,6 +11,7 @@ import {
   type PresenceStatus,
   type StoredPresence,
 } from "@/lib/presence";
+import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 
 // How often the viewer re-derives presence locally. The online→offline
 // transition fires NO database event (it's just the clock passing the
@@ -81,7 +82,7 @@ export function usePresence(enabled = true): UsePresenceResult {
     // rather than replacing the map — so an event that lands while the
     // fetch is in flight isn't clobbered by a staler snapshot row.
     const channel: RealtimeChannel = supabase
-      .channel(`presence:${accountId}:${crypto.randomUUID()}`)
+      .channel(uniqueChannelName(`presence:${accountId}`))
       .on(
         "postgres_changes",
         {

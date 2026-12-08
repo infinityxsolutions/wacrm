@@ -73,6 +73,7 @@ import {
   isTempMessage,
   newTempMessageId,
 } from "@/lib/inbox/optimistic-messages";
+import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 
 const MESSAGE_PAGE_SIZE = 200;
 
@@ -469,7 +470,7 @@ export function MessageThread({
     const supabase = createClient();
 
     const channel = supabase
-      .channel(`reactions:${conversationId}:${crypto.randomUUID()}`)
+      .channel(uniqueChannelName(`reactions:${conversationId}`))
       .on(
         "postgres_changes",
         {

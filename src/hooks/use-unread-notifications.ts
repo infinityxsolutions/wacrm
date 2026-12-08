@@ -8,6 +8,7 @@ import {
   unreadCountChange,
 } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
+import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 
 /**
  * Count of unread notifications for the current user. Used by the
@@ -37,7 +38,7 @@ export function useUnreadNotifications(): number {
     void loadCount();
 
     const channel = supabase
-      .channel(`notifications-unread-count:${accountId}:${crypto.randomUUID()}`)
+      .channel(uniqueChannelName(`notifications-unread-count:${accountId}`))
       .on(
         "postgres_changes",
         {
