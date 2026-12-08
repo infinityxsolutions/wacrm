@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { findAccountByPlivoNumber, supabaseAdmin } from '@/lib/plivo/config'
 import { greetingForCall, handleVoiceTurn } from '@/lib/plivo/ai-voice'
 import { buildVoiceTurnXml, buildHangupXml, buildUnavailableXml } from '@/lib/plivo/xml'
+import { startCallRecording } from '@/lib/plivo/client'
 import type { ChatMessage } from '@/lib/ai/types'
 
 function xmlResponse(xml: string) {
@@ -64,6 +65,23 @@ export async function POST(req: Request) {
     return new NextResponse(null, { status: 200 })
   }
 
+  // Plivo's Record callback (see startCallRecording in src/lib/plivo/client.ts),
+  // fired once the recording file is ready — independent of, and usually
+  // a little after, the call's own hangup callback above. Matched by
+  // Plivo's CallUUID since this callback carries no `call` query param.
+  if (event === 'recording') {
+    const plivoCallUuid = fields.CallUUID
+    const recordingUrl = fields.RecordUrl || fields.RecordingUrl
+    const recordingDuration = Number(fields.RecordingDuration ?? fields.Duration ?? 0) || 0
+    if (plivoCallUuid && recordingUrl) {
+      await db
+        .from('calls')
+        .update({ recording_url: recordingUrl, recording_duration_seconds: recordingDuration })
+        .eq('plivo_call_uuid', plivoCallUuid)
+    }
+    return new NextResponse(null, { status: 200 })
+  }
+
   // ---- Inbound call ringing in ----
   if (!existingCallId) {
     const toNumber = fields.To
@@ -113,6 +131,17 @@ export async function POST(req: Request) {
     await appendTranscript(db, callRow.id, { role: 'assistant', content: greeting.speakText })
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
+
+    // Start recording in the background (doesn't block the AI from
+    // answering/speaking — see startCallRecording's docs). Best-effort:
+    // a recording failure here must never break the call itself.
+    startCallRecording({
+      authId: lookup.config.authId,
+      authToken: lookup.config.authToken,
+      callUuid: plivoCallUuid,
+      callbackUrl: `${siteUrl}/api/plivo/webhook?event=recording`,
+    }).catch((err) => console.error('[plivo/webhook] failed to start call recording', err))
+
     return xmlResponse(
       buildVoiceTurnXml({
         speakText: greeting.speakText,

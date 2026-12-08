@@ -98,3 +98,29 @@ export async function placeCall(args: PlaceCallArgs): Promise<{ requestUuid: str
 export async function hangupCall(authId: string, authToken: string, callUuid: string): Promise<void> {
   await plivoFetch(authId, authToken, `/Call/${callUuid}/`, { method: 'DELETE' })
 }
+
+/**
+ * Starts recording a live call leg in the background. This runs in
+ * parallel with the answer_url's <GetInput> conversation flow (unlike
+ * the XML <Record> verb, which would block speech capture), so it's
+ * fired once right after a call is answered rather than built into
+ * the Answer XML. Plivo POSTs the finished recording's URL/duration to
+ * `callbackUrl` once the call ends — see the webhook's `event=recording`
+ * branch. Failures here are caller's responsibility to swallow: a
+ * recording that doesn't start should never stop the AI from answering.
+ */
+export async function startCallRecording(args: {
+  authId: string
+  authToken: string
+  callUuid: string
+  callbackUrl: string
+}): Promise<void> {
+  await plivoFetch(args.authId, args.authToken, `/Call/${args.callUuid}/Record/`, {
+    method: 'POST',
+    body: JSON.stringify({
+      file_format: 'mp3',
+      callback_url: args.callbackUrl,
+      callback_method: 'POST',
+    }),
+  })
+}

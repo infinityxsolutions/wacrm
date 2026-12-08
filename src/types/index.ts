@@ -413,6 +413,43 @@ export interface Deal {
   assignee?: Profile;
 }
 
+export type CallDirection = 'inbound' | 'outbound';
+export type CallStatus =
+  | 'ringing'
+  | 'connecting'
+  | 'in_progress'
+  | 'completed'
+  | 'missed'
+  | 'rejected'
+  | 'failed';
+export type CallProvider = 'whatsapp' | 'plivo';
+
+export interface CallTranscriptTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface Call {
+  id: string;
+  account_id: string;
+  contact_id: string | null;
+  conversation_id?: string | null;
+  phone_number_id: string;
+  provider: CallProvider;
+  direction: CallDirection;
+  status: CallStatus;
+  pstn_number?: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+  duration_seconds: number;
+  /** AI-answered Plivo call only — turn-by-turn speech transcript. */
+  ai_transcript: CallTranscriptTurn[] | null;
+  /** Set once Plivo's recording callback lands; NULL until then. */
+  recording_url: string | null;
+  recording_duration_seconds: number | null;
+  created_at: string;
+}
+
 export type BroadcastStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
 export type RecipientStatus = 'pending' | 'sent' | 'delivered' | 'read' | 'replied' | 'failed';
 

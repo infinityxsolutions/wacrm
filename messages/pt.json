@@ -638,7 +638,8 @@
         "tags": "Tags",
         "noTags": "Sem tags",
         "noDeals": "Sem negócios",
-        "addNotePlaceholder": "Adicionar uma nota..."
+        "addNotePlaceholder": "Adicionar uma nota...",
+        "calls": "Chamadas"
       },
       "actions": {
         "edit": "Editar",
@@ -690,7 +691,15 @@
       "toastCustomFieldsFailed": "Falha ao salvar os campos personalizados",
       "toastTemplateSent": "Modelo \"{name}\" enviado",
       "toastTemplateFailed": "Falha ao enviar o modelo: {reason}",
-      "networkError": "erro de rede"
+      "networkError": "erro de rede",
+      "callsTab": {
+        "noCalls": "Ainda sem chamadas",
+        "directionLabel": "{direction, select, inbound {Chamada recebida} outbound {Chamada efetuada} other {Chamada}}",
+        "recordingPending": "Gravação ainda não disponível",
+        "transcriptLabel": "Transcrição",
+        "aiLabel": "IA",
+        "callerLabel": "Chamador"
+      }
     },
     "importModal": {
       "title": "Importar contatos",

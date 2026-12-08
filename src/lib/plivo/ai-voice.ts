@@ -42,7 +42,12 @@ export interface VoiceTurnResult {
   shouldHangup: boolean
 }
 
-const GREETING = "Hi, thanks for calling! I'm the AI assistant here — how can I help you today?"
+// Includes a recording notice: this call is recorded (see
+// startCallRecording in src/lib/plivo/client.ts), and Indian telecom/
+// privacy practice expects the caller be told that up front rather
+// than silently.
+const GREETING =
+  "Hi, thanks for calling! This call may be recorded for quality. I'm the AI assistant here, how can I help you today?"
 const NO_AI_MESSAGE =
   "Sorry, our AI assistant isn't set up yet. Please leave a message after the tone, or try WhatsApp instead."
 const HANDOFF_MESSAGE =
