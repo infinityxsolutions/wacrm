@@ -45,7 +45,8 @@ export function useRealtime({
     const supabase = createClient();
 
     const channel = supabase
-      .channel(channelName)
+      // Unique per mount (see use-total-unread.ts for why).
+      .channel(`${channelName}:${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "messages" },

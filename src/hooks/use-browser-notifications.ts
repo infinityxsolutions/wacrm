@@ -120,7 +120,8 @@ export function useBrowserNotifications(): void {
     };
 
     const channel = supabase
-      .channel("browser-notifications")
+      // Unique per mount (see use-total-unread.ts for why).
+      .channel(`browser-notifications:${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages" },
