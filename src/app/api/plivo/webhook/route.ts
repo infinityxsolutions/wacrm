@@ -5,7 +5,12 @@ import { buildVoiceTurnXml, buildHangupXml, buildUnavailableXml } from '@/lib/pl
 import type { ChatMessage } from '@/lib/ai/types'
 
 function xmlResponse(xml: string) {
-  return new NextResponse(xml, { headers: { 'Content-Type': 'text/xml' } })
+  // Plivo's XML parser takes its charset from the HTTP header, not just
+  // the <?xml?> prolog; without an explicit charset here it has rejected
+  // UTF-8 bodies containing multi-byte punctuation (em dash, curly quotes
+  // from AI-generated text) as "Invalid Answer XML" and hung up on the
+  // caller with a busy tone.
+  return new NextResponse(xml, { headers: { 'Content-Type': 'text/xml; charset=UTF-8' } })
 }
 
 async function formFields(req: Request): Promise<Record<string, string>> {

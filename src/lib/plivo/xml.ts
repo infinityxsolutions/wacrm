@@ -6,8 +6,22 @@
  * if the flow grows (e.g. <Record> for voicemail, <Conference>).
  */
 
-function escapeXml(s: string): string {
+/**
+ * AI-generated speech text often contains "smart" punctuation (em/en
+ * dashes, curly quotes) that plain ASCII-oriented XML/TTS pipelines can
+ * mishandle. Normalize to safe ASCII equivalents before escaping, since
+ * Plivo has rejected a response containing a raw em dash as invalid XML.
+ */
+function normalizeSpeechPunctuation(s: string): string {
   return s
+    .replace(/[–—]/g, ', ') // en dash, em dash
+    .replace(/[‘’]/g, "'") // curly single quotes
+    .replace(/[“”]/g, '"') // curly double quotes
+    .replace(/…/g, '...') // ellipsis
+}
+
+function escapeXml(s: string): string {
+  return normalizeSpeechPunctuation(s)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
