@@ -18,6 +18,7 @@ import { emptyNicheForm, nicheFromAnswers, nicheToAnswers, type NicheForm } from
 import { NicheFields } from '@/components/autopilot/niche-fields';
 import type { AutopilotSetup } from '@/lib/autopilot/types';
 import type { ApplyReport } from '@/lib/autopilot/apply';
+import { AutomationTabs } from '@/components/layout/automation-tabs';
 
 interface ServiceDraft {
   enabled: boolean;
@@ -252,6 +253,7 @@ export default function AutopilotPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
+      <AutomationTabs />
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold">
           <Sparkles className="h-6 w-6 text-primary" /> {t('title')}

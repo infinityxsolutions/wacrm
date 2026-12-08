@@ -43,6 +43,7 @@ import {
 import { AUTOMATION_TEMPLATES, type TemplateSlug } from "@/lib/automations/templates"
 import { triggerMeta, formatRelative, isKnownTrigger } from "@/lib/automations/trigger-meta"
 import { cn } from "@/lib/utils"
+import { AutomationTabs } from "@/components/layout/automation-tabs"
 
 const TEMPLATE_ORDER: TemplateSlug[] = [
   "welcome_message",
@@ -140,19 +141,25 @@ export default function AutomationsPage() {
 
   if (error) {
     return (
-      <div className="flex h-64 flex-col items-center justify-center gap-2">
-        <p className="text-sm text-red-400">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
-          {t("retry")}
-        </Button>
+      <div className="space-y-4">
+        <AutomationTabs />
+        <div className="flex h-64 flex-col items-center justify-center gap-2">
+          <p className="text-sm text-red-400">{error}</p>
+          <Button variant="outline" onClick={() => window.location.reload()}>
+            {t("retry")}
+          </Button>
+        </div>
       </div>
     )
   }
 
   if (automations === null) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      <div className="space-y-4">
+        <AutomationTabs />
+        <div className="flex h-64 items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </div>
       </div>
     )
   }
@@ -161,6 +168,7 @@ export default function AutomationsPage() {
 
   return (
     <div className="space-y-6">
+      <AutomationTabs />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>

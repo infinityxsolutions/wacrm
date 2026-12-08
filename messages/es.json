@@ -46,7 +46,11 @@
     "autopilot": "Autopilot",
     "email": "Email",
     "instagram": "Instagram",
-    "messenger": "Messenger"
+    "messenger": "Messenger",
+    "groupConversations": "Conversaciones",
+    "groupPipeline": "Pipeline y contactos",
+    "groupAutomation": "Centro de automatización",
+    "groupGrowth": "Crecimiento"
   },
   "Header": {
     "dashboard": "Panel",
@@ -66,7 +70,10 @@
     "menuSignOut": "Cerrar sesión",
     "switchAccount": "Cambiar de cuenta",
     "switchClient": "Cliente",
-    "switchFailed": "No se pudo cambiar de cuenta"
+    "switchFailed": "No se pudo cambiar de cuenta",
+    "quickLinks": "Accesos rápidos",
+    "quickInbox": "Bandeja de entrada",
+    "quickAutomation": "Centro de automatización"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -333,6 +340,20 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "snapshot": {
+        "mixTitle": "Mezcla de mensajes",
+        "mixDescription": "Entrantes vs salientes, este periodo",
+        "mixEmpty": "Aún no hay mensajes",
+        "mixEmptyHint": "Los mensajes aparecerán aquí cuando los clientes te escriban.",
+        "incoming": "Entrantes",
+        "outgoing": "Salientes",
+        "messages": "mensajes",
+        "pipelineTitle": "Mezcla de pipeline",
+        "pipelineDescription": "Valor de negocios abiertos por etapa",
+        "pipelineEmpty": "No hay negocios abiertos",
+        "pipelineEmptyHint": "Los negocios aparecerán aquí al añadirlos a un pipeline.",
+        "openValue": "valor abierto"
       }
     }
   },
