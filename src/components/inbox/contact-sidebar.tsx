@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import type { Contact, Deal, ContactNote, Tag } from "@/types";
 import {
   Phone,
+  PhoneCall,
   Mail,
   Copy,
   Check,
@@ -55,6 +56,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const [savingTags, setSavingTags] = useState(false);
   const [newNote, setNewNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
+  const [callingContact, setCallingContact] = useState(false);
 
   const fetchContactData = useCallback(async () => {
     if (!contact) return;
@@ -132,6 +134,27 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
     // fixes the `preserve-manual-memoization` lint error.
   }, [contact]);
 
+  const handleCall = useCallback(async () => {
+    if (!contact?.phone || callingContact) return;
+    setCallingContact(true);
+    try {
+      const res = await fetch("/api/plivo/call", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to: contact.phone, contactId: contact.id }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(body?.error || tSidebar("callFailed"));
+      }
+      toast.success(tSidebar("callStarted", { phone: contact.phone }));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : tSidebar("callFailed"));
+    } finally {
+      setCallingContact(false);
+    }
+  }, [contact, callingContact, tSidebar]);
+
   const handleAddNote = useCallback(async () => {
     if (!contact || !newNote.trim()) return;
     if (!accountId) return;
@@ -199,21 +222,35 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
           {/* Phone */}
           <div className="mt-4 space-y-2">
-            <button
-              onClick={handleCopyPhone}
-              style={{ cursor: "pointer" }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted"
-            >
-              <Phone className="h-4 w-4 text-muted-foreground" />
-              <span className="flex-1 text-left">
-                {contactHandle(contact)}
-              </span>
-              {copied ? (
-                <Check className="h-3 w-3 text-primary" />
-              ) : (
-                <Copy className="h-3 w-3 text-muted-foreground" />
+            <div className="flex items-center gap-1">
+              <button
+                onClick={handleCopyPhone}
+                style={{ cursor: "pointer" }}
+                className="flex flex-1 items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted"
+              >
+                <Phone className="h-4 w-4 text-muted-foreground" />
+                <span className="flex-1 text-left">
+                  {contactHandle(contact)}
+                </span>
+                {copied ? (
+                  <Check className="h-3 w-3 text-primary" />
+                ) : (
+                  <Copy className="h-3 w-3 text-muted-foreground" />
+                )}
+              </button>
+              {canManageContactTags && contact.phone && (
+                <button
+                  onClick={handleCall}
+                  disabled={callingContact}
+                  title={tSidebar("call")}
+                  aria-label={tSidebar("call")}
+                  style={{ cursor: callingContact ? "not-allowed" : "pointer" }}
+                  className="flex shrink-0 items-center justify-center rounded-lg p-2 text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                >
+                  <PhoneCall className="h-4 w-4" />
+                </button>
               )}
-            </button>
+            </div>
 
             {contact.email && (
               <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground">
