@@ -1201,7 +1201,8 @@
         "wait": "Esperar",
         "condition": "Condición (Si/Si no)",
         "send_webhook": "Enviar webhook",
-        "close_conversation": "Cerrar conversación"
+        "close_conversation": "Cerrar conversación",
+        "place_call": "Place Call"
       },
       "triggers": {
         "new_message_received": {

@@ -540,7 +540,8 @@ export type AutomationStepType =
   | 'wait'
   | 'condition'
   | 'send_webhook'
-  | 'close_conversation';
+  | 'close_conversation'
+  | 'place_call';
 
 export type AutomationLogStatus = 'success' | 'partial' | 'failed';
 

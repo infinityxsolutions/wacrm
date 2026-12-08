@@ -26,6 +26,8 @@ import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
+import { loadDecryptedPlivoConfig } from '@/lib/plivo/config'
+import { placeCall, PlivoApiError } from '@/lib/plivo/client'
 
 /** Step errors land in automation_logs and are shown on the logs page. */
 const tErr = getT('LibErrors.engine')
@@ -801,6 +803,67 @@ async function parkForReply(step: AutomationStep, args: ExecuteArgs): Promise<vo
   if (error) throw new Error(tErr('parkForReplyFailed', { message: error.message }))
 }
 
+/**
+ * Places an outbound PSTN call to the contact, through the account's
+ * own Plivo number. Reuses the same `calls` row + answer/hangup-URL
+ * pattern as the manual "Call" button (`POST /api/plivo/call`) so the
+ * call lands on the identical webhook (`/api/plivo/webhook`) that
+ * already answers inbound calls with the account's AI voice agent —
+ * one script, one knowledge base, for inbound and outbound alike.
+ */
+async function placeAutomationCall(args: ExecuteArgs): Promise<string> {
+  const db = supabaseAdmin()
+
+  const { data: contact, error: contactErr } = await db
+    .from('contacts')
+    .select('phone')
+    .eq('id', args.contactId as string)
+    .eq('account_id', args.automation.account_id)
+    .maybeSingle()
+  if (contactErr) throw new Error(`lookup failed: ${contactErr.message}`)
+  if (!contact?.phone) throw new Error('contact has no phone number')
+
+  const config = await loadDecryptedPlivoConfig(args.automation.account_id)
+  if (!config || !config.plivoPhoneNumber) {
+    throw new Error('Plivo is not configured for this account (Settings → Voice calling)')
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
+  const { data: callRow, error: insertErr } = await db
+    .from('calls')
+    .insert({
+      account_id: args.automation.account_id,
+      contact_id: args.contactId,
+      conversation_id: args.context.conversation_id ?? null,
+      phone_number_id: config.plivoPhoneNumber,
+      provider: 'plivo',
+      direction: 'outbound',
+      status: 'ringing',
+      pstn_number: contact.phone,
+      initiated_by: args.automation.user_id,
+    })
+    .select('id')
+    .single()
+  if (insertErr) throw new Error(`could not create call record: ${insertErr.message}`)
+
+  try {
+    const { requestUuid } = await placeCall({
+      authId: config.authId,
+      authToken: config.authToken,
+      from: config.plivoPhoneNumber,
+      to: contact.phone,
+      answerUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}`,
+      hangupUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}&event=hangup`,
+    })
+    await db.from('calls').update({ plivo_call_uuid: requestUuid }).eq('id', callRow.id)
+    return `call placed to ${contact.phone} (${requestUuid})`
+  } catch (err) {
+    await db.from('calls').update({ status: 'failed' }).eq('id', callRow.id)
+    const message = err instanceof PlivoApiError ? `Plivo couldn't place the call: ${err.message}` : String(err)
+    throw new Error(message)
+  }
+}
+
 async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string> {
   const db = supabaseAdmin()
 
@@ -1063,6 +1126,11 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
         .eq('account_id', args.automation.account_id)
         .eq('contact_id', args.contactId)
       return 'conversation closed'
+    }
+
+    case 'place_call': {
+      if (!args.contactId) throw new Error(tErr('needsContact', { step: 'place_call' }))
+      return placeAutomationCall(args)
     }
 
     default:
