@@ -4,6 +4,7 @@ import { useEffect, useRef, useCallback, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Message, Conversation } from "@/types";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 
 interface RealtimeEvent<T> {
   eventType: "INSERT" | "UPDATE" | "DELETE";
@@ -45,8 +46,7 @@ export function useRealtime({
     const supabase = createClient();
 
     const channel = supabase
-      // Unique per mount (see use-total-unread.ts for why).
-      .channel(`${channelName}:${crypto.randomUUID()}`)
+      .channel(uniqueChannelName(channelName))
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "messages" },
