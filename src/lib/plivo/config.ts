@@ -41,15 +41,24 @@ export async function loadDecryptedPlivoConfig(
   }
 }
 
-/** Reverse lookup for the inbound webhook: which account owns this Plivo number? Plivo doesn't echo our account id, so the `to` number is the join key. */
+/**
+ * Reverse lookup for the inbound webhook: which account owns this Plivo
+ * number? Plivo doesn't echo our account id, so the `to` number is the
+ * join key. Plivo's webhook POSTs `To` WITHOUT a leading `+` (e.g.
+ * "918031294956"), while the settings UI saves/stores the number in
+ * E.164 WITH a leading `+` (e.g. "+918031294956") — an exact-string
+ * match would silently never find the row, so match either form.
+ */
 export async function findAccountByPlivoNumber(
   plivoNumber: string,
 ): Promise<{ accountId: string; config: DecryptedPlivoConfig } | null> {
   const db = supabaseAdmin()
+  const withPlus = plivoNumber.startsWith('+') ? plivoNumber : `+${plivoNumber}`
+  const withoutPlus = plivoNumber.startsWith('+') ? plivoNumber.slice(1) : plivoNumber
   const { data, error } = await db
     .from('plivo_config')
     .select('account_id, auth_id, auth_token_encrypted, plivo_phone_number, ai_voice_enabled, is_active')
-    .eq('plivo_phone_number', plivoNumber)
+    .in('plivo_phone_number', [withPlus, withoutPlus])
     .eq('is_active', true)
     .maybeSingle()
   if (error) throw error
