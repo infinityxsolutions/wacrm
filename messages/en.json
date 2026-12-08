@@ -46,7 +46,11 @@
     "autopilot": "Autopilot",
     "email": "Email",
     "instagram": "Instagram",
-    "messenger": "Messenger"
+    "messenger": "Messenger",
+    "groupConversations": "Conversations",
+    "groupPipeline": "Pipeline & Contacts",
+    "groupAutomation": "Automation Hub",
+    "groupGrowth": "Growth"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -66,7 +70,10 @@
     "menuSignOut": "Sign out",
     "switchAccount": "Switch account",
     "switchClient": "Client",
-    "switchFailed": "Could not switch account"
+    "switchFailed": "Could not switch account",
+    "quickLinks": "Quick links",
+    "quickInbox": "Inbox",
+    "quickAutomation": "Automation hub"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -333,6 +340,20 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "snapshot": {
+        "mixTitle": "Message mix",
+        "mixDescription": "Incoming vs outgoing, this period",
+        "mixEmpty": "No messages yet",
+        "mixEmptyHint": "Messages show up here as customers write to you.",
+        "incoming": "Incoming",
+        "outgoing": "Outgoing",
+        "messages": "messages",
+        "pipelineTitle": "Pipeline mix",
+        "pipelineDescription": "Open deal value by stage",
+        "pipelineEmpty": "No open deals",
+        "pipelineEmptyHint": "Deals show up here once added to a pipeline.",
+        "openValue": "open value"
       }
     }
   },

@@ -46,7 +46,11 @@
     "autopilot": "Autopilot",
     "email": "Email",
     "instagram": "Instagram",
-    "messenger": "메신저"
+    "messenger": "메신저",
+    "groupConversations": "대화",
+    "groupPipeline": "파이프라인 및 연락처",
+    "groupAutomation": "자동화 허브",
+    "groupGrowth": "성장"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -66,7 +70,10 @@
     "menuSignOut": "로그아웃",
     "switchAccount": "계정 전환",
     "switchClient": "고객",
-    "switchFailed": "계정을 전환할 수 없습니다"
+    "switchFailed": "계정을 전환할 수 없습니다",
+    "quickLinks": "바로 가기",
+    "quickInbox": "수신함",
+    "quickAutomation": "자동화 허브"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -333,6 +340,20 @@
         "hoursOnly": "{value}시간",
         "days": "{value}일 {remainder}시간",
         "daysOnly": "{value}일"
+      },
+      "snapshot": {
+        "mixTitle": "메시지 비율",
+        "mixDescription": "이번 기간 수신 대 발신",
+        "mixEmpty": "아직 메시지가 없습니다",
+        "mixEmptyHint": "고객이 메시지를 보내면 여기에 표시됩니다.",
+        "incoming": "수신",
+        "outgoing": "발신",
+        "messages": "메시지",
+        "pipelineTitle": "파이프라인 비율",
+        "pipelineDescription": "단계별 진행 중인 거래 가치",
+        "pipelineEmpty": "진행 중인 거래가 없습니다",
+        "pipelineEmptyHint": "파이프라인에 거래를 추가하면 여기에 표시됩니다.",
+        "openValue": "진행 중 가치"
       }
     }
   },

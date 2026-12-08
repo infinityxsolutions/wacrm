@@ -26,6 +26,7 @@ import { CampaignsCard } from '@/components/dashboard/campaigns-card'
 import { KpiRow } from '@/components/dashboard/kpi-row'
 import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
 import { OverviewHeader } from '@/components/dashboard/overview-header'
+import { OverviewSnapshot } from '@/components/dashboard/overview-snapshot'
 import { PipelineCard } from '@/components/dashboard/pipeline-card'
 import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
@@ -155,6 +156,10 @@ function DashboardPageInner() {
         <SetupChecklist setup={data.setup} />
       ) : (
         <>
+          {/* Pictures first: pipeline + message-mix donuts lead the page.
+              Dense numeric rows (KPIs, tables) follow below — one scroll
+              away, not the first thing a returning user sees. */}
+          <OverviewSnapshot data={data} currency={defaultCurrency} />
           <AttentionRow data={data} now={now} onlineCount={onlineCount} />
           <KpiRow data={data} currency={defaultCurrency} />
 
