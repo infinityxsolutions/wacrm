@@ -6,7 +6,7 @@ import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
 import { useAuth } from '@/hooks/use-auth';
 import { formatCurrency } from '@/lib/currency';
 import { toast } from 'sonner';
-import type { Contact, Tag, ContactTag, ContactNote, CustomField, ContactCustomValue, Deal, MessageTemplate } from '@/types';
+import type { Contact, Tag, ContactTag, ContactNote, CustomField, ContactCustomValue, Deal, MessageTemplate, Call } from '@/types';
 import {
   TemplatePicker,
   type TemplateSendValues,
@@ -39,6 +39,10 @@ import {
   X,
   DollarSign,
   LayoutTemplate,
+  PhoneIncoming,
+  PhoneOutgoing,
+  PhoneMissed,
+  ChevronDown,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
@@ -100,6 +104,11 @@ export function ContactDetailView({
   // Deals tab
   const [deals, setDeals] = useState<Deal[]>([]);
   const [loadingDeals, setLoadingDeals] = useState(false);
+
+  // Calls tab
+  const [calls, setCalls] = useState<Call[]>([]);
+  const [loadingCalls, setLoadingCalls] = useState(false);
+  const [expandedCallId, setExpandedCallId] = useState<string | null>(null);
 
   const fetchContact = useCallback(async () => {
     if (!contactId) return;
@@ -184,6 +193,18 @@ export function ContactDetailView({
     setLoadingDeals(false);
   }, [contactId, supabase]);
 
+  const fetchCalls = useCallback(async () => {
+    if (!contactId) return;
+    setLoadingCalls(true);
+    const { data } = await supabase
+      .from('calls')
+      .select('*')
+      .eq('contact_id', contactId)
+      .order('created_at', { ascending: false });
+    setCalls((data ?? []) as Call[]);
+    setLoadingCalls(false);
+  }, [contactId, supabase]);
+
   useEffect(() => {
     if (open && contactId) {
       fetchContact();
@@ -191,8 +212,9 @@ export function ContactDetailView({
       fetchNotes();
       fetchCustomFields();
       fetchDeals();
+      fetchCalls();
     }
-  }, [open, contactId, fetchContact, fetchTags, fetchNotes, fetchCustomFields, fetchDeals]);
+  }, [open, contactId, fetchContact, fetchTags, fetchNotes, fetchCustomFields, fetchDeals, fetchCalls]);
 
   async function copyPhone() {
     if (!contact) return;
@@ -496,6 +518,12 @@ export function ContactDetailView({
                 >
                   {t('tabs.deals')}
                 </TabsTrigger>
+                <TabsTrigger
+                  value="calls"
+                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                >
+                  {t('tabs.calls')}
+                </TabsTrigger>
               </TabsList>
 
               {/* Details Tab */}
@@ -755,6 +783,121 @@ export function ContactDetailView({
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+              </TabsContent>
+
+              {/* Calls Tab */}
+              <TabsContent value="calls" className="flex-1 overflow-y-auto px-4 py-3">
+                {loadingCalls ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="size-5 animate-spin text-primary" />
+                  </div>
+                ) : calls.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">{t('callsTab.noCalls')}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {calls.map((call) => {
+                      const isExpanded = expandedCallId === call.id;
+                      const CallIcon =
+                        call.status === 'missed' || call.status === 'rejected' || call.status === 'failed'
+                          ? PhoneMissed
+                          : call.direction === 'inbound'
+                            ? PhoneIncoming
+                            : PhoneOutgoing;
+                      const iconColor =
+                        call.status === 'missed' || call.status === 'rejected' || call.status === 'failed'
+                          ? 'text-red-400'
+                          : 'text-primary';
+                      return (
+                        <div
+                          key={call.id}
+                          className="rounded-lg border border-border bg-muted/50 p-3"
+                        >
+                          <button
+                            onClick={() => setExpandedCallId(isExpanded ? null : call.id)}
+                            className="flex w-full items-start justify-between gap-2 text-left cursor-pointer"
+                          >
+                            <div className="flex items-start gap-2 min-w-0">
+                              <CallIcon className={`size-4 mt-0.5 shrink-0 ${iconColor}`} />
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-foreground capitalize">
+                                  {t('callsTab.directionLabel', { direction: call.direction })}
+                                  {' · '}
+                                  {call.status}
+                                </p>
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                  {call.created_at &&
+                                    new Date(call.created_at).toLocaleDateString(locale, {
+                                      month: 'short',
+                                      day: 'numeric',
+                                      year: 'numeric',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}
+                                  {call.duration_seconds > 0 &&
+                                    ` · ${Math.floor(call.duration_seconds / 60)}:${String(
+                                      call.duration_seconds % 60,
+                                    ).padStart(2, '0')}`}
+                                </p>
+                              </div>
+                            </div>
+                            {(call.ai_transcript?.length || call.recording_url) && (
+                              <ChevronDown
+                                className={`size-4 shrink-0 text-muted-foreground transition-transform ${
+                                  isExpanded ? 'rotate-180' : ''
+                                }`}
+                              />
+                            )}
+                          </button>
+
+                          {isExpanded && (
+                            <div className="mt-3 space-y-3">
+                              {call.recording_url ? (
+                                <div>
+                                  <audio
+                                    controls
+                                    src={call.recording_url}
+                                    className="w-full h-9"
+                                  />
+                                </div>
+                              ) : call.provider === 'plivo' ? (
+                                <p className="text-xs text-muted-foreground">
+                                  {t('callsTab.recordingPending')}
+                                </p>
+                              ) : null}
+
+                              {call.ai_transcript && call.ai_transcript.length > 0 && (
+                                <div className="space-y-1.5">
+                                  <p className="text-xs font-medium text-muted-foreground">
+                                    {t('callsTab.transcriptLabel')}
+                                  </p>
+                                  <div className="space-y-1.5 rounded-md bg-background/60 border border-border/50 p-2">
+                                    {call.ai_transcript.map((turn, i) => (
+                                      <p key={i} className="text-xs">
+                                        <span
+                                          className={
+                                            turn.role === 'assistant'
+                                              ? 'text-primary font-medium'
+                                              : 'text-foreground font-medium'
+                                          }
+                                        >
+                                          {turn.role === 'assistant'
+                                            ? t('callsTab.aiLabel')
+                                            : t('callsTab.callerLabel')}
+                                          :{' '}
+                                        </span>
+                                        <span className="text-muted-foreground">{turn.content}</span>
+                                      </p>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </TabsContent>

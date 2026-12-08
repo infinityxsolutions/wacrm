@@ -638,7 +638,8 @@
         "tags": "태그",
         "noTags": "태그 없음",
         "noDeals": "딜 없음",
-        "addNotePlaceholder": "메모 추가..."
+        "addNotePlaceholder": "메모 추가...",
+        "calls": "통화"
       },
       "actions": {
         "edit": "수정",
@@ -690,7 +691,15 @@
       "toastCustomFieldsFailed": "커스텀 필드를 저장하지 못했습니다",
       "toastTemplateSent": "\"{name}\" 템플릿을 보냈습니다",
       "toastTemplateFailed": "템플릿을 보내지 못했습니다: {reason}",
-      "networkError": "네트워크 오류"
+      "networkError": "네트워크 오류",
+      "callsTab": {
+        "noCalls": "아직 통화 기록이 없습니다",
+        "directionLabel": "{direction, select, inbound {수신 통화} outbound {발신 통화} other {통화}}",
+        "recordingPending": "녹음이 아직 준비되지 않았습니다",
+        "transcriptLabel": "대화 기록",
+        "aiLabel": "AI",
+        "callerLabel": "발신자"
+      }
     },
     "importModal": {
       "title": "연락처 가져오기",

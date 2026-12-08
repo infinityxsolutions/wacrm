@@ -638,7 +638,8 @@
         "tags": "Tags",
         "noTags": "No tags",
         "noDeals": "No deals",
-        "addNotePlaceholder": "Add a note..."
+        "addNotePlaceholder": "Add a note...",
+        "calls": "Calls"
       },
       "actions": {
         "edit": "Edit",
@@ -690,7 +691,15 @@
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
       "toastTemplateFailed": "Failed to send template: {reason}",
-      "networkError": "network error"
+      "networkError": "network error",
+      "callsTab": {
+        "noCalls": "No calls yet",
+        "directionLabel": "{direction, select, inbound {Inbound call} outbound {Outbound call} other {Call}}",
+        "recordingPending": "Recording not available yet",
+        "transcriptLabel": "Transcript",
+        "aiLabel": "AI",
+        "callerLabel": "Caller"
+      }
     },
     "importModal": {
       "title": "Import Contacts",
