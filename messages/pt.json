@@ -552,7 +552,10 @@
       "removeTag": "Remover {tag}",
       "tagUpdateFailed": "Não foi possível atualizar as tags do contato.",
       "noDeals": "Sem negócios",
-      "addNotePlaceholder": "Adicionar uma nota..."
+      "addNotePlaceholder": "Adicionar uma nota...",
+      "call": "Call",
+      "callStarted": "Calling {phone}…",
+      "callFailed": "Could not place the call."
     },
     "aiBanner": {
       "pausedTitle": "O assistente de IA está pausado aqui",
