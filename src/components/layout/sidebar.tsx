@@ -18,6 +18,7 @@ import {
   GitBranch,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   MessageSquare,
   Radio,
   Settings,
@@ -139,6 +140,7 @@ const navGroups: NavGroup[] = [
       { href: "/email", labelKey: "email", icon: Mail },
       { href: "/instagram", labelKey: "instagram", icon: Camera },
       { href: "/messenger", labelKey: "messenger", icon: MessageCircle },
+      { href: "/leads/meta-ads", labelKey: "metaLeads", icon: Megaphone },
     ],
   },
 ];
