@@ -20,10 +20,12 @@
     "title": "GrowthXAi",
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
+    "knowledgeBase": "Knowledge Base",
     "inbox": "WhatsApp Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
     "pipelines": "Pipelines",
+    "calls": "Calls",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
     "flows": "Flows",
@@ -46,7 +48,13 @@
     "autopilot": "Autopilot",
     "email": "Email",
     "instagram": "Instagram",
-    "knowledgeGaps": "Answers needed"
+    "knowledgeGaps": "Answers needed",
+    "messenger": "Messenger",
+    "metaLeads": "Meta Ads Leads",
+    "groupConversations": "Conversations",
+    "groupPipeline": "Pipeline & Contacts",
+    "groupAutomation": "Automation Hub",
+    "groupGrowth": "Growth"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -54,6 +62,7 @@
     "notifications": "Notifications",
     "contacts": "Contacts",
     "pipelines": "Pipelines",
+    "calls": "Calls",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
     "settings": "Settings",
@@ -63,7 +72,13 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "switchAccount": "Switch account",
+    "switchClient": "Client",
+    "switchFailed": "Could not switch account",
+    "quickLinks": "Quick links",
+    "quickInbox": "Inbox",
+    "quickAutomation": "Automation hub"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -330,8 +345,49 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "snapshot": {
+        "mixTitle": "Message mix",
+        "mixDescription": "Incoming vs outgoing, this period",
+        "mixEmpty": "No messages yet",
+        "mixEmptyHint": "Messages show up here as customers write to you.",
+        "incoming": "Incoming",
+        "outgoing": "Outgoing",
+        "messages": "messages",
+        "pipelineTitle": "Pipeline mix",
+        "pipelineDescription": "Open deal value by stage",
+        "pipelineEmpty": "No open deals",
+        "pipelineEmptyHint": "Deals show up here once added to a pipeline.",
+        "openValue": "open value"
       }
     }
+  },
+  "Calls": {
+    "title": "Calls",
+    "subtitle": "Dial any number, call a contact, or follow up on a callback that's due.",
+    "dialTitle": "Dial a number",
+    "dialPlaceholder": "e.g. +91 98765 43210",
+    "dialInvalid": "Enter a valid phone number in international format.",
+    "remindersTitle": "Callbacks due",
+    "noReminders": "No callbacks due — you're all caught up.",
+    "dueAnytime": "Due anytime",
+    "markDoneFailed": "Could not update this reminder.",
+    "searchTitle": "Call a contact",
+    "searchPlaceholder": "Search by name or phone number",
+    "searchHint": "Type at least 2 characters to search contacts.",
+    "noContactsFound": "No contacts match that search.",
+    "recentsTitle": "Recents",
+    "noRecentCalls": "No calls yet.",
+    "unknownNumber": "Unknown number",
+    "backToDialer": "← Back to dialer",
+    "transcriptEmpty": "No transcript for this call.",
+    "closeOverlay": "Close",
+    "statusRinging": "Ringing…",
+    "statusConnecting": "Connecting…",
+    "statusInProgress": "On call",
+    "statusCompleted": "Call ended",
+    "statusMissed": "Missed",
+    "statusFailed": "Call failed"
   },
   "Inbox": {
     "page": {
@@ -528,7 +584,10 @@
       "removeTag": "Remove {tag}",
       "tagUpdateFailed": "Could not update contact tags.",
       "noDeals": "No deals",
-      "addNotePlaceholder": "Add a note..."
+      "addNotePlaceholder": "Add a note...",
+      "call": "Call",
+      "callStarted": "Calling {phone}…",
+      "callFailed": "Could not place the call."
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",
@@ -635,7 +694,8 @@
         "tags": "Tags",
         "noTags": "No tags",
         "noDeals": "No deals",
-        "addNotePlaceholder": "Add a note..."
+        "addNotePlaceholder": "Add a note...",
+        "calls": "Calls"
       },
       "actions": {
         "edit": "Edit",
@@ -687,7 +747,15 @@
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
       "toastTemplateFailed": "Failed to send template: {reason}",
-      "networkError": "network error"
+      "networkError": "network error",
+      "callsTab": {
+        "noCalls": "No calls yet",
+        "directionLabel": "{direction, select, inbound {Inbound call} outbound {Outbound call} other {Call}}",
+        "recordingPending": "Recording not available yet",
+        "transcriptLabel": "Transcript",
+        "aiLabel": "AI",
+        "callerLabel": "Caller"
+      }
     },
     "importModal": {
       "title": "Import Contacts",
@@ -1189,7 +1257,8 @@
         "wait": "Wait",
         "condition": "Condition (If/Else)",
         "send_webhook": "Send Webhook",
-        "close_conversation": "Close Conversation"
+        "close_conversation": "Close Conversation",
+        "place_call": "Place Call"
       },
       "triggers": {
         "new_message_received": {
@@ -1973,6 +2042,7 @@
       "security": "Login & security",
       "appearance": "Appearance",
       "whatsapp": "WhatsApp",
+      "facebook-leads": "Leads from Meta Ads",
       "templates": "Templates",
       "quick-replies": "Quick replies",
       "fields": "Fields & tags",
@@ -1980,7 +2050,8 @@
       "inbox": "Inbox",
       "members": "Team members",
       "api": "API keys",
-      "billing": "Plan & billing"
+      "billing": "Plan & billing",
+      "voice": "Voice calling"
     },
     "groups": {
       "account": "Account",
@@ -3196,8 +3267,19 @@
   },
   "Autopilot": {
     "title": "Business Autopilot",
-    "subtitle": "Answer a few questions about your car detailing studio. GrowthXAi builds your AI agent, knowledge base, quick replies, pipeline, tags and WhatsApp templates for you.",
+    "subtitle": "Choose your industry and answer a few questions about your business. GrowthXAi builds your AI agent, knowledge base, quick replies, pipeline, tags and WhatsApp templates for you.",
     "lastApplied": "Last applied {date}",
+    "niche": {
+      "picker": "Your industry",
+      "carDetailing": "Car detailing",
+      "offeringsDesc": "List what you sell or offer, with a price if you have one. Leave the price blank if you quote on request.",
+      "name": "Name",
+      "price": "Price",
+      "note": "Details",
+      "addRow": "Add another",
+      "remove": "Remove",
+      "detailsTitle": "Policies and details"
+    },
     "failed": "Something went wrong. Please try again.",
     "applied": "Your account is set up",
     "preview": "Preview setup",
@@ -3263,8 +3345,8 @@
       "quickReplies": "Quick replies: {created} added, {skipped} already existed",
       "tags": "Tags: {created} added, {skipped} already existed",
       "pipeline": {
-        "created": "Pipeline \"Detailing jobs\" created",
-        "skipped": "Pipeline \"Detailing jobs\" already exists"
+        "created": "Pipeline \"{name}\" created",
+        "skipped": "Pipeline \"{name}\" already exists"
       },
       "autoReplyHint": "Auto-reply stays off until you switch it on in Settings → AI, so you can test in the playground first."
     },

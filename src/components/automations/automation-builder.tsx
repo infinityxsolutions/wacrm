@@ -33,6 +33,7 @@ import {
   ArrowUp,
   MousePointerClick,
   List,
+  Phone,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -134,6 +135,7 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
   condition: { label: "condition", icon: GitBranch, border: "border-l-amber-500" },
   send_webhook: { label: "send_webhook", icon: Webhook, border: "border-l-primary" },
   close_conversation: { label: "close_conversation", icon: CircleSlash, border: "border-l-primary" },
+  place_call: { label: "place_call", icon: Phone, border: "border-l-primary" },
 }
 
 const ADDABLE_STEPS: AutomationStepType[] = [
@@ -150,6 +152,7 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "condition",
   "send_webhook",
   "close_conversation",
+  "place_call",
 ]
 
 const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
@@ -216,6 +219,7 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
     case "send_webhook":
       return { url: "", headers: {}, body_template: "" }
     case "close_conversation":
+    case "place_call":
       return {}
     default:
       return {}
@@ -1588,6 +1592,15 @@ function StepEditor({
       return (
         <p className="text-xs text-muted-foreground">
           {t("config.closeConversationHint", { defaultValue: "Sets the conversation status to \"closed\". No configuration needed." })}
+        </p>
+      )
+    case "place_call":
+      return (
+        <p className="text-xs text-muted-foreground">
+          {t("config.placeCallHint", {
+            defaultValue:
+              "Places a call to the contact's phone number through this account's Plivo voice line (Settings → Voice calling). The call is answered by the same AI agent that handles inbound calls and WhatsApp.",
+          })}
         </p>
       )
     default:

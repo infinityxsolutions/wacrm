@@ -4,11 +4,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { assertWritable, getEntitlements, planErrorFromDb } from '@/lib/billing/entitlements'
 import { loadEmbeddingsKey, platformAiSettings } from '@/lib/ai/config'
 import { ingestDocument } from '@/lib/ai/knowledge'
-import {
-  buildCarDetailingSetup,
-  CAR_DETAILING_PACK,
-  parseCarDetailingAnswers,
-} from '@/lib/autopilot/car-detailing'
+import { buildPackSetup, DEFAULT_PACK } from '@/lib/autopilot/registry'
 import { applyAutopilotSetup, AutopilotApplyError } from '@/lib/autopilot/apply'
 import { getT } from '@/lib/i18n/translate'
 
@@ -46,14 +42,15 @@ export async function POST(request: Request) {
     const limit = checkRateLimit(`autopilot:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
 
-    const body = (await request.json().catch(() => null)) as { answers?: unknown; mode?: unknown } | null
+    const body = (await request.json().catch(() => null)) as { answers?: unknown; mode?: unknown; pack?: unknown } | null
     if (!body) return NextResponse.json({ error: t('common.invalidJson') }, { status: 400 })
 
-    const parsed = parseCarDetailingAnswers(body.answers)
+    const pack = typeof body.pack === 'string' ? body.pack : DEFAULT_PACK
+    const parsed = buildPackSetup(pack, body.answers)
     if (!parsed.ok) {
       return NextResponse.json({ error: t('autopilot.invalidAnswers'), errors: parsed.errors }, { status: 400 })
     }
-    const setup = buildCarDetailingSetup(parsed.value)
+    const { answers, setup } = parsed.value
     if (body.mode !== 'apply') return NextResponse.json({ setup })
 
     assertWritable(await getEntitlements(supabase, accountId))
@@ -61,8 +58,8 @@ export async function POST(request: Request) {
     const { error: saveErr } = await supabase.from('business_profiles').upsert(
       {
         account_id: accountId,
-        pack: CAR_DETAILING_PACK,
-        answers: parsed.value,
+        pack,
+        answers,
         generated: setup,
       },
       { onConflict: 'account_id' },

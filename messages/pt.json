@@ -20,10 +20,12 @@
     "title": "Modelo de CRM para WhatsApp",
     "primaryNav": "Principal",
     "dashboard": "Painel",
+    "knowledgeBase": "Base de conhecimento",
     "inbox": "Caixa de entrada",
     "notifications": "Notificações",
     "contacts": "Contatos",
     "pipelines": "Pipelines",
+    "calls": "Chamadas",
     "broadcasts": "Disparos",
     "automations": "Automações",
     "flows": "Fluxos",
@@ -46,7 +48,13 @@
     "autopilot": "Autopilot",
     "email": "Email",
     "instagram": "Instagram",
-    "knowledgeGaps": "Respostas pendentes"
+    "knowledgeGaps": "Respostas pendentes",
+    "messenger": "Messenger",
+    "metaLeads": "Leads do Meta Ads",
+    "groupConversations": "Conversas",
+    "groupPipeline": "Pipeline e contatos",
+    "groupAutomation": "Central de automação",
+    "groupGrowth": "Crescimento"
   },
   "Header": {
     "dashboard": "Painel",
@@ -54,6 +62,7 @@
     "notifications": "Notificações",
     "contacts": "Contatos",
     "pipelines": "Pipelines",
+    "calls": "Chamadas",
     "broadcasts": "Disparos",
     "automations": "Automações",
     "settings": "Configurações",
@@ -63,7 +72,13 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "switchAccount": "Trocar de conta",
+    "switchClient": "Cliente",
+    "switchFailed": "Não foi possível trocar de conta",
+    "quickLinks": "Acessos rápidos",
+    "quickInbox": "Caixa de entrada",
+    "quickAutomation": "Central de automação"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -330,8 +345,49 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "snapshot": {
+        "mixTitle": "Mix de mensagens",
+        "mixDescription": "Recebidas vs enviadas, neste período",
+        "mixEmpty": "Ainda não há mensagens",
+        "mixEmptyHint": "As mensagens aparecem aqui quando os clientes escrevem para você.",
+        "incoming": "Recebidas",
+        "outgoing": "Enviadas",
+        "messages": "mensagens",
+        "pipelineTitle": "Mix de pipeline",
+        "pipelineDescription": "Valor de negócios abertos por etapa",
+        "pipelineEmpty": "Nenhum negócio aberto",
+        "pipelineEmptyHint": "Os negócios aparecem aqui ao serem adicionados a um pipeline.",
+        "openValue": "valor aberto"
       }
     }
+  },
+  "Calls": {
+    "title": "Chamadas",
+    "subtitle": "Disque qualquer número, ligue para um contato ou acompanhe um retorno de ligação pendente.",
+    "dialTitle": "Discar um número",
+    "dialPlaceholder": "ex.: +91 98765 43210",
+    "dialInvalid": "Digite um número de telefone válido em formato internacional.",
+    "remindersTitle": "Retornos de ligação pendentes",
+    "noReminders": "Nenhum retorno de ligação pendente — tudo em dia.",
+    "dueAnytime": "Sem horário definido",
+    "markDoneFailed": "Não foi possível atualizar este lembrete.",
+    "searchTitle": "Ligar para um contato",
+    "searchPlaceholder": "Buscar por nome ou número de telefone",
+    "searchHint": "Digite pelo menos 2 caracteres para buscar contatos.",
+    "noContactsFound": "Nenhum contato corresponde a essa busca.",
+    "recentsTitle": "Recentes",
+    "noRecentCalls": "Ainda não há chamadas.",
+    "unknownNumber": "Número desconhecido",
+    "backToDialer": "← Voltar ao discador",
+    "transcriptEmpty": "Sem transcrição para esta chamada.",
+    "closeOverlay": "Fechar",
+    "statusRinging": "Chamando…",
+    "statusConnecting": "Conectando…",
+    "statusInProgress": "Em chamada",
+    "statusCompleted": "Chamada encerrada",
+    "statusMissed": "Perdida",
+    "statusFailed": "Falha na chamada"
   },
   "Inbox": {
     "page": {
@@ -528,7 +584,10 @@
       "removeTag": "Remover {tag}",
       "tagUpdateFailed": "Não foi possível atualizar as tags do contato.",
       "noDeals": "Sem negócios",
-      "addNotePlaceholder": "Adicionar uma nota..."
+      "addNotePlaceholder": "Adicionar uma nota...",
+      "call": "Call",
+      "callStarted": "Calling {phone}…",
+      "callFailed": "Could not place the call."
     },
     "aiBanner": {
       "pausedTitle": "O assistente de IA está pausado aqui",
@@ -635,7 +694,8 @@
         "tags": "Tags",
         "noTags": "Sem tags",
         "noDeals": "Sem negócios",
-        "addNotePlaceholder": "Adicionar uma nota..."
+        "addNotePlaceholder": "Adicionar uma nota...",
+        "calls": "Chamadas"
       },
       "actions": {
         "edit": "Editar",
@@ -687,7 +747,15 @@
       "toastCustomFieldsFailed": "Falha ao salvar os campos personalizados",
       "toastTemplateSent": "Modelo \"{name}\" enviado",
       "toastTemplateFailed": "Falha ao enviar o modelo: {reason}",
-      "networkError": "erro de rede"
+      "networkError": "erro de rede",
+      "callsTab": {
+        "noCalls": "Ainda sem chamadas",
+        "directionLabel": "{direction, select, inbound {Chamada recebida} outbound {Chamada efetuada} other {Chamada}}",
+        "recordingPending": "Gravação ainda não disponível",
+        "transcriptLabel": "Transcrição",
+        "aiLabel": "IA",
+        "callerLabel": "Chamador"
+      }
     },
     "importModal": {
       "title": "Importar contatos",
@@ -1189,7 +1257,8 @@
         "wait": "Aguardar",
         "condition": "Condição (Se/Senão)",
         "send_webhook": "Enviar webhook",
-        "close_conversation": "Fechar conversa"
+        "close_conversation": "Fechar conversa",
+        "place_call": "Place Call"
       },
       "triggers": {
         "new_message_received": {
@@ -1973,6 +2042,7 @@
       "security": "Login e segurança",
       "appearance": "Aparência",
       "whatsapp": "WhatsApp",
+      "facebook-leads": "Leads do Meta Ads",
       "templates": "Modelos",
       "quick-replies": "Respostas rápidas",
       "fields": "Campos e tags",
@@ -1980,7 +2050,8 @@
       "inbox": "Caixa de entrada",
       "members": "Membros da equipe",
       "api": "Chaves de API",
-      "billing": "Plan & billing"
+      "billing": "Plan & billing",
+      "voice": "Chamadas de voz"
     },
     "groups": {
       "account": "Conta",
@@ -3196,8 +3267,19 @@
   },
   "Autopilot": {
     "title": "Business Autopilot",
-    "subtitle": "Answer a few questions about your car detailing studio. GrowthXAi builds your AI agent, knowledge base, quick replies, pipeline, tags and WhatsApp templates for you.",
+    "subtitle": "Choose your industry and answer a few questions about your business. GrowthXAi builds your AI agent, knowledge base, quick replies, pipeline, tags and WhatsApp templates for you.",
     "lastApplied": "Last applied {date}",
+    "niche": {
+      "picker": "Your industry",
+      "carDetailing": "Car detailing",
+      "offeringsDesc": "List what you sell or offer, with a price if you have one. Leave the price blank if you quote on request.",
+      "name": "Name",
+      "price": "Price",
+      "note": "Details",
+      "addRow": "Add another",
+      "remove": "Remove",
+      "detailsTitle": "Policies and details"
+    },
     "failed": "Something went wrong. Please try again.",
     "applied": "Your account is set up",
     "preview": "Preview setup",
@@ -3263,8 +3345,8 @@
       "quickReplies": "Quick replies: {created} added, {skipped} already existed",
       "tags": "Tags: {created} added, {skipped} already existed",
       "pipeline": {
-        "created": "Pipeline \"Detailing jobs\" created",
-        "skipped": "Pipeline \"Detailing jobs\" already exists"
+        "created": "Pipeline \"{name}\" created",
+        "skipped": "Pipeline \"{name}\" already exists"
       },
       "autoReplyHint": "Auto-reply stays off until you switch it on in Settings → AI, so you can test in the playground first."
     },

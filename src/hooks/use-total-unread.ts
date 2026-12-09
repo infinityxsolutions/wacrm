@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fetchAllPages } from "@/lib/supabase/paged-query";
 import { applyUnreadChange, type UnreadChange } from "@/lib/inbox/unread-set";
+import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 
 /**
  * Count of conversations with at least one unread inbound message for
@@ -45,7 +46,7 @@ export function useTotalUnread(): number {
     })();
 
     const channel = supabase
-      .channel("total-unread-realtime")
+      .channel(uniqueChannelName("total-unread-realtime"))
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "conversations" },

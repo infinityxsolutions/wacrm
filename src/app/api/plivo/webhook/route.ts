@@ -1,0 +1,264 @@
+import { NextResponse } from 'next/server'
+import { findAccountByPlivoNumber, supabaseAdmin } from '@/lib/plivo/config'
+import { greetingForCall, handleVoiceTurn } from '@/lib/plivo/ai-voice'
+import { buildVoiceTurnXml, buildHangupXml, buildUnavailableXml } from '@/lib/plivo/xml'
+import { startCallRecording } from '@/lib/plivo/client'
+import { extractCallbackRequest } from '@/lib/plivo/extract-callback'
+import type { ChatMessage } from '@/lib/ai/types'
+
+function xmlResponse(xml: string) {
+  // Plivo's XML parser takes its charset from the HTTP header, not just
+  // the <?xml?> prolog; without an explicit charset here it has rejected
+  // UTF-8 bodies containing multi-byte punctuation (em dash, curly quotes
+  // from AI-generated text) as "Invalid Answer XML" and hung up on the
+  // caller with a busy tone.
+  return new NextResponse(xml, { headers: { 'Content-Type': 'text/xml; charset=UTF-8' } })
+}
+
+async function formFields(req: Request): Promise<Record<string, string>> {
+  // Plivo posts application/x-www-form-urlencoded for every callback
+  // (answer_url, GetInput action, hangup_url) — never JSON.
+  const form = await req.formData()
+  const out: Record<string, string> = {}
+  for (const [k, v] of form.entries()) out[k] = String(v)
+  return out
+}
+
+/** Appends one turn to calls.ai_transcript (JSONB array), capped so a long call can't grow it unbounded. */
+async function appendTranscript(
+  db: ReturnType<typeof supabaseAdmin>,
+  callId: string,
+  turn: ChatMessage,
+): Promise<ChatMessage[]> {
+  const { data } = await db.from('calls').select('ai_transcript').eq('id', callId).maybeSingle()
+  const transcript: ChatMessage[] = Array.isArray(data?.ai_transcript) ? data.ai_transcript : []
+  const next = [...transcript, turn].slice(-20)
+  await db.from('calls').update({ ai_transcript: next }).eq('id', callId)
+  return next
+}
+
+/**
+ * After a completed call, checks the transcript for a stated callback
+ * time (see src/lib/plivo/extract-callback.ts) and, if found, creates
+ * the reminder task automatically — the "auto-pick and fix the
+ * reminder based on the call recording" ask. Best-effort: any failure
+ * here is swallowed, never thrown, so it can't turn a successful call
+ * into a broken webhook response.
+ */
+async function createCallbackTaskIfRequested(db: ReturnType<typeof supabaseAdmin>, callId: string) {
+  try {
+    const { data: call } = await db
+      .from('calls')
+      .select('account_id, contact_id, conversation_id, ai_transcript')
+      .eq('id', callId)
+      .maybeSingle()
+    if (!call || !Array.isArray(call.ai_transcript) || call.ai_transcript.length === 0) return
+
+    const extraction = await extractCallbackRequest(db, call.account_id, call.ai_transcript as ChatMessage[])
+    if (!extraction?.callbackRequested || !extraction.whenIso) return
+
+    let contactName: string | null = null
+    let assignedAgent: string | null = null
+    if (call.contact_id) {
+      const { data: contact } = await db.from('contacts').select('name').eq('id', call.contact_id).maybeSingle()
+      contactName = contact?.name ?? null
+    }
+    if (call.conversation_id) {
+      const { data: conversation } = await db
+        .from('conversations')
+        .select('assigned_agent_id')
+        .eq('id', call.conversation_id)
+        .maybeSingle()
+      assignedAgent = conversation?.assigned_agent_id ?? null
+    }
+
+    // Idempotent via the same uq_tasks_source_call unique index the
+    // missed-call trigger (075) relies on — a retried hangup webhook
+    // can't create a second reminder for the same call.
+    await db
+      .from('tasks')
+      .insert({
+        account_id: call.account_id,
+        contact_id: call.contact_id,
+        conversation_id: call.conversation_id,
+        title: `Call back ${contactName ?? 'contact'}${extraction.note ? ` — ${extraction.note}` : ''}`,
+        description: 'Customer asked for a callback at this time during a voice call. Auto-detected from the call transcript — double-check the recording if unsure.',
+        due_at: extraction.whenIso,
+        assigned_to: assignedAgent,
+        source: 'call_callback_request',
+        source_call_id: callId,
+      })
+      .select('id')
+  } catch {
+    // Best-effort — never let a parsing/insert failure affect the webhook.
+  }
+}
+
+/**
+ * Single endpoint for all three Plivo callbacks on a call, distinguished
+ * by query params set when we built the URL (see src/lib/plivo/client.ts
+ * placeCall and this route's own answer_url for inbound):
+ *   - no `event`, no `call`    -> inbound call just rang in (answer_url)
+ *   - no `event`, `call=<id>` -> next voice turn (GetInput action url)
+ *   - `event=hangup`          -> call ended (hangup_url / status callback)
+ */
+export async function POST(req: Request) {
+  const url = new URL(req.url)
+  const event = url.searchParams.get('event')
+  const existingCallId = url.searchParams.get('call')
+  const fields = await formFields(req)
+  const db = supabaseAdmin()
+
+  if (event === 'hangup') {
+    if (existingCallId) {
+      const status = fields.HangupCause === 'NO_ANSWER' || fields.HangupCause === 'UNANSWERED' ? 'missed' : 'completed'
+      await db
+        .from('calls')
+        .update({
+          status,
+          ended_at: new Date().toISOString(),
+          duration_seconds: Number(fields.Duration ?? 0) || 0,
+        })
+        .eq('id', existingCallId)
+
+      // Strategy: Reading Silent Intent / auto-pick-the-reminder — a
+      // completed (answered) call's transcript may contain an explicit
+      // callback request ("call me tomorrow at 5"). Missed calls already
+      // get a task from the handle_missed_call trigger (075), so this
+      // only runs for completed ones, and only if that trigger couldn't
+      // have already claimed source_call_id — best-effort, never blocks
+      // the hangup response to Plivo.
+      if (status === 'completed') {
+        await createCallbackTaskIfRequested(db, existingCallId)
+      }
+    }
+    return new NextResponse(null, { status: 200 })
+  }
+
+  // Plivo's Record callback (see startCallRecording in src/lib/plivo/client.ts),
+  // fired once the recording file is ready — independent of, and usually
+  // a little after, the call's own hangup callback above. Matched by
+  // Plivo's CallUUID since this callback carries no `call` query param.
+  if (event === 'recording') {
+    const plivoCallUuid = fields.CallUUID
+    const recordingUrl = fields.RecordUrl || fields.RecordingUrl
+    const recordingDuration = Number(fields.RecordingDuration ?? fields.Duration ?? 0) || 0
+    if (plivoCallUuid && recordingUrl) {
+      await db
+        .from('calls')
+        .update({ recording_url: recordingUrl, recording_duration_seconds: recordingDuration })
+        .eq('plivo_call_uuid', plivoCallUuid)
+    }
+    return new NextResponse(null, { status: 200 })
+  }
+
+  // ---- Inbound call ringing in ----
+  if (!existingCallId) {
+    const toNumber = fields.To
+    const fromNumber = fields.From
+    const plivoCallUuid = fields.CallUUID
+
+    const lookup = toNumber ? await findAccountByPlivoNumber(toNumber) : null
+    if (!lookup) {
+      // No account owns this number (misconfiguration, or a number
+      // ported away) — tell the caller rather than silently drop.
+      return xmlResponse(buildUnavailableXml())
+    }
+
+    const { data: callRow, error } = await db
+      .from('calls')
+      .insert({
+        account_id: lookup.accountId,
+        phone_number_id: toNumber,
+        provider: 'plivo',
+        direction: 'inbound',
+        status: 'in_progress',
+        pstn_number: fromNumber,
+        plivo_call_uuid: plivoCallUuid,
+        started_at: new Date().toISOString(),
+      })
+      .select('id')
+      .single()
+    if (error || !callRow) {
+      console.error('[plivo/webhook] failed to create inbound call row', error)
+      return xmlResponse(buildUnavailableXml())
+    }
+
+    if (!lookup.config.aiVoiceEnabled) {
+      // AI voice is off for this account — ring the signed-in team
+      // instead of answering with AI. (Which numbers to ring is a
+      // follow-up: for now this tells the caller to use WhatsApp,
+      // same as the "no AI configured" fallback, rather than guessing
+      // at a PSTN number to forward to.)
+      return xmlResponse(buildUnavailableXml())
+    }
+
+    const greeting = await greetingForCall(db, lookup.accountId)
+    if (!greeting) {
+      return xmlResponse(buildUnavailableXml())
+    }
+
+    await appendTranscript(db, callRow.id, { role: 'assistant', content: greeting.speakText })
+
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
+
+    // Start recording in the background (doesn't block the AI from
+    // answering/speaking — see startCallRecording's docs). Best-effort:
+    // a recording failure here must never break the call itself.
+    startCallRecording({
+      authId: lookup.config.authId,
+      authToken: lookup.config.authToken,
+      callUuid: plivoCallUuid,
+      callbackUrl: `${siteUrl}/api/plivo/webhook?event=recording`,
+    }).catch((err) => console.error('[plivo/webhook] failed to start call recording', err))
+
+    return xmlResponse(
+      buildVoiceTurnXml({
+        speakText: greeting.speakText,
+        actionUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}`,
+      }),
+    )
+  }
+
+  // ---- Subsequent voice turn ----
+  const callerSpeech = fields.SpeechText ?? ''
+  const { data: callRow } = await db
+    .from('calls')
+    .select('id, account_id, contact_id, ai_transcript')
+    .eq('id', existingCallId)
+    .maybeSingle()
+  if (!callRow) return xmlResponse(buildUnavailableXml())
+
+  if (!callerSpeech.trim()) {
+    // Plivo's own fallback <Speak>+retry already fired once in the
+    // prior turn's XML; a second empty turn means the caller hung up
+    // or gave up — end gracefully rather than looping forever.
+    return xmlResponse(buildHangupXml('Thanks for calling, goodbye.'))
+  }
+
+  const transcript: ChatMessage[] = Array.isArray(callRow.ai_transcript) ? callRow.ai_transcript : []
+  await appendTranscript(db, callRow.id, { role: 'user', content: callerSpeech })
+
+  const turn = await handleVoiceTurn({
+    db,
+    accountId: callRow.account_id,
+    callId: callRow.id,
+    contactId: callRow.contact_id,
+    transcript,
+    callerSpeech,
+  })
+
+  await appendTranscript(db, callRow.id, { role: 'assistant', content: turn.speakText })
+
+  if (turn.shouldHangup) {
+    return xmlResponse(buildHangupXml(turn.speakText))
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
+  return xmlResponse(
+    buildVoiceTurnXml({
+      speakText: turn.speakText,
+      actionUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}`,
+    }),
+  )
+}

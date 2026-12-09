@@ -1,0 +1,236 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Eye, EyeOff, Loader2, Megaphone } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Switch } from '@/components/ui/switch';
+import { SettingsPanelHead } from './settings-panel-head';
+
+const MASKED_TOKEN = '••••••••••••••••';
+
+interface ConfigShape {
+  pageId: string;
+  isActive: boolean;
+  messengerEnabled: boolean;
+  messengerAiEnabled: boolean;
+  webhookUrl: string;
+  messengerWebhookUrl: string;
+}
+
+export function FacebookLeadsConfig() {
+  const { canEditSettings } = useAuth();
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [config, setConfig] = useState<ConfigShape | null>(null);
+
+  const [pageId, setPageId] = useState('');
+  const [pageAccessToken, setPageAccessToken] = useState('');
+  const [showToken, setShowToken] = useState(false);
+  const [messengerEnabled, setMessengerEnabled] = useState(false);
+  const [messengerAiEnabled, setMessengerAiEnabled] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/facebook-leads/config');
+        const data = await res.json();
+        if (cancelled) return;
+        if (data.config) {
+          setConfig(data.config);
+          setPageId(data.config.pageId);
+          setMessengerEnabled(data.config.messengerEnabled);
+          setMessengerAiEnabled(data.config.messengerAiEnabled);
+        }
+      } catch {
+        // soft fail — form starts empty
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch('/api/facebook-leads/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pageId,
+          pageAccessToken: pageAccessToken || undefined,
+          messengerEnabled,
+          messengerAiEnabled,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? 'Failed to save');
+        return;
+      }
+      setConfig(data.config);
+      setPageAccessToken('');
+      toast.success('Leads from Meta Ads settings saved');
+    } catch {
+      toast.error('Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <SettingsPanelHead
+        title="Leads from Meta Ads"
+        description="Leads who fill in an Instant Form on your Facebook/Instagram lead-gen ads land here as contacts automatically, then your existing automations (New Contact Created) take it from there."
+      />
+
+      <Alert>
+        <Megaphone className="h-4 w-4" />
+        <AlertTitle>Meta App Review required</AlertTitle>
+        <AlertDescription>
+          The Page Access Token needs the <code>leads_retrieval</code> permission, which needs Meta
+          App Review approval on a live app — this is a step only you can complete in Meta Business
+          Suite / developers.facebook.com. Once approved, generate a long-lived Page Access Token for
+          the connected Page and paste it below.
+        </AlertDescription>
+      </Alert>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Facebook Page connection</CardTitle>
+          <CardDescription>
+            From Meta Business Suite → the connected Page → Settings, or developers.facebook.com →
+            your app → Messenger/Page settings.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="fb-page-id">Facebook Page ID</Label>
+            <Input
+              id="fb-page-id"
+              value={pageId}
+              onChange={(e) => setPageId(e.target.value)}
+              placeholder="1234567890123456"
+              disabled={!canEditSettings}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="fb-page-token">Page Access Token</Label>
+            <div className="relative">
+              <Input
+                id="fb-page-token"
+                type={showToken ? 'text' : 'password'}
+                value={pageAccessToken}
+                onChange={(e) => setPageAccessToken(e.target.value)}
+                placeholder={config ? MASKED_TOKEN : 'Paste the long-lived Page Access Token'}
+                disabled={!canEditSettings}
+              />
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                onClick={() => setShowToken((s) => !s)}
+                tabIndex={-1}
+              >
+                {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            {config && (
+              <p className="text-xs text-muted-foreground">
+                Leave blank to keep the token already saved.
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <div>
+              <p className="text-sm font-medium">Facebook Messenger channel</p>
+              <p className="text-xs text-muted-foreground">
+                Needs the <code>pages_messaging</code> permission (separate App Review from Lead
+                Ads&apos; <code>leads_retrieval</code>) on the same Page Access Token above.
+              </p>
+            </div>
+            <Switch
+              checked={messengerEnabled}
+              onCheckedChange={setMessengerEnabled}
+              disabled={!canEditSettings}
+            />
+          </div>
+          {messengerEnabled && (
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <div>
+                <p className="text-sm font-medium">AI auto-reply on Messenger</p>
+                <p className="text-xs text-muted-foreground">
+                  Same AI Agent setup (provider, key, knowledge base) that answers WhatsApp.
+                </p>
+              </div>
+              <Switch
+                checked={messengerAiEnabled}
+                onCheckedChange={setMessengerAiEnabled}
+                disabled={!canEditSettings}
+              />
+            </div>
+          )}
+
+          {canEditSettings && (
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Save
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {config && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Meta webhook setup</CardTitle>
+            <CardDescription>
+              In developers.facebook.com → your app → Webhooks, subscribe the <strong>Page</strong>{' '}
+              product to the <code>leadgen</code> field with this callback URL. This is one
+              app-wide subscription — every connected Page&apos;s leads arrive here, routed to the
+              right account by Page ID.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Callback URL</Label>
+              <Input readOnly value={config.webhookUrl} className="font-mono text-xs" />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Verify Token: whatever is set as <code>FACEBOOK_LEADS_VERIFY_TOKEN</code> on the
+              server (ask whoever deployed this for the value, or set your own and redeploy).
+            </p>
+            {messengerEnabled && (
+              <div className="space-y-1 border-t pt-3">
+                <Label className="text-xs text-muted-foreground">
+                  Messenger callback URL — subscribe the Page product&apos;s <code>messages</code>{' '}
+                  field to this one too (same verify token)
+                </Label>
+                <Input readOnly value={config.messengerWebhookUrl} className="font-mono text-xs" />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

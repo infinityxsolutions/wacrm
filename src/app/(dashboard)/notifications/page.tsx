@@ -14,6 +14,8 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { notificationText } from "@/lib/notifications/notification-text";
+import { ConversationsTabs } from "@/components/layout/conversations-tabs";
+import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 
 // Icon per notification type.
 const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
@@ -78,7 +80,7 @@ export default function NotificationsPage() {
     if (!accountId) return;
     const supabase = createClient();
     const channel = supabase
-      .channel(`notifications-page:${accountId}`)
+      .channel(uniqueChannelName(`notifications-page:${accountId}`))
       .on(
         "postgres_changes",
         {
@@ -184,25 +186,32 @@ export default function NotificationsPage() {
 
   if (error) {
     return (
-      <div className="flex h-64 flex-col items-center justify-center gap-2">
-        <p className="text-sm text-destructive">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
-          {t("retry")}
-        </Button>
+      <div className="space-y-4">
+        <ConversationsTabs />
+        <div className="flex h-64 flex-col items-center justify-center gap-2">
+          <p className="text-sm text-destructive">{error}</p>
+          <Button variant="outline" onClick={() => window.location.reload()}>
+            {t("retry")}
+          </Button>
+        </div>
       </div>
     );
   }
 
   if (notifications === null) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      <div className="space-y-4">
+        <ConversationsTabs />
+        <div className="flex h-64 items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      <ConversationsTabs />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>

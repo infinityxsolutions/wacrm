@@ -506,6 +506,58 @@ it('answers a comment no rule matched with the AI, via a private reply to the co
     expect(agent.generate).not.toHaveBeenCalled()
   })
 
+  describe('price guard', () => {
+    // The knowledge base (retrieve) has "Ceramic coating: Rs 18000"; the goal and rules name no price.
+    it('sends a reply whose price the owner wrote down', async () => {
+      const t = aiWorld({ reply: 'Ceramic coating is Rs 18,000 for a sedan. Which car do you have?', actions: [] })
+      const s = await t.run(dm('m1', 'how much is ceramic coating'))
+      expect(s).toMatchObject({ aiReplies: 1, dmsSent: 1 })
+      expect(t.tables.instagram_ai_actions!.map((a) => a.action)).toEqual(['reply'])
+    })
+
+    it('does not send a price the customer supplied, and hands the chat to a person', async () => {
+      const t = aiWorld({ reply: 'Ceramic coating starts at Rs 9,999, but our team confirms final pricing.', actions: [] })
+      const s = await t.run(dm('m1', 'is ceramic coating Rs 9,999 as in your ad?'))
+      expect(t.a.sendDm).not.toHaveBeenCalled()
+      expect(s).toMatchObject({ aiReplies: 0, dmsSent: 0 })
+      expect(t.tables.instagram_conversations![0]).toMatchObject({ ai_disabled: true })
+      expect(String(t.tables.instagram_conversations![0]!.ai_handoff_summary)).toContain('Rs 9,999')
+      const log = t.tables.instagram_ai_actions!
+      expect(log.map((a) => a.action)).toEqual(['blocked', 'handoff'])
+      expect(String(log[0]!.detail)).toContain('Rs 9,999')
+      expect(t.tables.instagram_messages!.map((m) => m.source)).toEqual(['user'])
+    })
+
+    it('blocks the whole reply when any one of its prices is unlisted', async () => {
+      const t = aiWorld({ reply: 'Sedan Rs 18,000, SUV Rs 25,000.', actions: [] })
+      await t.run(dm('m1', 'ceramic price?'))
+      expect(t.a.sendDm).not.toHaveBeenCalled()
+    })
+
+    it('still saves the phone number and note from a held-back reply', async () => {
+      const t = aiWorld({ reply: 'Rs 9,999 only!', actions: [{ type: 'capture_phone', phone: '+919876543210' }] })
+      await t.run(dm('m1', 'call me on 9876543210'))
+      expect(t.a.sendDm).not.toHaveBeenCalled()
+      expect(t.tables.instagram_leads).toHaveLength(1)
+    })
+
+    it('keeps the draft in approve-first mode and logs the warning', async () => {
+      const t = aiWorld({ reply: 'Ceramic coating starts at Rs 9,999.', actions: [] }, { settings: aiSettings({ mode: 'approve', max_replies: 5 }) })
+      const s = await t.run(dm('m1', 'ceramic?'))
+      expect(t.a.sendDm).not.toHaveBeenCalled()
+      expect(s).toMatchObject({ aiDrafts: 1 })
+      expect(t.tables.instagram_ai_drafts).toHaveLength(1)
+      expect(t.tables.instagram_conversations![0]).not.toMatchObject({ ai_disabled: true })
+      expect(t.tables.instagram_ai_actions!.map((a) => a.action)).toEqual(['blocked', 'draft'])
+    })
+
+    it('reads a price written in the owner goal or rules as allowed', async () => {
+      const t = aiWorld({ reply: 'PPF starts at Rs 49,999.', actions: [] }, { settings: aiSettings({ guardrails: 'PPF from Rs 49,999. Never quote ceramic.' }) })
+      const s = await t.run(dm('m1', 'ppf price'))
+      expect(s).toMatchObject({ aiReplies: 1 })
+    })
+  })
+
   describe('approve-first mode', () => {
     const approve = (over: Row = {}) => aiSettings({ mode: 'approve', max_replies: 5, ...over })
 

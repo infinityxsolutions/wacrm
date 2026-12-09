@@ -4,6 +4,7 @@ import type { Deal, PipelineStage } from "@/types";
 import { Calendar, Check, X } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
 import { useLocale, useTranslations } from "next-intl";
+import { CallButton } from "@/components/calls/call-button";
 
 interface DealCardProps {
   deal: Deal;
@@ -78,7 +79,15 @@ export function DealCard({ deal, stage, onEdit, isOverlay }: DealCardProps) {
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-foreground">
           {initials(deal.contact?.name, deal.contact?.phone)}
         </span>
-        <span className="truncate text-xs text-muted-foreground">{contactLabel}</span>
+        <span className="flex-1 truncate text-xs text-muted-foreground">{contactLabel}</span>
+        {/* Call straight from the card — deal.contact?.phone is undefined for a
+            contact with no phone on file, so CallButton quietly renders nothing. */}
+        <CallButton
+          phone={deal.contact?.phone}
+          contactId={deal.contact_id ?? undefined}
+          contactName={deal.contact?.name}
+          className="p-1"
+        />
       </div>
 
       <div className="mt-2 flex items-center justify-between">

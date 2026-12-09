@@ -22,10 +22,12 @@ import { derivePresence } from '@/lib/presence'
 
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
 import { AttentionRow } from '@/components/dashboard/attention-row'
+import { CallsDueCard } from '@/components/dashboard/calls-due-card'
 import { CampaignsCard } from '@/components/dashboard/campaigns-card'
 import { KpiRow } from '@/components/dashboard/kpi-row'
 import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
 import { OverviewHeader } from '@/components/dashboard/overview-header'
+import { OverviewSnapshot } from '@/components/dashboard/overview-snapshot'
 import { PipelineCard } from '@/components/dashboard/pipeline-card'
 import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
@@ -155,6 +157,10 @@ function DashboardPageInner() {
         <SetupChecklist setup={data.setup} />
       ) : (
         <>
+          {/* Pictures first: pipeline + message-mix donuts lead the page.
+              Dense numeric rows (KPIs, tables) follow below — one scroll
+              away, not the first thing a returning user sees. */}
+          <OverviewSnapshot data={data} currency={defaultCurrency} />
           <AttentionRow data={data} now={now} onlineCount={onlineCount} />
           <KpiRow data={data} currency={defaultCurrency} />
 
@@ -170,6 +176,8 @@ function DashboardPageInner() {
               <CampaignsCard data={data} />
             </div>
           </div>
+
+          <CallsDueCard />
 
           <ActivityFeed items={activity} loading={activityLoading} />
         </>

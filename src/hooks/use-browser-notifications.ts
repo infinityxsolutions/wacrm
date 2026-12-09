@@ -17,6 +17,7 @@ import {
   viewedConversationFromLocation,
   type NotificationLabels,
 } from "@/lib/notifications/browser-notify";
+import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 
 const serverSnapshot = () => false;
 
@@ -120,7 +121,7 @@ export function useBrowserNotifications(): void {
     };
 
     const channel = supabase
-      .channel("browser-notifications")
+      .channel(uniqueChannelName("browser-notifications"))
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages" },
