@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { Bell, CheckCheck, Loader2, UserPlus } from "lucide-react";
+import { Bell, CheckCheck, HelpCircle, Loader2, Phone, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -17,10 +17,11 @@ import { notificationText } from "@/lib/notifications/notification-text";
 import { ConversationsTabs } from "@/components/layout/conversations-tabs";
 import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 
-// Icon per notification type. Only one type exists today
-// (conversation_assigned) but this keeps future types a one-line add.
+// Icon per notification type.
 const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   conversation_assigned: UserPlus,
+  ai_knowledge_gap: HelpCircle,
+  call_task_created: Phone,
 };
 
 export default function NotificationsPage() {
@@ -147,6 +148,13 @@ export default function NotificationsPage() {
   const handleClick = useCallback(
     (n: Notification) => {
       if (!n.read_at) markRead(n.id);
+      // A knowledge-gap alert is a question waiting for an answer, not a
+      // conversation to open — route to the page built for filling those
+      // in (by typing or by voice) instead of the inbox.
+      if (n.type === "ai_knowledge_gap") {
+        router.push("/knowledge-gaps");
+        return;
+      }
       if (n.conversation_id) {
         router.push(`/inbox?c=${n.conversation_id}`);
       }

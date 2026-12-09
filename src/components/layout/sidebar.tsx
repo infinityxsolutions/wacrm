@@ -13,6 +13,7 @@ import {
   Bot,
   Crown,
   Camera,
+  HelpCircle,
   Mail,
   MessageCircle,
   Sparkles,
@@ -124,6 +125,7 @@ const navGroups: NavGroup[] = [
     items: [
       { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
       { href: "/notifications", labelKey: "notifications", icon: Bell },
+      { href: "/knowledge-gaps", labelKey: "knowledgeGaps", icon: HelpCircle },
     ],
   },
   {

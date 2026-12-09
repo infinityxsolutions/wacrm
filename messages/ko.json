@@ -48,6 +48,7 @@
     "autopilot": "Autopilot",
     "email": "Email",
     "instagram": "Instagram",
+    "knowledgeGaps": "답변 필요",
     "messenger": "메신저",
     "metaLeads": "Meta 광고 리드",
     "groupConversations": "대화",
@@ -3655,5 +3656,24 @@
         "approve": "AI가 각 답장을 초안으로 작성합니다. 받은편지함에서 승인하기 전에는 아무것도 전송되지 않습니다. 메모, 태그, 거래 이동은 바로 실행되며 기록에 표시됩니다."
       }
     }
+  },
+  "KnowledgeGaps": {
+    "title": "답변 필요",
+    "description": "AI 어시스턴트가 지식 베이스로 아직 답변하지 못한 질문입니다. 답변을 입력하거나 마이크를 눌러 말하면 지식 베이스에 저장되어 다음 고객에게 자동으로 적용됩니다.",
+    "emptyTitle": "대기 중인 질문 없음",
+    "emptyDesc": "AI 어시스턴트가 답변하지 못한 질문이 생기면 여기에 표시됩니다.",
+    "loadFailed": "질문을 불러오지 못했습니다.",
+    "answerPlaceholder": "답변을 입력하거나 마이크를 눌러 말해보세요...",
+    "micUnsupported": "이 브라우저에서는 음성 입력을 지원하지 않습니다.",
+    "micError": "알아듣지 못했습니다 — 다시 시도해주세요.",
+    "micStart": "음성 입력 시작",
+    "micStop": "음성 입력 중지",
+    "micListening": "듣는 중...",
+    "answerRequired": "먼저 답변을 입력하거나 말해주세요.",
+    "saveFailed": "저장하지 못했습니다.",
+    "savedToast": "저장됨 — 지식 베이스에 추가되었습니다.",
+    "dismissedToast": "무시됨.",
+    "saveAnswer": "답변 저장",
+    "dismiss": "무시"
   }
 }

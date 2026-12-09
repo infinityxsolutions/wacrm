@@ -48,6 +48,7 @@
     "autopilot": "Autopilot",
     "email": "Email",
     "instagram": "Instagram",
+    "knowledgeGaps": "Answers needed",
     "messenger": "Messenger",
     "metaLeads": "Meta Ads Leads",
     "groupConversations": "Conversations",
@@ -3655,5 +3656,24 @@
         "approve": "The AI writes each reply as a draft. Nothing is sent until you approve it in the Inbox. Notes, tags and deal moves still happen straight away and show in the log."
       }
     }
+  },
+  "KnowledgeGaps": {
+    "title": "Answers needed",
+    "description": "Things the AI assistant couldn't answer from the knowledge base yet. Type the answer, or tap the mic and say it — it's saved into the knowledge base so the next customer gets it automatically.",
+    "emptyTitle": "Nothing waiting",
+    "emptyDesc": "When the AI assistant hits a question it can't answer, it shows up here.",
+    "loadFailed": "Failed to load questions.",
+    "answerPlaceholder": "Type the answer, or tap the mic to speak it...",
+    "micUnsupported": "Voice input isn't supported in this browser.",
+    "micError": "Couldn't hear that — try again.",
+    "micStart": "Start voice input",
+    "micStop": "Stop voice input",
+    "micListening": "Listening...",
+    "answerRequired": "Type or speak an answer first.",
+    "saveFailed": "Failed to save.",
+    "savedToast": "Saved — added to the knowledge base.",
+    "dismissedToast": "Dismissed.",
+    "saveAnswer": "Save answer",
+    "dismiss": "Dismiss"
   }
 }
