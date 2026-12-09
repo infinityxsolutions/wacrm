@@ -21,6 +21,7 @@ import {
   LogOut,
   Megaphone,
   MessageSquare,
+  Phone,
   Radio,
   Settings,
   Shield,
@@ -130,6 +131,7 @@ const navGroups: NavGroup[] = [
     items: [
       { href: "/contacts", labelKey: "contacts", icon: Users },
       { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
+      { href: "/calls", labelKey: "calls", icon: Phone },
     ],
   },
   {

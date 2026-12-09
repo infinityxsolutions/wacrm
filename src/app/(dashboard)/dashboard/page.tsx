@@ -22,6 +22,7 @@ import { derivePresence } from '@/lib/presence'
 
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
 import { AttentionRow } from '@/components/dashboard/attention-row'
+import { CallsDueCard } from '@/components/dashboard/calls-due-card'
 import { CampaignsCard } from '@/components/dashboard/campaigns-card'
 import { KpiRow } from '@/components/dashboard/kpi-row'
 import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
@@ -175,6 +176,8 @@ function DashboardPageInner() {
               <CampaignsCard data={data} />
             </div>
           </div>
+
+          <CallsDueCard />
 
           <ActivityFeed items={activity} loading={activityLoading} />
         </>

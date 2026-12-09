@@ -25,6 +25,7 @@
     "notifications": "Notificações",
     "contacts": "Contatos",
     "pipelines": "Pipelines",
+    "calls": "Chamadas",
     "broadcasts": "Disparos",
     "automations": "Automações",
     "flows": "Fluxos",
@@ -60,6 +61,7 @@
     "notifications": "Notificações",
     "contacts": "Contatos",
     "pipelines": "Pipelines",
+    "calls": "Chamadas",
     "broadcasts": "Disparos",
     "automations": "Automações",
     "settings": "Configurações",
@@ -358,6 +360,21 @@
         "openValue": "valor aberto"
       }
     }
+  },
+  "Calls": {
+    "title": "Chamadas",
+    "subtitle": "Disque qualquer número, ligue para um contato ou acompanhe um retorno de ligação pendente.",
+    "dialTitle": "Discar um número",
+    "dialPlaceholder": "ex.: +91 98765 43210",
+    "dialInvalid": "Digite um número de telefone válido em formato internacional.",
+    "remindersTitle": "Retornos de ligação pendentes",
+    "noReminders": "Nenhum retorno de ligação pendente — tudo em dia.",
+    "dueAnytime": "Sem horário definido",
+    "markDoneFailed": "Não foi possível atualizar este lembrete.",
+    "searchTitle": "Ligar para um contato",
+    "searchPlaceholder": "Buscar por nome ou número de telefone",
+    "searchHint": "Digite pelo menos 2 caracteres para buscar contatos.",
+    "noContactsFound": "Nenhum contato corresponde a essa busca."
   },
   "Inbox": {
     "page": {

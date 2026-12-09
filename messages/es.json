@@ -25,6 +25,7 @@
     "notifications": "Notificaciones",
     "contacts": "Contactos",
     "pipelines": "Pipelines",
+    "calls": "Llamadas",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
     "flows": "Flujos",
@@ -60,6 +61,7 @@
     "notifications": "Notificaciones",
     "contacts": "Contactos",
     "pipelines": "Pipelines",
+    "calls": "Llamadas",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
     "settings": "Configuración",
@@ -358,6 +360,21 @@
         "openValue": "valor abierto"
       }
     }
+  },
+  "Calls": {
+    "title": "Llamadas",
+    "subtitle": "Marca cualquier número, llama a un contacto o da seguimiento a una devolución de llamada pendiente.",
+    "dialTitle": "Marcar un número",
+    "dialPlaceholder": "p. ej. +91 98765 43210",
+    "dialInvalid": "Ingresa un número de teléfono válido en formato internacional.",
+    "remindersTitle": "Devoluciones de llamada pendientes",
+    "noReminders": "No hay devoluciones de llamada pendientes — estás al día.",
+    "dueAnytime": "Sin hora fija",
+    "markDoneFailed": "No se pudo actualizar este recordatorio.",
+    "searchTitle": "Llamar a un contacto",
+    "searchPlaceholder": "Buscar por nombre o número de teléfono",
+    "searchHint": "Escribe al menos 2 caracteres para buscar contactos.",
+    "noContactsFound": "Ningún contacto coincide con esa búsqueda."
   },
   "Inbox": {
     "page": {

@@ -25,6 +25,7 @@
     "notifications": "알림",
     "contacts": "연락처",
     "pipelines": "파이프라인",
+    "calls": "통화",
     "broadcasts": "브로드캐스트",
     "automations": "자동화",
     "flows": "플로우",
@@ -60,6 +61,7 @@
     "notifications": "알림",
     "contacts": "연락처",
     "pipelines": "파이프라인",
+    "calls": "통화",
     "broadcasts": "브로드캐스트",
     "automations": "자동화",
     "settings": "설정",
@@ -358,6 +360,21 @@
         "openValue": "진행 중 가치"
       }
     }
+  },
+  "Calls": {
+    "title": "통화",
+    "subtitle": "번호를 입력하거나 연락처에 전화를 걸거나, 예정된 콜백을 처리하세요.",
+    "dialTitle": "번호 입력",
+    "dialPlaceholder": "예: +91 98765 43210",
+    "dialInvalid": "국제 형식의 유효한 전화번호를 입력하세요.",
+    "remindersTitle": "예정된 콜백",
+    "noReminders": "예정된 콜백이 없습니다 — 모두 처리되었습니다.",
+    "dueAnytime": "기한 없음",
+    "markDoneFailed": "이 알림을 업데이트할 수 없습니다.",
+    "searchTitle": "연락처에 전화하기",
+    "searchPlaceholder": "이름 또는 전화번호로 검색",
+    "searchHint": "연락처를 검색하려면 2자 이상 입력하세요.",
+    "noContactsFound": "해당 검색과 일치하는 연락처가 없습니다."
   },
   "Inbox": {
     "page": {
