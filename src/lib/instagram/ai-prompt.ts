@@ -72,6 +72,8 @@ export function buildInstagramPrompt(args: {
   guardrails?: string
   /** Tags and stages the owner allowed the AI to use. */
   menu?: AgentMenu
+  /** The owner's price list as text (list prices only, never the minimum). */
+  priceList?: string
 }): string {
   const base = buildSystemPrompt({ userPrompt: args.userPrompt, mode: 'auto_reply', knowledge: args.knowledge })
   const rules = [
@@ -79,6 +81,7 @@ export function buildInstagramPrompt(args: {
   ]
   if (args.goal?.trim()) rules.push(`The business owner's goal for these chats: ${args.goal.trim()}. Work toward it in every reply.`)
   if (args.guardrails?.trim()) rules.push(`Rules from the business owner that you must always follow:\n${args.guardrails.trim()}`)
+  if (args.priceList?.trim()) rules.push(args.priceList.trim())
   if (args.askPhone) {
     rules.push(
       'Your aim is to help the customer and turn the chat into a booking. After you have answered their first question, invite them once to share their WhatsApp phone number so the team can follow up. Do not ask again if they ignore it. Never ask for payment details, passwords or one-time codes.',

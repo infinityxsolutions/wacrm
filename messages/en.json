@@ -55,7 +55,8 @@
     "groupPipeline": "Pipeline & Contacts",
     "groupAutomation": "Automation Hub",
     "groupGrowth": "Growth",
-    "socialPosts": "Photo posts"
+    "socialPosts": "Photo posts",
+    "priceList": "Price list"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -3145,6 +3146,13 @@
         "nothing_to_publish": "Choose Instagram, Facebook or both.",
         "publish_failed": "The post could not be published."
       }
+    },
+    "pricing": {
+      "errors": {
+        "invalid": "Check the name and the prices. The minimum cannot be above the list price.",
+        "duplicate": "You already have a service with that name.",
+        "not_found": "Price not found."
+      }
     }
   },
   "Billing": {
@@ -3756,5 +3764,31 @@
       "not_ready": "{network}: it was still processing the photo. Try again in a minute.",
       "other": "{network}: could not post. Try again."
     }
+  },
+  "PricesUi": {
+    "title": "Price list",
+    "subtitle": "The prices your AI quotes. It states the list price, never goes below the minimum, and hands the chat to you if a customer pushes lower.",
+    "rule": "The minimum is private. Only account admins can see it, and the AI is never shown it.",
+    "adminOnly": "Only account admins can manage the price list.",
+    "loadFailed": "Could not load the price list.",
+    "addItem": "Add a service",
+    "editItem": "Edit service",
+    "name": "Service",
+    "namePlaceholder": "Ceramic coating",
+    "details": "Details (optional)",
+    "detailsPlaceholder": "Sedan, 5 year warranty",
+    "listPrice": "List price (Rs)",
+    "minPrice": "Minimum price (Rs)",
+    "minAboveMax": "The minimum cannot be above the list price.",
+    "add": "Add",
+    "saveChanges": "Save changes",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "active": "Use this price",
+    "paused": "Paused",
+    "empty": "No prices yet. Add your first service above.",
+    "saveFailed": "Could not save. Please try again.",
+    "confirmDelete": "Delete {name} from the price list?"
   }
 }
