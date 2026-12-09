@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { findAccountByPlivoNumber, supabaseAdmin } from '@/lib/plivo/config'
+import { findAccountByPlivoNumber, loadDecryptedPlivoConfig, supabaseAdmin } from '@/lib/plivo/config'
 import { greetingForCall, handleVoiceTurn } from '@/lib/plivo/ai-voice'
 import { buildVoiceTurnXml, buildHangupXml, buildUnavailableXml } from '@/lib/plivo/xml'
 import { startCallRecording } from '@/lib/plivo/client'
@@ -229,14 +229,56 @@ export async function POST(req: Request) {
     .maybeSingle()
   if (!callRow) return xmlResponse(buildUnavailableXml())
 
+  const transcriptSoFar: ChatMessage[] = Array.isArray(callRow.ai_transcript) ? callRow.ai_transcript : []
+
   if (!callerSpeech.trim()) {
+    // Empty SpeechText means one of two very different things, and
+    // they must not be handled the same way:
+    //  - an OUTBOUND call's answer_url is built with `?call=<id>`
+    //    already attached (see /api/plivo/call), so its very first
+    //    "the callee just picked up" callback lands HERE, not in the
+    //    "Inbound call ringing in" branch below — and that callback
+    //    never carries SpeechText at all. Treating it as "caller said
+    //    nothing" made every outbound call skip the AI greeting
+    //    entirely and hang up immediately with "Thanks for calling,
+    //    goodbye" — which is the bug reported Dec 2026.
+    //  - a true no-speech GetInput retry (nobody spoke) — this is the
+    //    real "give up" case, and only applies once a greeting has
+    //    already been appended to the transcript.
+    if (transcriptSoFar.length === 0) {
+      const config = await loadDecryptedPlivoConfig(callRow.account_id)
+      const greeting = await greetingForCall(db, callRow.account_id)
+      if (!greeting) return xmlResponse(buildUnavailableXml())
+
+      await appendTranscript(db, callRow.id, { role: 'assistant', content: greeting.speakText })
+
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
+      if (config && fields.CallUUID) {
+        // Outbound calls skipped this entirely before — only the
+        // inbound branch below ever started a recording.
+        startCallRecording({
+          authId: config.authId,
+          authToken: config.authToken,
+          callUuid: fields.CallUUID,
+          callbackUrl: `${siteUrl}/api/plivo/webhook?event=recording`,
+        }).catch((err) => console.error('[plivo/webhook] failed to start call recording (outbound)', err))
+      }
+
+      return xmlResponse(
+        buildVoiceTurnXml({
+          speakText: greeting.speakText,
+          actionUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}`,
+        }),
+      )
+    }
+
     // Plivo's own fallback <Speak>+retry already fired once in the
     // prior turn's XML; a second empty turn means the caller hung up
     // or gave up — end gracefully rather than looping forever.
     return xmlResponse(buildHangupXml('Thanks for calling, goodbye.'))
   }
 
-  const transcript: ChatMessage[] = Array.isArray(callRow.ai_transcript) ? callRow.ai_transcript : []
+  const transcript = transcriptSoFar
   await appendTranscript(db, callRow.id, { role: 'user', content: callerSpeech })
 
   const turn = await handleVoiceTurn({
