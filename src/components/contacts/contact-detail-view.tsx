@@ -455,7 +455,12 @@ export function ContactDetailView({
                       )}
                     </button>
                     {contact.phone && (
-                      <CallButton phone={contact.phone} contactId={contact.id} className="p-1" />
+                      <CallButton
+                        phone={contact.phone}
+                        contactId={contact.id}
+                        contactName={contact.name}
+                        className="p-1"
+                      />
                     )}
                     {contact.email && (
                       <span className="flex items-center gap-1">
