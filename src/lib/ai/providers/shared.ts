@@ -106,9 +106,42 @@ export function mergeConsecutive(messages: ChatMessage[]): ChatMessage[] {
     const last = out[out.length - 1]
     if (last && last.role === m.role) {
       last.content = `${last.content}\n\n${m.content}`
+      if (m.images?.length) last.images = [...(last.images ?? []), ...m.images]
     } else {
-      out.push({ role: m.role, content: m.content })
+      out.push({ role: m.role, content: m.content, ...(m.images?.length ? { images: [...m.images] } : {}) })
     }
   }
   return out
+}
+
+type OpenAiPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } }
+
+/** OpenAI-style message content: a plain string, or text plus image parts when photos are attached. */
+export function openAiContent(m: ChatMessage): string | OpenAiPart[] {
+  if (!m.images?.length) return m.content
+  return [
+    ...m.images.map((img) => ({
+      type: 'image_url' as const,
+      image_url: { url: `data:${img.mediaType};base64,${img.base64}` },
+    })),
+    { type: 'text' as const, text: m.content },
+  ]
+}
+
+type AnthropicPart =
+  | { type: 'text'; text: string }
+  | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } }
+
+/** Anthropic-style message content: a plain string, or image blocks then text when photos are attached. */
+export function anthropicContent(m: ChatMessage): string | AnthropicPart[] {
+  if (!m.images?.length) return m.content
+  return [
+    ...m.images.map((img) => ({
+      type: 'image' as const,
+      source: { type: 'base64' as const, media_type: img.mediaType, data: img.base64 },
+    })),
+    { type: 'text' as const, text: m.content },
+  ]
 }

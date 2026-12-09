@@ -37,10 +37,18 @@ export interface AiConfig {
   keySource?: 'own' | 'platform'
 }
 
+/** A photo attached to a turn, for vision-capable models (base64, no data: prefix). */
+export interface AiImage {
+  mediaType: 'image/jpeg' | 'image/png' | 'image/webp'
+  base64: string
+}
+
 /** A single conversation turn in the shape both providers accept. */
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+  /** Optional photos the model should look at with this turn. */
+  images?: AiImage[]
 }
 
 /**

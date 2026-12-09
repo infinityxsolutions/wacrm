@@ -12,5 +12,5 @@ export function createInstagram(
   const id = env.INSTAGRAM_APP_ID?.trim()
   const secret = env.INSTAGRAM_APP_SECRET?.trim()
   if (!id || !secret) return new NoopInstagram()
-  return new HttpInstagram(id, secret, deps.fetch)
+  return new HttpInstagram(id, secret, deps.fetch, env.INSTAGRAM_ENABLE_PUBLISH?.trim() === 'true')
 }
