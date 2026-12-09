@@ -43,7 +43,10 @@ export const MODES = ["light", "dark"] as const;
 
 export type Mode = (typeof MODES)[number];
 
-export const DEFAULT_MODE: Mode = "dark";
+// Light (bright, full-white surfaces + gradient accents) is now the
+// app's default first-paint look; dark stays available as an opt-in
+// via the mode toggle.
+export const DEFAULT_MODE: Mode = "light";
 
 export const MODE_STORAGE_KEY = "wacrm.mode";
 

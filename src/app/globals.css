@@ -125,10 +125,15 @@ html[data-mode="dark"] {
 }
 
 html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
+  /* Full white, not off-white — the brightest version of this surface
+   * stack. Cards/popovers/sidebar stay pure white too; only the subtle
+   * `--card-2` tile tint and borders carry any tone, so white-on-white
+   * layering still reads via the gradient wash + shadows below rather
+   * than a background tint. */
+  --background: oklch(1 0 0);
   --foreground: oklch(0.21 0.01 260);
   --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
+  --card-2: oklch(0.98 0.004 260);
   --card-foreground: oklch(0.21 0.01 260);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.01 260);
@@ -139,18 +144,18 @@ html[data-mode="light"] {
   --accent: oklch(0.96 0.004 260);
   --accent-foreground: oklch(0.25 0.01 260);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
+  --border: oklch(0.932 0.004 260);
+  --input: oklch(0.932 0.004 260);
   --chart-2: oklch(0.6 0.1 260);
   --chart-3: oklch(0.7 0.06 260);
   --chart-4: oklch(0.8 0.04 260);
   --chart-5: oklch(0.87 0.03 260);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.21 0.01 260);
   --sidebar-accent: oklch(0.96 0.004 260);
   --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
+  --sidebar-border: oklch(0.932 0.004 260);
   --status-good: #0b7f0b;
   --status-warning: #946100;
   --status-serious: #c2532a;
@@ -242,4 +247,18 @@ html[data-theme="rose"] {
   html {
     @apply font-sans;
   }
+}
+
+/* ---- Bright gradient wash (light mode) ----
+ * A soft, fixed radial gradient in the current accent color, sitting
+ * behind every page's white surfaces. Pure white stays the base —
+ * this only adds a faint wash in the corners so full-white screens
+ * don't read as flat/blank. Dark mode keeps its plain solid
+ * background; the wash is light-mode only. */
+html[data-mode="light"] body {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 100% -10%, var(--primary-soft) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at -10% 100%, var(--primary-soft) 0%, transparent 55%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
