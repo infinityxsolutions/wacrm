@@ -374,7 +374,19 @@
     "searchTitle": "Call a contact",
     "searchPlaceholder": "Search by name or phone number",
     "searchHint": "Type at least 2 characters to search contacts.",
-    "noContactsFound": "No contacts match that search."
+    "noContactsFound": "No contacts match that search.",
+    "recentsTitle": "Recents",
+    "noRecentCalls": "No calls yet.",
+    "unknownNumber": "Unknown number",
+    "backToDialer": "← Back to dialer",
+    "transcriptEmpty": "No transcript for this call.",
+    "closeOverlay": "Close",
+    "statusRinging": "Ringing…",
+    "statusConnecting": "Connecting…",
+    "statusInProgress": "On call",
+    "statusCompleted": "Call ended",
+    "statusMissed": "Missed",
+    "statusFailed": "Call failed"
   },
   "Inbox": {
     "page": {

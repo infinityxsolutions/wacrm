@@ -85,6 +85,7 @@ export function DealCard({ deal, stage, onEdit, isOverlay }: DealCardProps) {
         <CallButton
           phone={deal.contact?.phone}
           contactId={deal.contact_id ?? undefined}
+          contactName={deal.contact?.name}
           className="p-1"
         />
       </div>

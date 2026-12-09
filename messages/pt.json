@@ -374,7 +374,19 @@
     "searchTitle": "Ligar para um contato",
     "searchPlaceholder": "Buscar por nome ou número de telefone",
     "searchHint": "Digite pelo menos 2 caracteres para buscar contatos.",
-    "noContactsFound": "Nenhum contato corresponde a essa busca."
+    "noContactsFound": "Nenhum contato corresponde a essa busca.",
+    "recentsTitle": "Recentes",
+    "noRecentCalls": "Ainda não há chamadas.",
+    "unknownNumber": "Número desconhecido",
+    "backToDialer": "← Voltar ao discador",
+    "transcriptEmpty": "Sem transcrição para esta chamada.",
+    "closeOverlay": "Fechar",
+    "statusRinging": "Chamando…",
+    "statusConnecting": "Conectando…",
+    "statusInProgress": "Em chamada",
+    "statusCompleted": "Chamada encerrada",
+    "statusMissed": "Perdida",
+    "statusFailed": "Falha na chamada"
   },
   "Inbox": {
     "page": {
