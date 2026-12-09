@@ -92,7 +92,11 @@ export default function PrivacyPage() {
         You may ask us to access, correct or delete your personal data, or to withdraw consent where we rely on it, as provided
         under applicable Indian law, including the Digital Personal Data Protection Act, 2023. If you are a customer of one of our
         business users, please contact that business first; we will help them respond. To exercise a right with us, email{' '}
-        {COMPANY.email}. We may need to verify your identity.
+        {COMPANY.email} or follow the steps on our{' '}
+        <a className="underline" href="/data-deletion">
+          data deletion page
+        </a>
+        . We may need to verify your identity.
       </p>
 
       <h2>Children</h2>

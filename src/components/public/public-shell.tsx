@@ -12,6 +12,7 @@ const LEGAL = [
   { href: '/privacy', label: 'Privacy Policy' },
   { href: '/terms', label: 'Terms & Conditions' },
   { href: '/refund-policy', label: 'Refund & Cancellation' },
+  { href: '/data-deletion', label: 'Data Deletion' },
   { href: '/contact', label: 'Contact us' },
 ]
 
