@@ -8,11 +8,13 @@ import {
 } from './instagram.types'
 
 const GRAPH = 'https://graph.instagram.com/v24.0'
-const SCOPES = [
-  'instagram_business_basic',
-  'instagram_business_manage_messages',
-  'instagram_business_manage_comments',
-].join(',')
+const SCOPES = ['instagram_business_basic', 'instagram_business_manage_messages', 'instagram_business_manage_comments']
+/** Needed only to publish photo posts. Requested only when INSTAGRAM_ENABLE_PUBLISH=true, so a Meta app that has not enabled it keeps connecting. */
+const PUBLISH_SCOPE = 'instagram_business_content_publish'
+
+export function instagramScopes(publish: boolean): string {
+  return (publish ? [...SCOPES, PUBLISH_SCOPE] : SCOPES).join(',')
+}
 
 interface GraphError {
   error?: { message?: string; code?: number; error_subcode?: number }
@@ -33,6 +35,7 @@ export class HttpInstagram implements InstagramApi {
     private readonly appId: string,
     private readonly appSecret: string,
     private readonly fetchImpl: typeof fetch = fetch,
+    private readonly publish = false,
   ) {}
 
   authorizeUrl(state: string, redirectUri: string): string {
@@ -42,7 +45,7 @@ export class HttpInstagram implements InstagramApi {
       client_id: this.appId,
       redirect_uri: redirectUri,
       response_type: 'code',
-      scope: SCOPES,
+      scope: instagramScopes(this.publish),
       state,
     })
     return `https://www.instagram.com/oauth/authorize?${q}`

@@ -50,7 +50,8 @@
     "groupConversations": "Conversas",
     "groupPipeline": "Pipeline e contatos",
     "groupAutomation": "Central de automação",
-    "groupGrowth": "Crescimento"
+    "groupGrowth": "Crescimento",
+    "socialPosts": "Posts com fotos"
   },
   "Header": {
     "dashboard": "Painel",
@@ -3097,6 +3098,21 @@
         "invalidLead": "Please choose a valid status.",
         "tooManyIceBreakers": "Instagram allows up to 4 ice breakers. Delete one to add another."
       }
+    },
+    "social": {
+      "errors": {
+        "invalid": "Algo na solicitação não era válido. Verifique os campos e tente novamente.",
+        "photo_invalid": "Não foi possível usar uma das fotos. Envie um JPEG, PNG ou WebP de até 8 MB.",
+        "logo_missing": "Envie primeiro o seu logotipo ou desative a opção do logotipo.",
+        "ai_not_ready": "Configure primeiro o seu agente de IA para que ele possa escrever as legendas.",
+        "not_suitable": "Estas fotos não parecem um antes e depois de um veículo. Tente fotos mais claras do mesmo carro.",
+        "ai_failed": "A IA não conseguiu escrever a legenda. Verifique as configurações de IA e tente novamente.",
+        "save_failed": "Não foi possível salvar o post. Tente novamente.",
+        "not_found": "Post não encontrado.",
+        "not_editable": "Este post não pode mais ser alterado.",
+        "nothing_to_publish": "Escolha Instagram, Facebook ou ambos.",
+        "publish_failed": "Não foi possível publicar o post."
+      }
     }
   },
   "Billing": {
@@ -3623,6 +3639,71 @@
         "auto": "A IA envia as respostas sozinha, dentro dos seus limites.",
         "approve": "A IA escreve cada resposta como rascunho. Nada é enviado até você aprovar na Caixa de entrada. Notas, etiquetas e movimentações de negócios continuam acontecendo na hora e aparecem no registro."
       }
+    }
+  },
+  "SocialUi": {
+    "title": "Posts com fotos",
+    "subtitle": "Envie as fotos originais do antes e depois. A IA escreve a legenda, você aprova e ela é publicada no Instagram e na sua Página do Facebook.",
+    "needAi": "Configure primeiro o seu agente de IA para que ele possa escrever as legendas.",
+    "openAgents": "Abrir agentes de IA",
+    "instagram": "Instagram",
+    "facebook": "Página do Facebook",
+    "connected": "Conectado",
+    "notConnected": "Não conectado",
+    "loadFailed": "Não foi possível carregar os seus posts.",
+    "form": {
+      "title": "Novo post",
+      "before": "Foto do antes",
+      "after": "Foto do depois",
+      "choose": "Escolher foto",
+      "service": "Serviço",
+      "servicePlaceholder": "Revestimento cerâmico",
+      "vehicle": "Carro (opcional)",
+      "vehiclePlaceholder": "Hyundai Creta",
+      "details": "Fatos que a IA pode usar (opcional)",
+      "detailsPlaceholder": "Por exemplo: 2 camadas, 3 dias no estúdio",
+      "detailsHint": "A legenda usa apenas esses fatos e o que as fotos mostram. Adicione aqui garantia, produtos ou prazos se quiser que sejam mencionados.",
+      "labels": "Adicionar rótulos ANTES e DEPOIS",
+      "logo": "Adicionar meu logotipo",
+      "logoUpload": "Envie o seu logotipo (guardado para a próxima vez)",
+      "logoSaved": "O seu logotipo salvo será usado.",
+      "create": "Criar post",
+      "creating": "Escrevendo a legenda…",
+      "created": "Rascunho pronto. Confira abaixo.",
+      "needPhotos": "Escolha as duas fotos e um serviço."
+    },
+    "posts": {
+      "title": "Seus posts",
+      "empty": "Ainda não há posts. Envie duas fotos acima para criar o primeiro.",
+      "status": {
+        "draft": "Rascunho",
+        "publishing": "Publicando",
+        "published": "Publicado",
+        "failed": "Precisa de atenção"
+      },
+      "caption": "Legenda",
+      "saveCaption": "Salvar legenda",
+      "captionSaved": "Legenda salva.",
+      "publish": "Publicar…",
+      "publishTo": "Publicar em",
+      "publishNow": "Publicar agora",
+      "cancel": "Cancelar",
+      "publishing": "Publicando…",
+      "published": "Publicado.",
+      "publishedOn": "Publicado em {date}",
+      "delete": "Excluir",
+      "deleteConfirm": "Excluir este post e suas fotos? Um post que já está no ar permanece na rede.",
+      "deleted": "Post excluído.",
+      "pickNetwork": "Escolha pelo menos uma rede.",
+      "noNetworks": "Conecte primeiro o Instagram ou uma Página do Facebook.",
+      "partial": "Algumas redes não publicaram. Resolva o problema e publique novamente. As redes que já publicaram não se repetem."
+    },
+    "failure": {
+      "not_connected": "{network}: não conectado. Conecte primeiro.",
+      "token_invalid": "{network}: a conexão expirou. Reconecte.",
+      "permission": "{network}: a Meta ainda não aprovou a publicação para este aplicativo.",
+      "not_ready": "{network}: ainda estava processando a foto. Tente novamente em um minuto.",
+      "other": "{network}: não foi possível publicar. Tente novamente."
     }
   }
 }

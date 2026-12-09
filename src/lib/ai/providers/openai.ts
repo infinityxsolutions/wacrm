@@ -2,6 +2,7 @@ import { AiError, type ProviderResult } from '../types'
 import { MAX_OUTPUT_TOKENS } from '../defaults'
 import {
   mergeConsecutive,
+  openAiContent,
   normalizeUsage,
   providerHttpError,
   toNetworkError,
@@ -42,7 +43,7 @@ export async function generateOpenAi(args: ProviderArgs): Promise<ProviderResult
         model,
         messages: [
           { role: 'system', content: systemPrompt },
-          ...mergeConsecutive(messages),
+          ...mergeConsecutive(messages).map((m) => ({ role: m.role, content: openAiContent(m) })),
         ],
         max_completion_tokens: MAX_OUTPUT_TOKENS,
       }),

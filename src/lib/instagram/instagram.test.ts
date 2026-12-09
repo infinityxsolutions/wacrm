@@ -134,3 +134,17 @@ describe('Instagram client', () => {
     expect(await createInstagram(env, { fetch: down as never }).sendDm('t', { id: 'U' }, 'x')).toMatchObject({ ok: false, error: 'offline' })
   })
 })
+
+describe('Instagram sign-in scopes', () => {
+  const scopeOf = (url: string) => new URL(url).searchParams.get('scope')
+
+  it('does not ask for the publish permission unless it is switched on', async () => {
+    const off = createInstagram({ INSTAGRAM_APP_ID: 'a', INSTAGRAM_APP_SECRET: 's' })
+    expect(scopeOf(off.authorizeUrl('st', 'https://x/cb'))).toBe('instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments')
+  })
+
+  it('adds the publish permission when INSTAGRAM_ENABLE_PUBLISH=true', async () => {
+    const on = createInstagram({ INSTAGRAM_APP_ID: 'a', INSTAGRAM_APP_SECRET: 's', INSTAGRAM_ENABLE_PUBLISH: 'true' })
+    expect(scopeOf(on.authorizeUrl('st', 'https://x/cb'))).toContain('instagram_business_content_publish')
+  })
+})

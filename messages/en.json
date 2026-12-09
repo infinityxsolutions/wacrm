@@ -50,7 +50,8 @@
     "groupConversations": "Conversations",
     "groupPipeline": "Pipeline & Contacts",
     "groupAutomation": "Automation Hub",
-    "groupGrowth": "Growth"
+    "groupGrowth": "Growth",
+    "socialPosts": "Photo posts"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -3097,6 +3098,21 @@
         "invalidLead": "Please choose a valid status.",
         "tooManyIceBreakers": "Instagram allows up to 4 ice breakers. Delete one to add another."
       }
+    },
+    "social": {
+      "errors": {
+        "invalid": "Something in the request was not valid. Check the fields and try again.",
+        "photo_invalid": "One of the photos could not be used. Upload a JPEG, PNG or WebP under 8 MB.",
+        "logo_missing": "Upload your logo first, or switch the logo option off.",
+        "ai_not_ready": "Set up your AI agent first so it can write captions.",
+        "not_suitable": "These photos do not look like a before and after of a vehicle. Try clearer photos of the same car.",
+        "ai_failed": "The AI could not write the caption. Check your AI settings and try again.",
+        "save_failed": "Could not save the post. Please try again.",
+        "not_found": "Post not found.",
+        "not_editable": "This post can no longer be changed.",
+        "nothing_to_publish": "Choose Instagram, Facebook or both.",
+        "publish_failed": "The post could not be published."
+      }
     }
   },
   "Billing": {
@@ -3623,6 +3639,71 @@
         "auto": "The AI sends its replies by itself, within your limits.",
         "approve": "The AI writes each reply as a draft. Nothing is sent until you approve it in the Inbox. Notes, tags and deal moves still happen straight away and show in the log."
       }
+    }
+  },
+  "SocialUi": {
+    "title": "Photo posts",
+    "subtitle": "Upload the raw before and after photos. The AI writes the caption, you approve it, and it posts to Instagram and your Facebook Page.",
+    "needAi": "Set up your AI agent first so it can write captions.",
+    "openAgents": "Open AI Agents",
+    "instagram": "Instagram",
+    "facebook": "Facebook Page",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "loadFailed": "Could not load your posts.",
+    "form": {
+      "title": "New post",
+      "before": "Before photo",
+      "after": "After photo",
+      "choose": "Choose photo",
+      "service": "Service",
+      "servicePlaceholder": "Ceramic coating",
+      "vehicle": "Car (optional)",
+      "vehiclePlaceholder": "Hyundai Creta",
+      "details": "Facts the AI may use (optional)",
+      "detailsPlaceholder": "For example: 2 layers, 3 days in the studio",
+      "detailsHint": "The caption uses only these facts and what the photos show. Add warranty, products or timing here if you want them mentioned.",
+      "labels": "Add BEFORE and AFTER labels",
+      "logo": "Add my logo",
+      "logoUpload": "Upload your logo (kept for next time)",
+      "logoSaved": "Your saved logo will be used.",
+      "create": "Create post",
+      "creating": "Writing the caption…",
+      "created": "Draft ready. Check it below.",
+      "needPhotos": "Choose both photos and a service."
+    },
+    "posts": {
+      "title": "Your posts",
+      "empty": "No posts yet. Upload two photos above to make your first one.",
+      "status": {
+        "draft": "Draft",
+        "publishing": "Publishing",
+        "published": "Published",
+        "failed": "Needs attention"
+      },
+      "caption": "Caption",
+      "saveCaption": "Save caption",
+      "captionSaved": "Caption saved.",
+      "publish": "Publish…",
+      "publishTo": "Publish to",
+      "publishNow": "Publish now",
+      "cancel": "Cancel",
+      "publishing": "Publishing…",
+      "published": "Published.",
+      "publishedOn": "Published on {date}",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this post and its photos? A post that is already live stays on the network.",
+      "deleted": "Post deleted.",
+      "pickNetwork": "Choose at least one network.",
+      "noNetworks": "Connect Instagram or a Facebook Page first.",
+      "partial": "Some networks did not publish. Fix the issue and publish again. Networks that already posted are not repeated."
+    },
+    "failure": {
+      "not_connected": "{network}: not connected. Connect it first.",
+      "token_invalid": "{network}: the connection expired. Reconnect it.",
+      "permission": "{network}: Meta has not approved publishing for this app yet.",
+      "not_ready": "{network}: it was still processing the photo. Try again in a minute.",
+      "other": "{network}: could not post. Try again."
     }
   }
 }
