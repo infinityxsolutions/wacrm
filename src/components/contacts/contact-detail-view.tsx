@@ -48,6 +48,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
+import { CallButton } from '@/components/calls/call-button';
 
 interface ContactDetailViewProps {
   open: boolean;
@@ -453,6 +454,9 @@ export function ContactDetailView({
                         <Copy className="size-3" />
                       )}
                     </button>
+                    {contact.phone && (
+                      <CallButton phone={contact.phone} contactId={contact.id} className="p-1" />
+                    )}
                     {contact.email && (
                       <span className="flex items-center gap-1">
                         <Mail className="size-3" />

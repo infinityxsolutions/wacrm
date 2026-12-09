@@ -3,6 +3,7 @@ import { findAccountByPlivoNumber, supabaseAdmin } from '@/lib/plivo/config'
 import { greetingForCall, handleVoiceTurn } from '@/lib/plivo/ai-voice'
 import { buildVoiceTurnXml, buildHangupXml, buildUnavailableXml } from '@/lib/plivo/xml'
 import { startCallRecording } from '@/lib/plivo/client'
+import { extractCallbackRequest } from '@/lib/plivo/extract-callback'
 import type { ChatMessage } from '@/lib/ai/types'
 
 function xmlResponse(xml: string) {
@@ -37,6 +38,63 @@ async function appendTranscript(
 }
 
 /**
+ * After a completed call, checks the transcript for a stated callback
+ * time (see src/lib/plivo/extract-callback.ts) and, if found, creates
+ * the reminder task automatically — the "auto-pick and fix the
+ * reminder based on the call recording" ask. Best-effort: any failure
+ * here is swallowed, never thrown, so it can't turn a successful call
+ * into a broken webhook response.
+ */
+async function createCallbackTaskIfRequested(db: ReturnType<typeof supabaseAdmin>, callId: string) {
+  try {
+    const { data: call } = await db
+      .from('calls')
+      .select('account_id, contact_id, conversation_id, ai_transcript')
+      .eq('id', callId)
+      .maybeSingle()
+    if (!call || !Array.isArray(call.ai_transcript) || call.ai_transcript.length === 0) return
+
+    const extraction = await extractCallbackRequest(db, call.account_id, call.ai_transcript as ChatMessage[])
+    if (!extraction?.callbackRequested || !extraction.whenIso) return
+
+    let contactName: string | null = null
+    let assignedAgent: string | null = null
+    if (call.contact_id) {
+      const { data: contact } = await db.from('contacts').select('name').eq('id', call.contact_id).maybeSingle()
+      contactName = contact?.name ?? null
+    }
+    if (call.conversation_id) {
+      const { data: conversation } = await db
+        .from('conversations')
+        .select('assigned_agent_id')
+        .eq('id', call.conversation_id)
+        .maybeSingle()
+      assignedAgent = conversation?.assigned_agent_id ?? null
+    }
+
+    // Idempotent via the same uq_tasks_source_call unique index the
+    // missed-call trigger (075) relies on — a retried hangup webhook
+    // can't create a second reminder for the same call.
+    await db
+      .from('tasks')
+      .insert({
+        account_id: call.account_id,
+        contact_id: call.contact_id,
+        conversation_id: call.conversation_id,
+        title: `Call back ${contactName ?? 'contact'}${extraction.note ? ` — ${extraction.note}` : ''}`,
+        description: 'Customer asked for a callback at this time during a voice call. Auto-detected from the call transcript — double-check the recording if unsure.',
+        due_at: extraction.whenIso,
+        assigned_to: assignedAgent,
+        source: 'call_callback_request',
+        source_call_id: callId,
+      })
+      .select('id')
+  } catch {
+    // Best-effort — never let a parsing/insert failure affect the webhook.
+  }
+}
+
+/**
  * Single endpoint for all three Plivo callbacks on a call, distinguished
  * by query params set when we built the URL (see src/lib/plivo/client.ts
  * placeCall and this route's own answer_url for inbound):
@@ -53,14 +111,26 @@ export async function POST(req: Request) {
 
   if (event === 'hangup') {
     if (existingCallId) {
+      const status = fields.HangupCause === 'NO_ANSWER' || fields.HangupCause === 'UNANSWERED' ? 'missed' : 'completed'
       await db
         .from('calls')
         .update({
-          status: fields.HangupCause === 'NO_ANSWER' || fields.HangupCause === 'UNANSWERED' ? 'missed' : 'completed',
+          status,
           ended_at: new Date().toISOString(),
           duration_seconds: Number(fields.Duration ?? 0) || 0,
         })
         .eq('id', existingCallId)
+
+      // Strategy: Reading Silent Intent / auto-pick-the-reminder — a
+      // completed (answered) call's transcript may contain an explicit
+      // callback request ("call me tomorrow at 5"). Missed calls already
+      // get a task from the handle_missed_call trigger (075), so this
+      // only runs for completed ones, and only if that trigger couldn't
+      // have already claimed source_call_id — best-effort, never blocks
+      // the hangup response to Plivo.
+      if (status === 'completed') {
+        await createCallbackTaskIfRequested(db, existingCallId)
+      }
     }
     return new NextResponse(null, { status: 200 })
   }

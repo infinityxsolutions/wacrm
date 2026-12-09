@@ -25,6 +25,7 @@
     "notifications": "Notifications",
     "contacts": "Contacts",
     "pipelines": "Pipelines",
+    "calls": "Calls",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
     "flows": "Flows",
@@ -60,6 +61,7 @@
     "notifications": "Notifications",
     "contacts": "Contacts",
     "pipelines": "Pipelines",
+    "calls": "Calls",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
     "settings": "Settings",
@@ -358,6 +360,21 @@
         "openValue": "open value"
       }
     }
+  },
+  "Calls": {
+    "title": "Calls",
+    "subtitle": "Dial any number, call a contact, or follow up on a callback that's due.",
+    "dialTitle": "Dial a number",
+    "dialPlaceholder": "e.g. +91 98765 43210",
+    "dialInvalid": "Enter a valid phone number in international format.",
+    "remindersTitle": "Callbacks due",
+    "noReminders": "No callbacks due — you're all caught up.",
+    "dueAnytime": "Due anytime",
+    "markDoneFailed": "Could not update this reminder.",
+    "searchTitle": "Call a contact",
+    "searchPlaceholder": "Search by name or phone number",
+    "searchHint": "Type at least 2 characters to search contacts.",
+    "noContactsFound": "No contacts match that search."
   },
   "Inbox": {
     "page": {
