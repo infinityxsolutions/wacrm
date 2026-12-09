@@ -9,6 +9,7 @@ import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
   Bell,
+  BookOpen,
   Bot,
   Crown,
   Camera,
@@ -108,7 +109,14 @@ interface NavGroup {
 // automation-tabs.tsx) so the grouping holds once you're inside a page too.
 const navGroups: NavGroup[] = [
   {
-    items: [{ href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard }],
+    items: [
+      { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
+      // Account-wide across every channel (WhatsApp, Instagram,
+      // Messenger, voice) — kept in this top, unheaded group rather
+      // than nested under AI Agents > Setup so detailers/owners can
+      // find and update pricing/discount-cap answers without digging.
+      { href: "/agents?tab=setup#knowledge-base", labelKey: "knowledgeBase", icon: BookOpen },
+    ],
   },
   {
     headingKey: "groupConversations",
@@ -280,9 +288,13 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 </li>
               )}
               {group.items.map((item) => {
+                // Strip query/hash before comparing — some items (the
+                // Knowledge Base shortcut) link to /agents with a
+                // `?tab=` and `#anchor`, which pathname never contains.
+                const itemPath = item.href.split(/[?#]/)[0];
                 const isActive =
-                  pathname === item.href ||
-                  (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                  pathname === itemPath ||
+                  (itemPath !== "/dashboard" && pathname.startsWith(itemPath));
 
                 const showUnreadDot =
                   item.href === "/inbox" && totalUnread > 0 && !isActive;

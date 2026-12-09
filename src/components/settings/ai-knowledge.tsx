@@ -177,7 +177,7 @@ export function AiKnowledgeCard({
   };
 
   return (
-    <Card>
+    <Card id="knowledge-base" className="scroll-mt-20">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <BookOpen className="h-4 w-4 text-primary" /> {t('title')}
