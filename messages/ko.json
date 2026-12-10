@@ -1259,7 +1259,8 @@
         "condition": "조건 (If/Else)",
         "send_webhook": "웹훅 보내기",
         "close_conversation": "대화 닫기",
-        "place_call": "Place Call"
+        "place_call": "Place Call",
+        "call_bolna_agent": "Call via Bolna Agent"
       },
       "triggers": {
         "new_message_received": {

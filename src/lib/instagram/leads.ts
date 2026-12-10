@@ -16,6 +16,7 @@ import { findExistingContact } from '@/lib/contacts/dedupe'
 import { addContactTagIfAbsent } from '@/lib/contacts/tag-write'
 import { leadNameFrom } from './lead-phone'
 import { trackLeadCaptured } from '@/lib/nurture/track'
+import { runAutomationsForTrigger } from '@/lib/automations/engine'
 
 export interface LeadRule {
   /** Null for a lead the AI collected (no automation rule behind it). */
@@ -91,6 +92,21 @@ export async function captureLead(db: SupabaseClient, input: LeadInput): Promise
     }
   } catch (err) {
     console.error('[instagram lead] contact sync failed:', err instanceof Error ? err.message : err)
+  }
+
+  // Only a brand-new contact should fire new_contact_created — a repeat
+  // visitor sharing their number again in a later DM shouldn't re-fire
+  // onboarding automations (same guard as the Facebook Lead Ads webhook).
+  if (createdContact && contactId) {
+    try {
+      await runAutomationsForTrigger({
+        accountId: input.accountId,
+        triggerType: 'new_contact_created',
+        contactId,
+      })
+    } catch (err) {
+      console.error('[instagram lead] new_contact_created dispatch failed:', err instanceof Error ? err.message : err)
+    }
   }
 
   // 2. Tag (best effort).

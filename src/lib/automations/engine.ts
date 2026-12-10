@@ -28,6 +28,9 @@ import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
 import { loadDecryptedPlivoConfig } from '@/lib/plivo/config'
 import { placeCall, PlivoApiError } from '@/lib/plivo/client'
+import { loadDecryptedBolnaConfig } from '@/lib/bolna/config'
+import { placeBolnaCall, BolnaApiError } from '@/lib/bolna/client'
+import type { CallBolnaAgentStepConfig } from '@/types'
 
 /** Step errors land in automation_logs and are shown on the logs page. */
 const tErr = getT('LibErrors.engine')
@@ -864,6 +867,47 @@ async function placeAutomationCall(args: ExecuteArgs): Promise<string> {
   }
 }
 
+/**
+ * Places an outbound AI voice call to the contact through Bolna.
+ * Unlike `placeAutomationCall` (Plivo), Bolna owns the whole call
+ * lifecycle once triggered — there's no answer/hangup webhook to wire
+ * up here, and no local `calls` row to drive it: the agent's prompt,
+ * voice and telephony provider are all configured in the Bolna
+ * dashboard, not here. This step only starts the call.
+ */
+async function placeAutomationBolnaCall(step: AutomationStep, args: ExecuteArgs): Promise<string> {
+  const db = supabaseAdmin()
+  const cfg = step.step_config as CallBolnaAgentStepConfig
+  if (!cfg.agent_id) throw new Error('call_bolna_agent step has no agent_id configured')
+
+  const { data: contact, error: contactErr } = await db
+    .from('contacts')
+    .select('phone')
+    .eq('id', args.contactId as string)
+    .eq('account_id', args.automation.account_id)
+    .maybeSingle()
+  if (contactErr) throw new Error(`lookup failed: ${contactErr.message}`)
+  if (!contact?.phone) throw new Error('contact has no phone number')
+
+  const config = await loadDecryptedBolnaConfig(args.automation.account_id)
+  if (!config) {
+    throw new Error('Bolna is not configured for this account (Settings → AI voice calling)')
+  }
+
+  try {
+    const { executionId } = await placeBolnaCall({
+      apiKey: config.apiKey,
+      agentId: cfg.agent_id,
+      recipientPhoneNumber: contact.phone,
+      fromPhoneNumber: cfg.from_phone_number,
+    })
+    return `Bolna call placed to ${contact.phone} (${executionId})`
+  } catch (err) {
+    const message = err instanceof BolnaApiError ? `Bolna couldn't place the call: ${err.message}` : String(err)
+    throw new Error(message)
+  }
+}
+
 async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string> {
   const db = supabaseAdmin()
 
@@ -1131,6 +1175,11 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
     case 'place_call': {
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'place_call' }))
       return placeAutomationCall(args)
+    }
+
+    case 'call_bolna_agent': {
+      if (!args.contactId) throw new Error(tErr('needsContact', { step: 'call_bolna_agent' }))
+      return placeAutomationBolnaCall(step, args)
     }
 
     default:

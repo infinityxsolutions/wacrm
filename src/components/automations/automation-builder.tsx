@@ -34,6 +34,7 @@ import {
   MousePointerClick,
   List,
   Phone,
+  PhoneCall,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -136,6 +137,7 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
   send_webhook: { label: "send_webhook", icon: Webhook, border: "border-l-primary" },
   close_conversation: { label: "close_conversation", icon: CircleSlash, border: "border-l-primary" },
   place_call: { label: "place_call", icon: Phone, border: "border-l-primary" },
+  call_bolna_agent: { label: "call_bolna_agent", icon: PhoneCall, border: "border-l-primary" },
 }
 
 const ADDABLE_STEPS: AutomationStepType[] = [
@@ -153,6 +155,7 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "send_webhook",
   "close_conversation",
   "place_call",
+  "call_bolna_agent",
 ]
 
 const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
@@ -221,6 +224,8 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
     case "close_conversation":
     case "place_call":
       return {}
+    case "call_bolna_agent":
+      return { agent_id: "", from_phone_number: "" }
     default:
       return {}
   }
@@ -1603,6 +1608,35 @@ function StepEditor({
           })}
         </p>
       )
+    case "call_bolna_agent":
+      return (
+        <>
+          <p className="mb-2 text-xs text-muted-foreground">
+            {t("config.callBolnaAgentHint", {
+              defaultValue:
+                "Places an outbound AI voice call to the contact's phone number through Bolna (Settings → AI voice calling). Build and tune the agent itself — prompt, voice, telephony provider — in your Bolna dashboard, then paste its agent id here.",
+            })}
+          </p>
+          <FieldBlock label={t("config.bolnaAgentIdLabel", { defaultValue: "Bolna agent id" })}>
+            <Input
+              value={(cfg.agent_id as string) ?? ""}
+              onChange={(e) => set({ agent_id: e.target.value })}
+              placeholder="e.g. 258b1f2a-..."
+              className="bg-muted font-mono text-xs text-foreground"
+            />
+          </FieldBlock>
+          <FieldBlock
+            label={t("config.bolnaFromNumberLabel", { defaultValue: "Caller-id number (optional)" })}
+          >
+            <Input
+              value={(cfg.from_phone_number as string) ?? ""}
+              onChange={(e) => set({ from_phone_number: e.target.value })}
+              placeholder="+918031294956"
+              className="bg-muted font-mono text-xs text-foreground"
+            />
+          </FieldBlock>
+        </>
+      )
     default:
       return null
   }
@@ -1660,6 +1694,8 @@ function previewFor(
     }
     case "send_webhook":
       return (step.step_config.url as string) || t("preview.noUrl")
+    case "call_bolna_agent":
+      return (step.step_config.agent_id as string) || t("preview.pickBolnaAgent", { defaultValue: "No agent id set" })
     default:
       return ""
   }
