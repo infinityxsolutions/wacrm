@@ -894,14 +894,21 @@ async function placeAutomationBolnaCall(step: AutomationStep, args: ExecuteArgs)
     throw new Error('Bolna is not configured for this account (Settings → AI voice calling)')
   }
 
+  // Contacts store phone as the raw WhatsApp wa_id (digits only, no
+  // leading "+" — e.g. "918886554446"), since that's what Meta sends on
+  // the webhook. Plivo's API tolerates that; Bolna requires strict
+  // E.164 and rejects a bare digit string with "recipient_phone_number
+  // is not valid". Normalize before sending.
+  const recipientPhoneNumber = toE164(contact.phone)
+
   try {
     const { executionId } = await placeBolnaCall({
       apiKey: config.apiKey,
       agentId: cfg.agent_id,
-      recipientPhoneNumber: contact.phone,
+      recipientPhoneNumber,
       fromPhoneNumber: cfg.from_phone_number,
     })
-    return `Bolna call placed to ${contact.phone} (${executionId})`
+    return `Bolna call placed to ${recipientPhoneNumber} (${executionId})`
   } catch (err) {
     const message = err instanceof BolnaApiError ? `Bolna couldn't place the call: ${err.message}` : String(err)
     throw new Error(message)
@@ -1190,6 +1197,17 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
 // ------------------------------------------------------------
 // Helpers
 // ------------------------------------------------------------
+
+/**
+ * Normalizes a phone number to E.164 for APIs (Bolna) that reject a bare
+ * digit string. Contacts store the raw WhatsApp wa_id — digits only, no
+ * "+" — so this only adds the prefix; it doesn't attempt to validate or
+ * reformat an already-odd number.
+ */
+function toE164(phone: string): string {
+  const trimmed = phone.trim()
+  return trimmed.startsWith('+') ? trimmed : `+${trimmed}`
+}
 
 /**
  * Pick the conversation a send-type step should use. Prefer the id the
