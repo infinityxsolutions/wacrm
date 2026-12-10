@@ -94,6 +94,32 @@ export function buildHangupXml(speakText: string, voice?: SpeakOptions): string 
   ].join('\n')
 }
 
+/**
+ * Ring the agent's browser softphone (a Plivo Endpoint) first; only if
+ * that leg doesn't connect does the call continue to AI. Uses `action`
+ * + `redirect="true"` (Plivo's sequential-dialing pattern) rather than
+ * just letting the Dial fall through to the next element — a fall-
+ * through would also run after an ANSWERED call ends (agent picked up,
+ * talked, hung up), wrongly handing a finished call to the AI greeting.
+ * The action URL below must inspect DialStatus/DialBLegStatus del and
+ * only continue to AI on a status other than 'completed'.
+ */
+export function buildDialEndpointThenContinueXml(args: {
+  endpointUsername: string
+  actionUrl: string
+  callerId: string
+  ringSeconds?: number
+}): string {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<Response>',
+    `  <Dial action="${escapeXml(args.actionUrl)}" method="POST" redirect="true" timeout="${args.ringSeconds ?? 20}" callerId="${escapeXml(args.callerId)}">`,
+    `    <User>${escapeXml(args.endpointUsername)}@phone.plivo.com</User>`,
+    '  </Dial>',
+    '</Response>',
+  ].join('\n')
+}
+
 /** Inbound call, AI voice OFF: ring the whole team's phones instead of answering with AI. */
 export function buildDialHumanXml(numbers: string[], callerId: string): string {
   const numberTags = numbers.map((n) => `    <Number>${escapeXml(n)}</Number>`).join('\n')

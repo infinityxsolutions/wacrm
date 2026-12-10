@@ -24,6 +24,8 @@ interface CallButtonProps {
   onCallStarted?: () => void;
   /** Set false to skip the full-screen in-call overlay (e.g. if a caller wants its own handling). Defaults to true. */
   showOverlay?: boolean;
+  /** 'pstn' (default) dials the contact's regular phone number via Plivo. 'whatsapp' places a Business-Initiated WhatsApp voice call instead (requires the contact to have granted call permission). */
+  channel?: "pstn" | "whatsapp";
 }
 
 export function CallButton({
@@ -35,6 +37,7 @@ export function CallButton({
   variant = "icon",
   onCallStarted,
   showOverlay = true,
+  channel = "pstn",
 }: CallButtonProps) {
   const t = useTranslations("Inbox.sidebar");
   const [calling, setCalling] = useState(false);
@@ -50,7 +53,7 @@ export function CallButton({
         const res = await fetch("/api/plivo/call", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ to: phone, contactId, conversationId }),
+          body: JSON.stringify({ to: phone, contactId, conversationId, channel }),
         });
         const body = await res.json().catch(() => null);
         if (!res.ok) throw new Error(body?.error || t("callFailed"));
@@ -63,7 +66,7 @@ export function CallButton({
         setCalling(false);
       }
     },
-    [phone, contactId, conversationId, calling, t, onCallStarted, showOverlay],
+    [phone, contactId, conversationId, calling, t, onCallStarted, showOverlay, channel],
   );
 
   if (!phone) return null;
