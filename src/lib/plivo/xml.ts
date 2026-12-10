@@ -58,12 +58,12 @@ export function buildVoiceTurnXml(args: {
     )}</Speak>`,
     `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST"` +
       (args.hint ? ` speechHints="${escapeXml(args.hint)}"` : '') +
-      ' speechEndTimeout="2" timeout="6">',
+      ` language="${escapeXml(language)}" speechEndTimeout="3" timeout="8">`,
     '  </GetInput>',
     // Falls through here only if the caller says nothing at all —
     // repeat once rather than silently hanging up on background noise.
     `  <Speak voice="${escapeXml(voice)}" language="${escapeXml(language)}">Sorry, I didn't catch that. Could you say that again?</Speak>`,
-    `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST" speechEndTimeout="2" timeout="6">`,
+    `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST" language="${escapeXml(language)}" speechEndTimeout="3" timeout="8">`,
     '  </GetInput>',
     '  <Hangup/>',
     '</Response>',
