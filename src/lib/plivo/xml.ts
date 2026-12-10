@@ -61,14 +61,20 @@ export function buildVoiceTurnXml(args: {
     // attribute on GetInput (that belongs to GetDigits); an unknown
     // attribute is simply ignored, it doesn't error, so this silently
     // never applied the hint boost or the intended wait time.
+    // speechModel="phone_call" selects Plivo's ASR model tuned for
+    // telephony-quality (narrowband) audio instead of the default model,
+    // which appears tuned for other input — live calls were still coming
+    // back with an empty `Speech` field even after the field-name fix and
+    // the hints/timeout attribute fixes, consistent with the ASR itself
+    // failing to transcribe phone audio rather than an app-side bug.
     `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST"` +
       (args.hint ? ` hints="${escapeXml(args.hint)}"` : '') +
-      ` language="${escapeXml(language)}" speechEndTimeout="3" executionTimeout="8">`,
+      ` language="${escapeXml(language)}" speechModel="phone_call" speechEndTimeout="3" executionTimeout="8">`,
     '  </GetInput>',
     // Falls through here only if the caller says nothing at all —
     // repeat once rather than silently hanging up on background noise.
     `  <Speak voice="${escapeXml(voice)}" language="${escapeXml(language)}">Sorry, I didn't catch that. Could you say that again?</Speak>`,
-    `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST" language="${escapeXml(language)}" speechEndTimeout="3" executionTimeout="8">`,
+    `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST" language="${escapeXml(language)}" speechModel="phone_call" speechEndTimeout="3" executionTimeout="8">`,
     '  </GetInput>',
     '  <Hangup/>',
     '</Response>',
