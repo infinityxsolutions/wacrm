@@ -1259,7 +1259,8 @@
         "condition": "Condição (Se/Senão)",
         "send_webhook": "Enviar webhook",
         "close_conversation": "Fechar conversa",
-        "place_call": "Place Call"
+        "place_call": "Place Call",
+        "call_bolna_agent": "Call via Bolna Agent"
       },
       "triggers": {
         "new_message_received": {

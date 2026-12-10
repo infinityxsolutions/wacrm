@@ -562,7 +562,8 @@ export type AutomationStepType =
   | 'condition'
   | 'send_webhook'
   | 'close_conversation'
-  | 'place_call';
+  | 'place_call'
+  | 'call_bolna_agent';
 
 export type AutomationLogStatus = 'success' | 'partial' | 'failed';
 
@@ -684,6 +685,20 @@ export interface SendWebhookStepConfig {
   body_template?: string;
 }
 
+/**
+ * `call_bolna_agent` places an outbound AI voice call to the contact
+ * through Bolna, using this account's saved Bolna API key (Settings →
+ * AI voice calling). The agent itself — prompt, voice, telephony
+ * provider — is built and owned entirely in the Bolna dashboard; this
+ * step only needs to know which agent to call and (optionally) which
+ * caller-id number to call from.
+ */
+export interface CallBolnaAgentStepConfig {
+  agent_id: string;
+  /** E.164, e.g. "+918031294956". Omit to use the agent's own default number. */
+  from_phone_number?: string;
+}
+
 export type AutomationStepConfig =
   | SendMessageStepConfig
   | SendButtonsStepConfig
@@ -696,6 +711,7 @@ export type AutomationStepConfig =
   | WaitStepConfig
   | ConditionStepConfig
   | SendWebhookStepConfig
+  | CallBolnaAgentStepConfig
   | Record<string, never>
   | Record<string, unknown>;
 

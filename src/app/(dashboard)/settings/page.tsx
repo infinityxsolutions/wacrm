@@ -14,6 +14,7 @@ import { AppearancePanel } from '@/components/settings/appearance-panel';
 import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { FacebookLeadsConfig } from '@/components/settings/facebook-leads-config';
 import { PlivoConfig } from '@/components/settings/plivo-config';
+import { BolnaConfig } from '@/components/settings/bolna-config';
 import { TemplateManager } from '@/components/settings/template-manager';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
@@ -81,6 +82,7 @@ function SettingsPageInner() {
     whatsapp: <WhatsAppConfig />,
     'facebook-leads': <FacebookLeadsConfig />,
     voice: <PlivoConfig />,
+    'ai-voice-calling': <BolnaConfig />,
     templates: <TemplateManager />,
     'quick-replies': <QuickRepliesManager />,
     fields: <FieldsAndTagsPanel />,

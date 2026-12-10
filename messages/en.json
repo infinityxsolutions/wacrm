@@ -1259,7 +1259,8 @@
         "condition": "Condition (If/Else)",
         "send_webhook": "Send Webhook",
         "close_conversation": "Close Conversation",
-        "place_call": "Place Call"
+        "place_call": "Place Call",
+        "call_bolna_agent": "Call via Bolna Agent"
       },
       "triggers": {
         "new_message_received": {
