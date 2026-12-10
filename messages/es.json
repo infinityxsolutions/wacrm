@@ -2799,6 +2799,7 @@
       "templateNameRequired": "el nombre de la plantilla es obligatorio",
       "tagRequired": "la etiqueta es obligatoria",
       "agentRequired": "el agente es obligatorio cuando el modo es \"specific\"",
+      "bolnaAgentIdRequired": "se requiere el id del agente de Bolna",
       "fieldNameRequired": "el nombre del campo es obligatorio",
       "fieldValueRequired": "el valor del campo es obligatorio",
       "pipelineRequired": "el pipeline es obligatorio",

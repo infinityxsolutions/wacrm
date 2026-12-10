@@ -25,8 +25,22 @@ describe("validateStepsForActivation", () => {
       },
       { step_type: "add_tag", step_config: { tag_id: "tag-uuid" } },
       { step_type: "close_conversation", step_config: {} },
+      { step_type: "place_call", step_config: {} },
+      {
+        step_type: "call_bolna_agent",
+        step_config: { agent_id: "258b3796-0df1-45a8-b577-251fc56ec5bb" },
+      },
     ]);
     expect(issues).toEqual([]);
+  });
+
+  it("flags a call_bolna_agent step with no agent_id", () => {
+    const issues = validateStepsForActivation([
+      { step_type: "call_bolna_agent", step_config: {} },
+    ]);
+    expect(issues).toEqual([
+      { path: "steps[0].agent_id", message: "Bolna agent id is required" },
+    ]);
   });
 
   it("flags every required field that is missing", () => {

@@ -2799,6 +2799,7 @@
       "templateNameRequired": "템플릿 이름은 필수입니다",
       "tagRequired": "태그는 필수입니다",
       "agentRequired": "모드가 \"specific\"이면 상담원은 필수입니다",
+      "bolnaAgentIdRequired": "Bolna 에이전트 ID가 필요합니다",
       "fieldNameRequired": "필드 이름은 필수입니다",
       "fieldValueRequired": "필드 값은 필수입니다",
       "pipelineRequired": "파이프라인은 필수입니다",
