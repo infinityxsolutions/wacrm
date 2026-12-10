@@ -2053,7 +2053,8 @@
       "members": "팀원",
       "api": "API 키",
       "billing": "Plan & billing",
-      "voice": "음성 통화"
+      "voice": "음성 통화",
+      "ai-voice-calling": "AI 음성 통화 (Bolna)"
     },
     "groups": {
       "account": "계정",

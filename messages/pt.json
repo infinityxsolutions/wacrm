@@ -2053,7 +2053,8 @@
       "members": "Membros da equipe",
       "api": "Chaves de API",
       "billing": "Plan & billing",
-      "voice": "Chamadas de voz"
+      "voice": "Chamadas de voz",
+      "ai-voice-calling": "Chamadas com IA (Bolna)"
     },
     "groups": {
       "account": "Conta",

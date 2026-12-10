@@ -2053,7 +2053,8 @@
       "members": "Team members",
       "api": "API keys",
       "billing": "Plan & billing",
-      "voice": "Voice calling"
+      "voice": "Voice calling",
+      "ai-voice-calling": "AI voice calling (Bolna)"
     },
     "groups": {
       "account": "Account",
