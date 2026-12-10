@@ -1410,7 +1410,11 @@
         "matchExact": "Exact",
         "waitForReply": "Wait for reply before continuing",
         "waitForReplyHint": "Pauses here until the customer taps a button or replies (up to 24h). The steps after this one, including If/Else on message content, then use their reply.",
-        "closeConversationHint": "Sets the conversation status to \"closed\". No configuration needed."
+        "closeConversationHint": "Sets the conversation status to \"closed\". No configuration needed.",
+        "placeCallHint": "Places a call to the contact's phone number through this account's Plivo voice line (Settings → Voice calling). The call is answered by the same AI agent that handles inbound calls and WhatsApp.",
+        "callBolnaAgentHint": "Places an outbound AI voice call to the contact's phone number through Bolna (Settings → AI voice calling). Build and tune the agent itself — prompt, voice, telephony provider — in your Bolna dashboard, then paste its agent id here.",
+        "bolnaAgentIdLabel": "Bolna agent id",
+        "bolnaFromNumberLabel": "Caller-id number (optional)"
       },
       "preview": {
         "noText": "no text yet",
@@ -1424,7 +1428,8 @@
           "days": "days"
         },
         "when": "when {subject}",
-        "noUrl": "no url"
+        "noUrl": "no url",
+        "pickBolnaAgent": "No agent id set"
       }
     }
   },

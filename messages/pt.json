@@ -1410,7 +1410,11 @@
         "matchExact": "Exata",
         "waitForReply": "Aguardar resposta antes de continuar",
         "waitForReplyHint": "Pausa aqui até o cliente tocar em um botão ou responder (até 24h). As etapas seguintes, incluindo Se/Senão no conteúdo da mensagem, usam essa resposta.",
-        "closeConversationHint": "Define o status da conversa como \"fechada\". Nenhuma configuração necessária."
+        "closeConversationHint": "Define o status da conversa como \"fechada\". Nenhuma configuração necessária.",
+        "placeCallHint": "Faz uma chamada para o número de telefone do contato através da linha de voz Plivo desta conta (Configurações → Chamadas de voz). A chamada é atendida pelo mesmo agente de IA que trata chamadas recebidas e WhatsApp.",
+        "callBolnaAgentHint": "Faz uma chamada de voz com IA para o número do contato através da Bolna (Configurações → Chamadas com IA). Crie e ajuste o agente — prompt, voz, provedor de telefonia — no seu painel da Bolna e depois cole o id do agente aqui.",
+        "bolnaAgentIdLabel": "Id do agente Bolna",
+        "bolnaFromNumberLabel": "Número de identificação de chamada (opcional)"
       },
       "preview": {
         "noText": "sem texto ainda",
@@ -1424,7 +1428,8 @@
           "days": "dias"
         },
         "when": "quando {subject}",
-        "noUrl": "sem URL"
+        "noUrl": "sem URL",
+        "pickBolnaAgent": "Sem id de agente"
       }
     }
   },
