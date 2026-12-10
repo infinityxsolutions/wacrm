@@ -221,7 +221,14 @@ export async function POST(req: Request) {
   }
 
   // ---- Subsequent voice turn ----
-  const callerSpeech = fields.SpeechText ?? ''
+  // Plivo POSTs the recognized transcript as `Speech` (see
+  // https://docs.plivo.com/docs/voice/xml/input.md — "Parameters POSTed
+  // to the Action URL"). There is no `SpeechText` field; reading that
+  // name meant callerSpeech was always empty, so every call fell into
+  // the "caller said nothing" branch below and hung up right after the
+  // greeting with "Thanks for calling, goodbye" even when the caller
+  // was mid-sentence. Confirmed live Dec 2026 on the Gloss Garage number.
+  const callerSpeech = fields.Speech ?? ''
   const { data: callRow } = await db
     .from('calls')
     .select('id, account_id, contact_id, ai_transcript')
