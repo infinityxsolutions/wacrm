@@ -33,7 +33,7 @@ import { buildSystemPrompt, HANDOFF_SENTINEL } from '@/lib/ai/defaults'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import { generateReply } from '@/lib/ai/generate'
 import { logAiUsage } from '@/lib/ai/usage'
-import type { ChatMessage } from '@/lib/ai/types'
+import type { AiConfig, ChatMessage } from '@/lib/ai/types'
 
 export interface VoiceTurnResult {
   /** What to <Speak> next. */
@@ -42,29 +42,95 @@ export interface VoiceTurnResult {
   shouldHangup: boolean
 }
 
-// Includes a recording notice: this call is recorded (see
-// startCallRecording in src/lib/plivo/client.ts), and Indian telecom/
-// privacy practice expects the caller be told that up front rather
-// than silently.
-const GREETING =
-  "Hi, thanks for calling! This call may be recorded for quality. I'm the AI assistant here, how can I help you today?"
+// Fixed, verbatim safety line — spoken immediately on pickup, before any
+// AI generation, so there's no dead air and the recording disclosure is
+// never at the mercy of a model skipping it. Indian telecom/privacy
+// practice expects this said up front rather than silently.
+const DISCLOSURE = 'Hi, thanks for calling! This call may be recorded for quality.'
+const DEFAULT_OPENING_FALLBACK = "I'm the assistant here — how can I help you today?"
 const NO_AI_MESSAGE =
   "Sorry, our AI assistant isn't set up yet. Please leave a message after the tone, or try WhatsApp instead."
 const HANDOFF_MESSAGE =
   "Let me get a member of our team to help with that — they'll call you back shortly. Thanks for calling!"
 
 /**
- * First turn of an inbound call: no customer utterance yet, just greet.
+ * Appended to every voice-call system prompt (opening line and every
+ * turn after it). Rewrites the WhatsApp-reactive scaffold's instincts
+ * for a live phone call: the whole point of a sales/support call is
+ * the assistant driving it forward with qualifying questions toward a
+ * booked slot or a clear next step, not waiting to be asked things —
+ * and a thin knowledge base must not silently end the call (that only
+ * makes sense for a WhatsApp handoff, not for someone still on the
+ * line). The actual qualifying questions, trust-building steps and
+ * objection handling come from each account's own Business context and
+ * Knowledge Base (e.g. its own Call Script documents) — nothing
+ * business-specific is hardcoded here, since this one codebase serves
+ * every account.
+ */
+const CALL_MODE_SUFFIX =
+  '\n\nThis conversation is a live PHONE CALL, not a WhatsApp chat: the customer is speaking out loud and your reply will be read aloud by text-to-speech. ' +
+  'Keep replies short (1-3 sentences), conversational, and avoid anything that only makes sense written down (links, bullet points, emoji, headings). ' +
+  'Drive the call forward like a trained salesperson running a phone script, not a passive FAQ bot: after acknowledging what the caller said, always move the conversation forward with one relevant qualifying question (for example — what they need, which option/package interests them, their city/location, timing) until you have enough to invite them to book a slot or confirm next steps. ' +
+  'Follow any call-opening, qualifying-question, or objection-handling script found in the business context or knowledge base above if one exists — treat it as the playbook for how this call should go, not just background reading. ' +
+  'Do not go quiet or end the call just because one specific detail is not in the knowledge base — acknowledge briefly that you will confirm it with the team, then keep the conversation moving with your next question. ' +
+  'Only end the call (hand off) when the caller explicitly asks for a human, is upset or complaining, or has clearly finished the conversation.'
+
+/**
+ * First turn of a call: no customer utterance yet. Speaks the fixed
+ * disclosure immediately, then asks the AI to generate the actual
+ * opening (greeting + first qualifying question) from the account's
+ * own business context / knowledge base / call scripts, so the opening
+ * is never a generic "how can I help" dead end. Falls back to a plain
+ * generic line if generation fails for any reason — a call must never
+ * break because the opening-line model call errored.
+ *
  * Returns null if the account has no usable AI config (caller falls
  * back to buildUnavailableXml / buildDialHumanXml).
  */
 export async function greetingForCall(
   db: SupabaseClient,
   accountId: string,
+  direction: 'inbound' | 'outbound',
 ): Promise<VoiceTurnResult | null> {
   const config = await loadAiConfig(db, accountId)
   if (!config) return null
-  return { speakText: GREETING, shouldHangup: false }
+
+  const opening = await generateOpeningLine(db, accountId, config, direction)
+  return { speakText: `${DISCLOSURE} ${opening}`, shouldHangup: false }
+}
+
+async function generateOpeningLine(
+  db: SupabaseClient,
+  accountId: string,
+  config: AiConfig,
+  direction: 'inbound' | 'outbound',
+): Promise<string> {
+  try {
+    const knowledge = await retrieveKnowledge(
+      db,
+      accountId,
+      config,
+      direction === 'outbound'
+        ? 'outbound call script opening greeting qualifying questions'
+        : 'inbound call script opening greeting qualifying questions',
+    )
+    const systemPrompt =
+      buildSystemPrompt({ userPrompt: config.systemPrompt, mode: 'draft', knowledge }) +
+      CALL_MODE_SUFFIX +
+      (direction === 'outbound'
+        ? '\n\nThis call is OUTBOUND: the business is calling a lead/contact who reached out or was left a message earlier. This is the very first thing you say after the recording disclosure (already spoken) — briefly say who is calling and why, then ask your first qualifying question. One or two sentences only.'
+        : '\n\nThis call is INBOUND: a caller just rang the business number. This is the very first thing you say after the recording disclosure (already spoken) — welcome them briefly and ask your first qualifying question to understand what they need. One or two sentences only.')
+
+    const { text } = await generateReply({
+      config,
+      systemPrompt,
+      messages: [{ role: 'user', content: '(The call has just connected. Open the call now.)' }],
+    })
+    return text.trim() || DEFAULT_OPENING_FALLBACK
+  } catch {
+    // Never let an opening-line generation failure break call pickup.
+    return DEFAULT_OPENING_FALLBACK
+  }
 }
 
 /**
@@ -95,8 +161,7 @@ export async function handleVoiceTurn(args: {
 
   const knowledge = await retrieveKnowledge(db, accountId, config, callerSpeech)
   const systemPrompt =
-    buildSystemPrompt({ userPrompt: config.systemPrompt, mode: 'auto_reply', knowledge }) +
-    '\n\nThis conversation is a live PHONE CALL, not a WhatsApp chat: the customer is speaking out loud and your reply will be read aloud by text-to-speech. Keep replies short (1-3 sentences), conversational, and avoid anything that only makes sense written down (links, bullet points, emoji).'
+    buildSystemPrompt({ userPrompt: config.systemPrompt, mode: 'auto_reply', knowledge }) + CALL_MODE_SUFFIX
 
   const { text, handoff, knowledgeGap, usage } = await generateReply({
     config,
@@ -139,6 +204,28 @@ export async function handleVoiceTurn(args: {
         title: 'The AI assistant hit a knowledge gap on a call',
         body: callerSpeech,
       })
+    }
+
+    // Unlike the WhatsApp auto-reply path, a knowledge gap must NOT end
+    // a live call — the caller is still on the line. Ask again with the
+    // 'draft' prompt (no handoff-sentinel instruction, so the model
+    // writes a natural "I'll check and confirm" line instead of a bare
+    // sentinel) and keep the call moving per CALL_MODE_SUFFIX. A true
+    // handoff (explicit human request / complaint) is handled below,
+    // unaffected by this branch.
+    try {
+      const { text: continued } = await generateReply({
+        config,
+        systemPrompt:
+          buildSystemPrompt({ userPrompt: config.systemPrompt, mode: 'draft', knowledge }) + CALL_MODE_SUFFIX,
+        messages,
+      })
+      if (continued.trim()) {
+        return { speakText: continued.trim(), shouldHangup: false }
+      }
+    } catch {
+      // Fall through to the generic handoff message below rather than
+      // breaking the call on a second provider failure.
     }
   }
 

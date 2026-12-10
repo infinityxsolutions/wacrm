@@ -193,7 +193,7 @@ export async function POST(req: Request) {
       return xmlResponse(buildUnavailableXml())
     }
 
-    const greeting = await greetingForCall(db, lookup.accountId)
+    const greeting = await greetingForCall(db, lookup.accountId, 'inbound')
     if (!greeting) {
       return xmlResponse(buildUnavailableXml())
     }
@@ -254,7 +254,7 @@ export async function POST(req: Request) {
     //    already been appended to the transcript.
     if (transcriptSoFar.length === 0) {
       const config = await loadDecryptedPlivoConfig(callRow.account_id)
-      const greeting = await greetingForCall(db, callRow.account_id)
+      const greeting = await greetingForCall(db, callRow.account_id, 'outbound')
       if (!greeting) return xmlResponse(buildUnavailableXml())
 
       await appendTranscript(db, callRow.id, { role: 'assistant', content: greeting.speakText })
