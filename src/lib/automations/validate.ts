@@ -159,6 +159,15 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
     case 'close_conversation':
       // No config required.
       break
+    case 'place_call':
+      // No config required; the contact's own phone number is used at
+      // runtime (see engine.ts's placeAutomationCall).
+      break
+    case 'call_bolna_agent':
+      if (!nonEmpty(c.agent_id)) {
+        issues.push({ path: `${path}.agent_id`, message: t('bolnaAgentIdRequired') })
+      }
+      break
     default:
       issues.push({ path, message: t('unknownStepType', { type: step.step_type }) })
   }
