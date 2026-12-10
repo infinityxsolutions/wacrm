@@ -56,14 +56,19 @@ export function buildVoiceTurnXml(args: {
     `  <Speak voice="${escapeXml(voice)}" language="${escapeXml(language)}">${escapeXml(
       args.speakText,
     )}</Speak>`,
+    // Plivo's real GetInput attributes are `hints` (not `speechHints`) and
+    // `executionTimeout`/`speechEndTimeout` — there is no `timeout`
+    // attribute on GetInput (that belongs to GetDigits); an unknown
+    // attribute is simply ignored, it doesn't error, so this silently
+    // never applied the hint boost or the intended wait time.
     `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST"` +
-      (args.hint ? ` speechHints="${escapeXml(args.hint)}"` : '') +
-      ` language="${escapeXml(language)}" speechEndTimeout="3" timeout="8">`,
+      (args.hint ? ` hints="${escapeXml(args.hint)}"` : '') +
+      ` language="${escapeXml(language)}" speechEndTimeout="3" executionTimeout="8">`,
     '  </GetInput>',
     // Falls through here only if the caller says nothing at all —
     // repeat once rather than silently hanging up on background noise.
     `  <Speak voice="${escapeXml(voice)}" language="${escapeXml(language)}">Sorry, I didn't catch that. Could you say that again?</Speak>`,
-    `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST" language="${escapeXml(language)}" speechEndTimeout="3" timeout="8">`,
+    `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST" language="${escapeXml(language)}" speechEndTimeout="3" executionTimeout="8">`,
     '  </GetInput>',
     '  <Hangup/>',
     '</Response>',
