@@ -2,13 +2,20 @@ import { NextResponse } from 'next/server'
 import { ForbiddenError, UnauthorizedError, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { loadDecryptedPlivoConfig, supabaseAdmin } from '@/lib/plivo/config'
 import { createEndpoint, deleteEndpoint, PlivoApiError } from '@/lib/plivo/client'
-import { encrypt } from '@/lib/whatsapp/encryption'
+import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
 
 /**
  * Lets an agent register their browser as a Plivo SIP Endpoint ("connect
  * your browser" in Settings → Voice calling), so inbound WhatsApp (and,
  * later, PSTN) calls can ring there before falling back to the AI. One
  * Endpoint per (account, user) — see 086_plivo_endpoints.sql.
+ *
+ * The password is decrypted and returned here on purpose: the Plivo Web
+ * SDK (src/components/calls/softphone.tsx) needs username+password in
+ * the browser to register, same as any SIP softphone. It's never stored
+ * client-side beyond the live session (the softphone keeps it only in
+ * memory, re-fetching on reload) and only ever reaches the one agent
+ * who owns this Endpoint, over their own authenticated request.
  */
 export async function POST() {
   try {
@@ -24,12 +31,15 @@ export async function POST() {
     const db = supabaseAdmin()
     const { data: existing } = await db
       .from('plivo_endpoints')
-      .select('id, endpoint_username, is_active')
+      .select('id, endpoint_username, endpoint_password_encrypted, is_active')
       .eq('account_id', accountId)
       .eq('user_id', userId)
       .maybeSingle()
     if (existing?.is_active) {
-      return NextResponse.json({ username: existing.endpoint_username })
+      return NextResponse.json({
+        username: existing.endpoint_username,
+        password: decrypt(existing.endpoint_password_encrypted),
+      })
     }
 
     // Must be globally unique across the whole Plivo account (not just
@@ -55,7 +65,7 @@ export async function POST() {
     )
     if (upsertError) throw upsertError
 
-    return NextResponse.json({ username })
+    return NextResponse.json({ username, password: created.password })
   } catch (err) {
     if (err instanceof UnauthorizedError || err instanceof ForbiddenError) return toErrorResponse(err)
     const message = err instanceof PlivoApiError ? `Plivo couldn't create the endpoint: ${err.message}` : 'Failed to connect your browser'
