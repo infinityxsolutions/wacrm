@@ -403,6 +403,19 @@ export function Softphone() {
           {line === "online" && <Sparkles className="size-3.5 text-muted-foreground group-hover:text-primary" />}
         </button>
       )}
+
+      {call === "idle" && expanded && (
+        <div className="max-w-[260px] rounded-xl border border-border/60 bg-card/95 px-3.5 py-2.5 text-xs text-muted-foreground shadow-lg backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200">
+          {line === "online" ? (
+            <>
+              Inbound WhatsApp calls ring here first. If you don&apos;t pick up in{" "}
+              {AI_FALLBACK_SECONDS}s, your AI assistant takes over automatically.
+            </>
+          ) : (
+            "Reconnecting your softphone — this only takes a moment."
+          )}
+        </div>
+      )}
     </div>
   );
 }
