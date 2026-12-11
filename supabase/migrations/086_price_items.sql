@@ -1,5 +1,5 @@
 -- ============================================================
--- 085_price_items
+-- 086_price_items
 --
 -- The owner's price list for the AI: one row per service with a list
 -- price (the most the AI may ask) and a minimum price (the floor the

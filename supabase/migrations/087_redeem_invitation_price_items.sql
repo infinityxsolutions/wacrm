@@ -1,9 +1,9 @@
 -- ============================================================
--- 086_redeem_invitation_price_items.sql
+-- 087_redeem_invitation_price_items.sql
 --
--- An account that holds a price list (085) is not "empty": it must not be
+-- An account that holds a price list (086) or a voice agent setup (085) is not "empty": it must not be
 -- silently deleted when its owner joins another account by invitation.
--- Same function as 084 with price_items added to the data check.
+-- Same function as 084 with price_items and bolna_config added to the data check.
 -- Additive: no shipped migration is edited.
 -- ============================================================
 
@@ -122,6 +122,7 @@ BEGIN
         UNION ALL SELECT 1 FROM messenger_messages WHERE account_id = v_old_account_id
         UNION ALL SELECT 1 FROM social_posts WHERE account_id = v_old_account_id
         UNION ALL SELECT 1 FROM price_items WHERE account_id = v_old_account_id
+        UNION ALL SELECT 1 FROM bolna_config WHERE account_id = v_old_account_id
         LIMIT 1
       ) INTO v_has_data;
 
