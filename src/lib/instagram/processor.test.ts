@@ -551,6 +551,54 @@ it('answers a comment no rule matched with the AI, via a private reply to the co
       expect(t.tables.instagram_ai_actions!.map((a) => a.action)).toEqual(['blocked', 'draft'])
     })
 
+    describe('minimum price floor', () => {
+      const ceramic = { account_id: 'A', name: 'Ceramic coating', details: '', max_price_minor: 1_800_000, min_price_minor: 1_500_000, active: true }
+
+      it('never sends a price below the minimum, even one the owner wrote elsewhere', async () => {
+        const t = aiWorld(
+          { reply: 'Ceramic coating is Rs 12,000 for you.', actions: [] },
+          { seed: { price_items: [ceramic] }, settings: aiSettings({ guardrails: 'Sedan special Rs 12,000 (internal).' }) },
+        )
+        // 12,000 is below the 15,000 floor and written in the guardrails, so the price guard alone would pass it.
+        const s = await t.run(dm('m1', 'ceramic price?'))
+        expect(t.a.sendDm).not.toHaveBeenCalled()
+        expect(s).toMatchObject({ aiReplies: 0, dmsSent: 0 })
+        expect(t.tables.instagram_conversations![0]).toMatchObject({ ai_disabled: true })
+        const log = t.tables.instagram_ai_actions!
+        expect(log.map((a) => a.action)).toEqual(['blocked', 'handoff'])
+        expect(String(log[0]!.detail)).toContain('below your minimum')
+      })
+
+      it('holds a below-floor draft in approve-first mode too', async () => {
+        const t = aiWorld(
+          { reply: 'Ceramic coating is Rs 12,000.', actions: [] },
+          { seed: { price_items: [ceramic] }, settings: aiSettings({ mode: 'approve', guardrails: 'Sedan special Rs 12,000.' }) },
+        )
+        await t.run(dm('m1', 'ceramic price?'))
+        expect(t.tables.instagram_ai_drafts ?? []).toHaveLength(0)
+        expect(t.tables.instagram_conversations![0]).toMatchObject({ ai_disabled: true })
+      })
+
+      it('sends the list price, and the model never sees the minimum', async () => {
+        const t = aiWorld({ reply: 'Ceramic coating is Rs 18,000.', actions: [] }, { seed: { price_items: [ceramic] } })
+        const s = await t.run(dm('m1', 'ceramic price?'))
+        expect(s).toMatchObject({ aiReplies: 1, dmsSent: 1 })
+        const prompt = String((t.agent.generate.mock.calls[0] as unknown as [{ systemPrompt: string }])[0].systemPrompt)
+        expect(prompt).toContain('Ceramic coating: Rs 18,000')
+        expect(prompt).not.toContain('15,000')
+        expect(prompt).not.toContain('1500000')
+      })
+
+      it('ignores an inactive item and other accounts', async () => {
+        const t = aiWorld(
+          { reply: 'Ceramic coating is Rs 12,000.', actions: [] },
+          { seed: { price_items: [{ ...ceramic, active: false }, { ...ceramic, account_id: 'B' }] }, settings: aiSettings({ guardrails: 'Rs 12,000 offer.' }) },
+        )
+        const s = await t.run(dm('m1', 'ceramic price?'))
+        expect(s).toMatchObject({ aiReplies: 1 })
+      })
+    })
+
     it('reads a price written in the owner goal or rules as allowed', async () => {
       const t = aiWorld({ reply: 'PPF starts at Rs 49,999.', actions: [] }, { settings: aiSettings({ guardrails: 'PPF from Rs 49,999. Never quote ceramic.' }) })
       const s = await t.run(dm('m1', 'ppf price'))

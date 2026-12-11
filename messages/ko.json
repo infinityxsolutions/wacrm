@@ -55,7 +55,8 @@
     "groupPipeline": "파이프라인 및 연락처",
     "groupAutomation": "자동화 허브",
     "groupGrowth": "성장",
-    "socialPosts": "사진 게시물"
+    "socialPosts": "사진 게시물",
+    "priceList": "가격표"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -3153,6 +3154,13 @@
         "nothing_to_publish": "Instagram, Facebook 또는 둘 다 선택하세요.",
         "publish_failed": "게시물을 게시하지 못했습니다."
       }
+    },
+    "pricing": {
+      "errors": {
+        "invalid": "이름과 가격을 확인하세요. 최저가는 정가보다 높을 수 없습니다.",
+        "duplicate": "같은 이름의 서비스가 이미 있습니다.",
+        "not_found": "가격을 찾을 수 없습니다."
+      }
     }
   },
   "Billing": {
@@ -3764,5 +3772,31 @@
       "not_ready": "{network}: 아직 사진을 처리 중이었습니다. 1분 후 다시 시도하세요.",
       "other": "{network}: 게시하지 못했습니다. 다시 시도하세요."
     }
+  },
+  "PricesUi": {
+    "title": "가격표",
+    "subtitle": "AI가 안내하는 가격입니다. 정가를 안내하고 최저가 아래로는 내려가지 않으며, 고객이 더 낮은 가격을 요구하면 대화를 담당자에게 넘깁니다.",
+    "rule": "최저가는 비공개입니다. 계정 관리자만 볼 수 있으며 AI에게는 전달되지 않습니다.",
+    "adminOnly": "계정 관리자만 가격표를 관리할 수 있습니다.",
+    "loadFailed": "가격표를 불러오지 못했습니다.",
+    "addItem": "서비스 추가",
+    "editItem": "서비스 수정",
+    "name": "서비스",
+    "namePlaceholder": "세라믹 코팅",
+    "details": "세부 정보(선택)",
+    "detailsPlaceholder": "세단, 5년 보증",
+    "listPrice": "정가(Rs)",
+    "minPrice": "최저가(Rs)",
+    "minAboveMax": "최저가는 정가보다 높을 수 없습니다.",
+    "add": "추가",
+    "saveChanges": "변경 사항 저장",
+    "cancel": "취소",
+    "edit": "수정",
+    "delete": "삭제",
+    "active": "이 가격 사용",
+    "paused": "일시 중지",
+    "empty": "아직 가격이 없습니다. 위에서 첫 서비스를 추가하세요.",
+    "saveFailed": "저장하지 못했습니다. 다시 시도하세요.",
+    "confirmDelete": "가격표에서 {name}을(를) 삭제할까요?"
   }
 }

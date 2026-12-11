@@ -18,11 +18,13 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiConfig, ChatMessage, GenerateResult, AiUsage } from '@/lib/ai/types'
+import { findFloorBreach, formatRupees, renderPriceList } from '@/lib/pricing/negotiate'
+import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
 import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
 import { moveDeal, tagContact } from '@/lib/agent/crm-actions'
 import { loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
 import { parseDecision } from './ai-decision'
-import { checkReplyPrices, describeUnlisted } from './price-guard'
+import { checkReplyPrices, describeUnlisted, extractAmounts } from './price-guard'
 import { createDraft, supersedePendingDraft } from './drafts'
 import type { InstagramApi } from './instagram.types'
 import { parseLeadPhone } from './lead-phone'
@@ -579,6 +581,10 @@ async function agentReply(
 
   let raw: GenerateResult
   let knowledge: string[] = []
+  // The owner's price list. Read with the service-role client; only the list prices
+  // reach the model, the minimums stay in code (see lib/pricing).
+  const prices = await loadPrices(deps.db, conn.account_id).catch(() => ({ bands: [], listing: [] }) as LoadedPrices)
+  const priceList = renderPriceList(prices.listing)
   try {
     knowledge = await agent.retrieve(conn.account_id, config, lastUser).catch(() => [] as string[])
     const systemPrompt = buildInstagramPrompt({
@@ -588,6 +594,7 @@ async function agentReply(
       goal: ai.goal,
       guardrails: ai.guardrails,
       menu,
+      priceList,
     })
     raw = await agent.generate({ config, systemPrompt, messages })
   } catch (err) {
@@ -648,9 +655,26 @@ async function agentReply(
   // knowledge base); a number the customer supplied does not count. In automatic mode a
   // reply that breaks this is not sent and the chat goes to a person; in approve-first
   // mode a person reads the draft anyway, so it is kept and the log carries the warning.
+  const ownerSources = [config.systemPrompt, ai.goal, ai.guardrails, ...knowledge]
   const priceCheck = decision.reply
-    ? checkReplyPrices(decision.reply, [config.systemPrompt, ai.goal, ai.guardrails, ...knowledge])
+    ? checkReplyPrices(decision.reply, [...ownerSources, priceList])
     : ({ ok: true } as const)
+  // The minimum price is a hard floor: a reply that names a priced item and states an
+  // amount below its minimum is never sent, whatever mode the AI is in.
+  const floorBreach =
+    decision.reply && priceCheck.ok
+      ? findFloorBreach(decision.reply, prices.bands, extractAmounts(decision.reply).map((n) => n * 100))
+      : null
+  if (floorBreach) {
+    await logAction(deps, conn, convo.id, 'blocked', `Reply held back: it quoted ${formatRupees(floorBreach.amountMinor)} for ${floorBreach.item}, below your minimum`)
+    await deps.db
+      .from('instagram_conversations')
+      .update({ ai_disabled: true, ai_handoff_summary: handoffSummary(lastUser), ai_handoff_at: now.toISOString() })
+      .eq('id', convo.id)
+    await logAction(deps, conn, convo.id, 'handoff', 'The AI was about to go below your minimum price')
+    await supersedePendingDraft(deps.db, conn.account_id, convo.id)
+    return
+  }
   if (!priceCheck.ok) {
     await logAction(deps, conn, convo.id, 'blocked', describeUnlisted(priceCheck.unlisted))
     if (ai.mode !== 'approve') {

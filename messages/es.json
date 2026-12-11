@@ -55,7 +55,8 @@
     "groupPipeline": "Pipeline y contactos",
     "groupAutomation": "Centro de automatización",
     "groupGrowth": "Crecimiento",
-    "socialPosts": "Publicaciones con fotos"
+    "socialPosts": "Publicaciones con fotos",
+    "priceList": "Lista de precios"
   },
   "Header": {
     "dashboard": "Panel",
@@ -3153,6 +3154,13 @@
         "nothing_to_publish": "Elige Instagram, Facebook o ambos.",
         "publish_failed": "No se pudo publicar."
       }
+    },
+    "pricing": {
+      "errors": {
+        "invalid": "Revisa el nombre y los precios. El mínimo no puede superar el precio de lista.",
+        "duplicate": "Ya tienes un servicio con ese nombre.",
+        "not_found": "Precio no encontrado."
+      }
     }
   },
   "Billing": {
@@ -3764,5 +3772,31 @@
       "not_ready": "{network}: aún estaba procesando la foto. Inténtalo de nuevo en un minuto.",
       "other": "{network}: no se pudo publicar. Inténtalo de nuevo."
     }
+  },
+  "PricesUi": {
+    "title": "Lista de precios",
+    "subtitle": "Los precios que cotiza tu IA. Indica el precio de lista, nunca baja del mínimo y te pasa el chat si el cliente insiste en menos.",
+    "rule": "El mínimo es privado. Solo los administradores de la cuenta lo ven y la IA nunca lo recibe.",
+    "adminOnly": "Solo los administradores de la cuenta pueden gestionar la lista de precios.",
+    "loadFailed": "No se pudo cargar la lista de precios.",
+    "addItem": "Añadir un servicio",
+    "editItem": "Editar servicio",
+    "name": "Servicio",
+    "namePlaceholder": "Recubrimiento cerámico",
+    "details": "Detalles (opcional)",
+    "detailsPlaceholder": "Sedán, 5 años de garantía",
+    "listPrice": "Precio de lista (Rs)",
+    "minPrice": "Precio mínimo (Rs)",
+    "minAboveMax": "El mínimo no puede superar el precio de lista.",
+    "add": "Añadir",
+    "saveChanges": "Guardar cambios",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "active": "Usar este precio",
+    "paused": "En pausa",
+    "empty": "Aún no hay precios. Añade tu primer servicio arriba.",
+    "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+    "confirmDelete": "¿Eliminar {name} de la lista de precios?"
   }
 }
