@@ -119,6 +119,26 @@ describe('finalizeCallbackCall: answered', () => {
   })
 })
 
+describe('finalizeCallbackCall: a repeated hangup', () => {
+  it('advances the retry only once when Plivo delivers the hangup twice', async () => {
+    const d = fakeDb(seed({ ai_transcript: [], duration_seconds: 0 }, { callback_settings: [{ account_id: A, enabled: true, timezone: 'Asia/Kolkata', hours_start_min: 540, hours_end_min: 1200, delay_minutes: 5, max_attempts: 3, retry_after_minutes: 180, notice_template: 'callback_notice', notice_language: 'en', sources: ['website'], business_name: '' }] }))
+    const deps = { db: d.db, now: () => NOW }
+    expect(await finalizeCallbackCall(deps, 'call-1')).toBe('retry')
+    expect(await finalizeCallbackCall(deps, 'call-1')).toBe('already_done')
+    expect(rows(d, 'callback_attempts')[0]).toMatchObject({ status: 'notice_sent', attempt_no: 2 })
+  })
+
+  it('saves one note and one task for an answered call, however many hangups arrive', async () => {
+    const d = fakeDb(seed({ ai_state: { ...EMPTY_CALL_STATE, handedOver: 'wants a discount' } }))
+    const deps = { db: d.db, now: () => NOW }
+    expect(await finalizeCallbackCall(deps, 'call-1')).toBe('completed')
+    expect(await finalizeCallbackCall(deps, 'call-1')).toBe('already_done')
+    expect(await finalizeCallbackCall(deps, 'call-1')).toBe('already_done')
+    expect(rows(d, 'contact_notes')).toHaveLength(1)
+    expect(rows(d, 'tasks')).toHaveLength(1)
+  })
+})
+
 describe('finalizeCallbackCall: other calls', () => {
   it('ignores a call that is not a call-back', async () => {
     const { result } = await run(seed({ callback_attempt_id: null }))

@@ -103,6 +103,9 @@ interface ContactRow {
   call_opt_out: boolean | null
 }
 
+/** No second outbound call to the same person inside this window. */
+export const MIN_CALL_GAP_MS = 60 * 60_000
+
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 250)
 
 export async function runDueCallbacks(deps: RunDeps): Promise<RunSummary> {
@@ -214,6 +217,24 @@ async function processAttempt(deps: RunDeps, row: AttemptRow, settings: Callback
       })
       .eq('id', row.id)
     return 'noticed'
+  }
+
+  // One outbound call per person per hour, whoever placed the other one (an automation, a person in the
+  // CRM, an earlier attempt). If one just happened, try again after the gap instead of ringing twice.
+  const recent = await db
+    .from('calls')
+    .select('id')
+    .eq('contact_id', contact.id)
+    .eq('direction', 'outbound')
+    .gte('created_at', new Date(now.getTime() - MIN_CALL_GAP_MS).toISOString())
+    .in('status', ['ringing', 'in_progress', 'completed', 'missed'])
+    .limit(1)
+  if (Array.isArray(recent.data) && recent.data.length > 0) {
+    await db
+      .from('callback_attempts')
+      .update({ run_at: new Date(now.getTime() + MIN_CALL_GAP_MS).toISOString(), detail: 'Another call to this person was made in the last hour, so this one waits' })
+      .eq('id', row.id)
+    return 'deferred'
   }
 
   try {
