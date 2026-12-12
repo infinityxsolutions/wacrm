@@ -14,6 +14,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findExistingContact } from '@/lib/contacts/dedupe'
 import { addContactTagIfAbsent } from '@/lib/contacts/tag-write'
+import { enqueueCallback } from '@/lib/callbacks/queue'
 import { leadNameFrom } from '@/lib/agent/lead-phone'
 import { trackLeadCaptured } from '@/lib/nurture/track'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
@@ -108,6 +109,12 @@ export async function captureLead(db: SupabaseClient, input: LeadInput): Promise
       })
     } catch (err) {
       console.error('[instagram lead] new_contact_created dispatch failed:', err instanceof Error ? err.message : err)
+    }
+    // An AI call-back, when the owner has them switched on for Instagram leads. Best-effort.
+    try {
+      await enqueueCallback(db, { accountId: input.accountId, contactId, source: 'instagram' })
+    } catch (err) {
+      console.error('[instagram lead] could not queue a call-back:', err instanceof Error ? err.message : err)
     }
   }
 

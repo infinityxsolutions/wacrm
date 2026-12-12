@@ -12,6 +12,8 @@ import { createInstagram } from '@/lib/instagram'
 import { REMINDER_TEMPLATE, reminderText, sendDueReminders } from '@/lib/appointments/reminders'
 import { hasActiveBooking } from '@/lib/appointments/store'
 import { NO_REPLY_FOLLOW_UP } from '@/lib/nurture/whatsapp-templates'
+import { buildRunDeps } from '@/lib/callbacks/deps'
+import { runDueCallbacks } from '@/lib/callbacks/queue'
 
 export async function GET(request: Request) {
     const expected = process.env.NURTURE_CRON_SECRET
@@ -123,7 +125,14 @@ export async function GET(request: Request) {
     return null
   })
 
-  return NextResponse.json({ ...summary, reminders })
+  // Due AI call-backs ride on the same schedule, so no second cron job is needed. A failure here
+  // must never break the nurture run.
+  const callbacks = await runDueCallbacks(buildRunDeps(db)).catch((err) => {
+    console.error('[callbacks] run failed:', err instanceof Error ? err.message : err)
+    return null
+  })
+
+  return NextResponse.json({ ...summary, reminders, callbacks })
 }
 
 async function sendNudge(

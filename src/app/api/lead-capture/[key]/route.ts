@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
-import { buildFirstTouchDeps } from '@/lib/first-touch/deps'
-import { sendFirstTouch } from '@/lib/first-touch/first-touch'
+import { onNewLead } from '@/lib/callbacks/new-lead'
 import { corsFor, readLeadBody } from '@/lib/lead-capture/http'
 import { ingestLead } from '@/lib/lead-capture/ingest'
 import { parseWebsiteLead } from '@/lib/lead-capture/input'
@@ -64,7 +63,7 @@ export async function POST(request: Request, { params }: Ctx) {
         defaultCountryCode: config.defaultCountryCode,
         onNewContact: (contactId) => runAutomationsForTrigger({ accountId: config.accountId, triggerType: 'new_contact_created', contactId }),
         onLead: async (contactId, service) => {
-          await sendFirstTouch(buildFirstTouchDeps(db), { accountId: config.accountId, contactId, source: 'website', service })
+          await onNewLead(db, { accountId: config.accountId, contactId, source: 'website', service })
         },
       },
       parsed.lead,
