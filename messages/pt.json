@@ -59,7 +59,8 @@
     "priceList": "Lista de preços",
     "leadQuestions": "Perguntas de leads",
     "appointments": "Agendamentos",
-    "funnel": "Funil de vendas"
+    "funnel": "Funil de vendas",
+    "captureLeads": "Leads do site e Google"
   },
   "Header": {
     "dashboard": "Painel",
@@ -3184,6 +3185,11 @@
       "errors": {
         "invalid": "Verifique o nome do modelo (minúsculas, números e sublinhados) e o código do idioma."
       }
+    },
+    "leadCapture": {
+      "errors": {
+        "invalid": "Verifique os sites permitidos (endereços completos como https://example.com, até 10) e o código do país (apenas dígitos, por exemplo 91)."
+      }
     }
   },
   "Billing": {
@@ -4025,7 +4031,9 @@
       "facebook_lead_ad": "Anúncios de cadastro do Facebook",
       "instagram": "Instagram",
       "whatsapp": "WhatsApp",
-      "unknown": "Não registrado"
+      "unknown": "Não registrado",
+      "website": "Site",
+      "google_lead_form": "Formulários do Google"
     },
     "lostTitle": "Leads para recuperar",
     "lostHint": "Adicionados há mais de {hours} horas, sem agendamento e sem venda. Os melhores primeiro.",
@@ -4046,5 +4054,66 @@
       "ready": "Pronto para agendar"
     },
     "unnamed": "Sem nome"
+  },
+  "LeadCaptureUi": {
+    "title": "Leads do site e Google",
+    "subtitle": "Envie as consultas do seu site e dos formulários de cadastro do Google Ads direto para o CRM.",
+    "loading": "Carregando…",
+    "loadFailed": "Não foi possível carregar as configurações. Tente novamente.",
+    "retry": "Tentar novamente",
+    "introTitle": "Ative a captação de leads",
+    "introText": "Receba um endereço de formulário para o seu site e um webhook para os formulários do Google Ads. Cada consulta vira um contato, recebe a primeira mensagem na hora e aparece no Funil de vendas.",
+    "turnOn": "Ativar",
+    "enabled": "A captação de leads está ativa",
+    "disabledNote": "A captação de leads está desativada. Os dois endereços recusam novos leads até você ativá-la.",
+    "websiteTitle": "Formulário do site",
+    "websiteHint": "Cole este formulário em qualquer página ou aponte o seu próprio formulário para o endereço abaixo. O visitante precisa informar um telefone ou e-mail.",
+    "endpoint": "Endereço do formulário",
+    "snippet": "Formulário pronto",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "fieldsHint": "Campos que ele entende: name, phone, email, service, message, utm_source, utm_medium e utm_campaign. Deixe o campo oculto hp vazio: robôs o preenchem e são ignorados.",
+    "googleTitle": "Formulários do Google Ads",
+    "googleHint": "No Google Ads abra o recurso de formulário, escolha Integração por webhook e cole os dois valores abaixo. Use Enviar dados de teste para verificar: um teste não cria contato.",
+    "webhookUrl": "URL do webhook",
+    "googleKey": "Chave",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "settingsTitle": "Configurações",
+    "countryCode": "Código de país padrão",
+    "countryCodeHint": "Adicionado aos telefones digitados sem ele. 91 é a Índia.",
+    "origins": "Sites permitidos",
+    "originsHint": "Um por linha, por exemplo https://meuestudio.com. Deixe vazio para permitir qualquer site. Isso só evita uso casual, porque o endereço do formulário é público.",
+    "save": "Salvar",
+    "saved": "Salvo",
+    "saveFailed": "Não foi possível salvar. Verifique os valores e tente novamente.",
+    "keysTitle": "Chaves",
+    "keysHint": "Crie um novo endereço ou chave se um tiver vazado. O antigo deixa de funcionar na hora.",
+    "rotateWebsite": "Novo endereço do formulário",
+    "rotateGoogle": "Nova chave do Google",
+    "rotateConfirmWebsite": "Criar um novo endereço? O antigo deixa de funcionar, então atualize o seu site.",
+    "rotateConfirmGoogle": "Criar uma nova chave do Google? Atualize-a no Google Ads ou novos leads serão recusados.",
+    "rotated": "Nova chave criada",
+    "recentTitle": "Últimos leads",
+    "recentHint": "Leads recebidos pelo formulário do site e pelo Google.",
+    "recentEmpty": "Ainda não há leads. Envie o seu formulário uma vez para testar.",
+    "col": {
+      "when": "Quando",
+      "lead": "Lead",
+      "channel": "Canal",
+      "campaign": "Campanha",
+      "result": "Resultado"
+    },
+    "channel": {
+      "website": "Site",
+      "google": "Google"
+    },
+    "result": {
+      "contact": "Nos seus contatos",
+      "noContact": "Salvo, sem contato",
+      "test": "Lead de teste"
+    },
+    "unnamed": "Sem nome",
+    "noCampaign": "Sem campanha"
   }
 }

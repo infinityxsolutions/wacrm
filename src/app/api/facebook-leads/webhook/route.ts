@@ -7,8 +7,7 @@ import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { pickServiceFromFields, sendFirstTouch } from '@/lib/first-touch/first-touch'
-import { resolveConversationByPhone } from '@/lib/whatsapp/resolve-conversation'
-import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
+import { buildFirstTouchDeps } from '@/lib/first-touch/deps'
 
 /**
  * Meta's Page-level webhook verification handshake (same `hub.mode` /
@@ -179,22 +178,7 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
   if (contactId) {
     try {
       await sendFirstTouch(
-        {
-          db,
-          resolve: async (accountId, phone, contactName) => {
-            const r = await resolveConversationByPhone(db, accountId, phone, contactName)
-            return { conversationId: r.conversationId, contactId: r.contactId }
-          },
-          send: async (m) => {
-            await sendMessageToConversation(db, m.accountId, {
-              conversationId: m.conversationId,
-              messageType: 'template',
-              templateName: m.templateName,
-              templateLanguage: m.language,
-              templateParams: m.params,
-            })
-          },
-        },
+        buildFirstTouchDeps(db),
         { accountId: lookup.accountId, contactId, source: 'facebook_lead_ad', service: pickServiceFromFields(lead.fieldData) },
       )
     } catch (err) {

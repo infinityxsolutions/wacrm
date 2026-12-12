@@ -21,7 +21,7 @@ interface Payload {
 }
 
 const RANGES = [7, 30, 90] as const;
-const KNOWN_SOURCES = new Set(['facebook_lead_ad', 'instagram', 'whatsapp', 'unknown']);
+const KNOWN_SOURCES = new Set(['facebook_lead_ad', 'instagram', 'whatsapp', 'website', 'google_lead_form', 'unknown']);
 const KNOWN_STATUSES = new Set(['new', 'qualifying', 'qualified', 'ready']);
 
 export default function FunnelPage() {

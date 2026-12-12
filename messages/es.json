@@ -59,7 +59,8 @@
     "priceList": "Lista de precios",
     "leadQuestions": "Preguntas de leads",
     "appointments": "Citas",
-    "funnel": "Embudo de ventas"
+    "funnel": "Embudo de ventas",
+    "captureLeads": "Leads web y Google"
   },
   "Header": {
     "dashboard": "Panel",
@@ -3184,6 +3185,11 @@
       "errors": {
         "invalid": "Revisa el nombre de la plantilla (minúsculas, números y guiones bajos) y el código de idioma."
       }
+    },
+    "leadCapture": {
+      "errors": {
+        "invalid": "Revisa los sitios web permitidos (direcciones completas como https://example.com, hasta 10) y el código de país (solo dígitos, por ejemplo 91)."
+      }
     }
   },
   "Billing": {
@@ -4025,7 +4031,9 @@
       "facebook_lead_ad": "Anuncios de clientes potenciales de Facebook",
       "instagram": "Instagram",
       "whatsapp": "WhatsApp",
-      "unknown": "Sin registrar"
+      "unknown": "Sin registrar",
+      "website": "Sitio web",
+      "google_lead_form": "Formularios de Google"
     },
     "lostTitle": "Leads para recuperar",
     "lostHint": "Añadidos hace más de {hours} horas, sin cita y sin venta. Los mejores primero.",
@@ -4046,5 +4054,66 @@
       "ready": "Listo para reservar"
     },
     "unnamed": "Sin nombre"
+  },
+  "LeadCaptureUi": {
+    "title": "Leads web y Google",
+    "subtitle": "Envía las consultas de tu sitio web y de los formularios de clientes potenciales de Google Ads directamente al CRM.",
+    "loading": "Cargando…",
+    "loadFailed": "No se pudo cargar la configuración. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "introTitle": "Activa la captación de leads",
+    "introText": "Obtén una dirección de formulario para tu sitio web y un webhook para los formularios de Google Ads. Cada consulta se convierte en un contacto, recibe el primer mensaje al instante y aparece en el Embudo de ventas.",
+    "turnOn": "Activar",
+    "enabled": "La captación de leads está activa",
+    "disabledNote": "La captación de leads está desactivada. Ambas direcciones rechazan nuevos leads hasta que la actives.",
+    "websiteTitle": "Formulario web",
+    "websiteHint": "Pega este formulario en cualquier página o apunta tu propio formulario a la dirección de abajo. El visitante debe dar un teléfono o un correo.",
+    "endpoint": "Dirección del formulario",
+    "snippet": "Formulario listo para usar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "fieldsHint": "Campos que entiende: name, phone, email, service, message, utm_source, utm_medium y utm_campaign. Deja vacío el campo oculto hp: los bots lo rellenan y se ignoran.",
+    "googleTitle": "Formularios de clientes potenciales de Google Ads",
+    "googleHint": "En Google Ads abre el recurso de formulario, elige Integración de webhook y pega los dos valores de abajo. Usa Enviar datos de prueba para comprobarlo: una prueba no crea contacto.",
+    "webhookUrl": "URL del webhook",
+    "googleKey": "Clave",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "settingsTitle": "Ajustes",
+    "countryCode": "Código de país predeterminado",
+    "countryCodeHint": "Se añade a los teléfonos escritos sin él. 91 es India.",
+    "origins": "Sitios web permitidos",
+    "originsHint": "Uno por línea, por ejemplo https://mistudio.com. Déjalo vacío para permitir cualquier sitio. Solo evita usos casuales, porque la dirección del formulario es pública.",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "saveFailed": "No se pudo guardar. Revisa los valores e inténtalo de nuevo.",
+    "keysTitle": "Claves",
+    "keysHint": "Crea una nueva dirección o clave si una se ha filtrado. La anterior deja de funcionar de inmediato.",
+    "rotateWebsite": "Nueva dirección del formulario",
+    "rotateGoogle": "Nueva clave de Google",
+    "rotateConfirmWebsite": "¿Crear una nueva dirección? La anterior dejará de funcionar, así que actualiza tu sitio web.",
+    "rotateConfirmGoogle": "¿Crear una nueva clave de Google? Actualízala en Google Ads o se rechazarán los nuevos leads.",
+    "rotated": "Nueva clave creada",
+    "recentTitle": "Últimos leads",
+    "recentHint": "Leads recibidos por el formulario web y por Google.",
+    "recentEmpty": "Aún no hay leads. Envía tu formulario una vez para probarlo.",
+    "col": {
+      "when": "Cuándo",
+      "lead": "Lead",
+      "channel": "Canal",
+      "campaign": "Campaña",
+      "result": "Resultado"
+    },
+    "channel": {
+      "website": "Web",
+      "google": "Google"
+    },
+    "result": {
+      "contact": "En tus contactos",
+      "noContact": "Guardado, sin contacto",
+      "test": "Lead de prueba"
+    },
+    "unnamed": "Sin nombre",
+    "noCampaign": "Sin campaña"
   }
 }
