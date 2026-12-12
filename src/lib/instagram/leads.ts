@@ -14,7 +14,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findExistingContact } from '@/lib/contacts/dedupe'
 import { addContactTagIfAbsent } from '@/lib/contacts/tag-write'
-import { leadNameFrom } from './lead-phone'
+import { leadNameFrom } from '@/lib/agent/lead-phone'
 import { trackLeadCaptured } from '@/lib/nurture/track'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 

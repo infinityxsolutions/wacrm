@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseDecision } from './ai-decision'
-import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
+import { parseDecision } from './decision'
+import { buildInstagramPrompt, handoffSummary, toChatMessages } from '@/lib/instagram/ai-prompt'
 
 describe('parseDecision', () => {
   it('reads a reply, even with code fences or text around the JSON', () => {

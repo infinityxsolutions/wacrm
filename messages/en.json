@@ -56,7 +56,8 @@
     "groupAutomation": "Automation Hub",
     "groupGrowth": "Growth",
     "socialPosts": "Photo posts",
-    "priceList": "Price list"
+    "priceList": "Price list",
+    "leadQuestions": "Lead questions"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -3161,6 +3162,15 @@
         "duplicate": "You already have a service with that name.",
         "not_found": "Price not found."
       }
+    },
+    "qualification": {
+      "errors": {
+        "invalid": "Check the question, its type and its options. A choice question needs at least two options.",
+        "duplicate": "You already have a question with that name.",
+        "not_found": "Question not found.",
+        "too_many": "You can have up to 30 questions.",
+        "unknown_preset": "Unknown starter set."
+      }
     }
   },
   "Billing": {
@@ -3798,5 +3808,56 @@
     "empty": "No prices yet. Add your first service above.",
     "saveFailed": "Could not save. Please try again.",
     "confirmDelete": "Delete {name} from the price list?"
+  },
+  "QualificationUi": {
+    "title": "Lead questions",
+    "subtitle": "What your AI finds out about each lead before a call or booking. It asks one question at a time in natural conversation, saves only what the customer actually says, and scores the lead.",
+    "adminOnly": "Only account admins can manage lead questions.",
+    "loadFailed": "Could not load your questions.",
+    "startWith": "Start from a template",
+    "startWithHint": "Adds a starter set you can edit. The questions are instructions to the AI; reword them in your own language if you like.",
+    "preset": {
+      "detailing": "Detailing studio",
+      "real_estate": "Real estate"
+    },
+    "addQuestion": "Add a question",
+    "editQuestion": "Edit question",
+    "rule": "Required questions decide when a lead counts as qualified. Optional ones are asked if there is time.",
+    "label": "Name",
+    "labelPlaceholder": "Preferred location",
+    "kind": "Answer type",
+    "kinds": {
+      "text": "Free text",
+      "choice": "One of your options",
+      "yesno": "Yes or no"
+    },
+    "question": "How the AI should ask it (optional)",
+    "questionPlaceholder": "Which of our branches suits you best?",
+    "choices": "Options (one per line, at least two)",
+    "choicesPlaceholder": "Ceramic coating\nPPF\nInterior detailing",
+    "required": "Required",
+    "optional": "Optional",
+    "paused": "Paused",
+    "active": "Ask this question",
+    "add": "Add",
+    "saveChanges": "Save changes",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "saveFailed": "Could not save. Please try again.",
+    "confirmDelete": "Delete the question \"{name}\"? Answers already saved stay with the contacts.",
+    "status": {
+      "new": "New",
+      "qualifying": "Qualifying",
+      "qualified": "Qualified",
+      "ready": "Ready to book"
+    },
+    "card": {
+      "title": "Lead qualification",
+      "unknown": "Not asked yet",
+      "wantsToBook": "Said they want to book"
+    }
   }
 }

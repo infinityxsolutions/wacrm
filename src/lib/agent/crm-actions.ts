@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { addContactTagIfAbsent } from '@/lib/contacts/tag-write'
 import type { MenuStage, MenuTag } from './menu'
+import type { QualField } from './qualification'
+import { recordQualification } from './qualification-store'
 
 // ============================================================
 // The CRM changes the AI may make. Each one takes an item that already came
@@ -62,4 +64,26 @@ export async function moveDeal(
     console.error('[agent] moving a deal failed:', err instanceof Error ? err.message : err)
     return { ok: false, detail: `${args.stage.name}: could not move the deal` }
   }
+}
+
+/** Save a validated qualification answer for the contact and report the new score. */
+export async function saveAnswer(
+  db: SupabaseClient,
+  args: { accountId: string; contactId: string | null; fields: readonly QualField[]; field: QualField; value: string },
+): Promise<CrmActionResult> {
+  if (!args.contactId) return { ok: false, detail: `${args.field.label}: no CRM contact yet (needs a phone number first)` }
+  const r = await recordQualification(db, { accountId: args.accountId, contactId: args.contactId, fields: args.fields, key: args.field.key, value: args.value })
+  if (!r.ok || !r.result) return { ok: false, detail: `${args.field.label}: could not save` }
+  return { ok: true, detail: `${args.field.label}: ${args.value} (score ${r.result.score}, ${r.result.status})` }
+}
+
+/** Record that the customer said they want to book. */
+export async function markReadyToBook(
+  db: SupabaseClient,
+  args: { accountId: string; contactId: string | null; fields: readonly QualField[] },
+): Promise<CrmActionResult> {
+  if (!args.contactId) return { ok: false, detail: 'ready to book: no CRM contact yet (needs a phone number first)' }
+  const r = await recordQualification(db, { accountId: args.accountId, contactId: args.contactId, fields: args.fields, ready: true })
+  if (!r.ok || !r.result) return { ok: false, detail: 'ready to book: could not save' }
+  return { ok: true, detail: `wants to book (score ${r.result.score}, ${r.result.status})` }
 }

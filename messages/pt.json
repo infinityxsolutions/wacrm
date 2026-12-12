@@ -56,7 +56,8 @@
     "groupAutomation": "Central de automação",
     "groupGrowth": "Crescimento",
     "socialPosts": "Posts com fotos",
-    "priceList": "Lista de preços"
+    "priceList": "Lista de preços",
+    "leadQuestions": "Perguntas de leads"
   },
   "Header": {
     "dashboard": "Painel",
@@ -3161,6 +3162,15 @@
         "duplicate": "Você já tem um serviço com esse nome.",
         "not_found": "Preço não encontrado."
       }
+    },
+    "qualification": {
+      "errors": {
+        "invalid": "Confira a pergunta, o tipo e as opções. Uma pergunta de escolha precisa de pelo menos duas opções.",
+        "duplicate": "Você já tem uma pergunta com esse nome.",
+        "not_found": "Pergunta não encontrada.",
+        "too_many": "Você pode ter até 30 perguntas.",
+        "unknown_preset": "Conjunto inicial desconhecido."
+      }
     }
   },
   "Billing": {
@@ -3798,5 +3808,56 @@
     "empty": "Ainda não há preços. Adicione seu primeiro serviço acima.",
     "saveFailed": "Não foi possível salvar. Tente novamente.",
     "confirmDelete": "Excluir {name} da lista de preços?"
+  },
+  "QualificationUi": {
+    "title": "Perguntas de leads",
+    "subtitle": "O que a sua IA descobre sobre cada lead antes de uma ligação ou agendamento. Ela pergunta uma coisa por vez em uma conversa natural, salva só o que o cliente realmente diz e pontua o lead.",
+    "adminOnly": "Somente os administradores da conta podem gerenciar as perguntas.",
+    "loadFailed": "Não foi possível carregar suas perguntas.",
+    "startWith": "Comece com um modelo",
+    "startWithHint": "Adiciona um conjunto inicial que você pode editar. As perguntas são instruções para a IA; reescreva-as no seu idioma se quiser.",
+    "preset": {
+      "detailing": "Estúdio de detailing",
+      "real_estate": "Imobiliária"
+    },
+    "addQuestion": "Adicionar uma pergunta",
+    "editQuestion": "Editar pergunta",
+    "rule": "As perguntas obrigatórias decidem quando um lead conta como qualificado. As opcionais são feitas se houver tempo.",
+    "label": "Nome",
+    "labelPlaceholder": "Local preferido",
+    "kind": "Tipo de resposta",
+    "kinds": {
+      "text": "Texto livre",
+      "choice": "Uma das suas opções",
+      "yesno": "Sim ou não"
+    },
+    "question": "Como a IA deve perguntar (opcional)",
+    "questionPlaceholder": "Qual das nossas unidades fica melhor para você?",
+    "choices": "Opções (uma por linha, pelo menos duas)",
+    "choicesPlaceholder": "Revestimento cerâmico\nPPF\nDetailing interno",
+    "required": "Obrigatória",
+    "optional": "Opcional",
+    "paused": "Pausada",
+    "active": "Fazer esta pergunta",
+    "add": "Adicionar",
+    "saveChanges": "Salvar alterações",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "moveUp": "Subir",
+    "moveDown": "Descer",
+    "saveFailed": "Não foi possível salvar. Tente novamente.",
+    "confirmDelete": "Excluir a pergunta \"{name}\"? As respostas já salvas continuam com os contatos.",
+    "status": {
+      "new": "Novo",
+      "qualifying": "Em qualificação",
+      "qualified": "Qualificado",
+      "ready": "Pronto para agendar"
+    },
+    "card": {
+      "title": "Qualificação do lead",
+      "unknown": "Ainda não perguntado",
+      "wantsToBook": "Disse que quer agendar"
+    }
   }
 }

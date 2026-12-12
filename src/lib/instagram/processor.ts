@@ -18,16 +18,18 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiConfig, ChatMessage, GenerateResult, AiUsage } from '@/lib/ai/types'
+import { loadLeadQualification, loadQualificationFields, EMPTY_QUALIFICATION, type LeadQualification } from '@/lib/agent/qualification-store'
+import type { QualField } from '@/lib/agent/qualification'
 import { findFloorBreach, formatRupees, renderPriceList } from '@/lib/pricing/negotiate'
 import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
 import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
-import { moveDeal, tagContact } from '@/lib/agent/crm-actions'
+import { markReadyToBook, moveDeal, saveAnswer, tagContact } from '@/lib/agent/crm-actions'
 import { loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
-import { parseDecision } from './ai-decision'
+import { parseDecision } from '@/lib/agent/decision'
 import { checkReplyPrices, describeUnlisted, extractAmounts } from './price-guard'
 import { createDraft, supersedePendingDraft } from './drafts'
 import type { InstagramApi } from './instagram.types'
-import { parseLeadPhone } from './lead-phone'
+import { parseLeadPhone } from '@/lib/agent/lead-phone'
 import { captureLead, resolveOwnerUserId } from './leads'
 import { findIceBreaker, pickAutomation, type AutomationRule, type RuleSource } from './matching'
 import { getAccessToken } from './tokens'
@@ -519,6 +521,11 @@ async function completeLead(
   }
 }
 
+async function leadContactId(deps: ProcessorDeps, conversationId: string): Promise<string | null> {
+  const { data } = await deps.db.from('instagram_leads').select('contact_id').eq('conversation_id', conversationId).maybeSingle()
+  return (data as { contact_id: string | null } | null)?.contact_id ?? null
+}
+
 async function logAction(deps: ProcessorDeps, conn: ConnectionRow, conversationId: string, action: string, detail: string | null) {
   const { error } = await deps.db
     .from('instagram_ai_actions')
@@ -528,7 +535,7 @@ async function logAction(deps: ProcessorDeps, conn: ConnectionRow, conversationI
 
 /**
  * The AI answers a message no rule matched. It proposes a decision; every
- * action is validated (see ai-decision.ts) and logged. It stops at the
+ * action is validated (see lib/agent/decision.ts) and logged. It stops at the
  * owner's reply cap and whenever it asks for a person.
  */
 async function agentReply(
@@ -579,6 +586,15 @@ async function agentReply(
     () => ({ tags: [], stages: [] }),
   )
 
+  // Qualification questions the owner set up, and what is already known about this lead.
+  // Answers are stored on the CRM contact, which exists once a phone number was captured.
+  const qualFields = await loadQualificationFields(deps.db, conn.account_id).catch(() => [] as QualField[])
+  let qualState: LeadQualification = EMPTY_QUALIFICATION
+  if (qualFields.length > 0) {
+    const contactId = await leadContactId(deps, convo.id)
+    if (contactId) qualState = await loadLeadQualification(deps.db, conn.account_id, contactId).catch(() => EMPTY_QUALIFICATION)
+  }
+
   let raw: GenerateResult
   let knowledge: string[] = []
   // The owner's price list. Read with the service-role client; only the list prices
@@ -595,6 +611,7 @@ async function agentReply(
       guardrails: ai.guardrails,
       menu,
       priceList,
+      qualification: qualFields.length > 0 ? { fields: qualFields, answers: qualState.answers, ready: qualState.ready } : undefined,
     })
     raw = await agent.generate({ config, systemPrompt, messages })
   } catch (err) {
@@ -605,7 +622,7 @@ async function agentReply(
   void agent.logUsage({ accountId: conn.account_id, provider: config.provider, model: config.model, usage: raw.usage, keySource: config.keySource })
 
   // generateReply strips the hand-over marker and flags it; keep the flag.
-  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text, menu)
+  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text, menu, qualFields)
   for (const note of decision.rejected) await logAction(deps, conn, convo.id, 'blocked', note)
 
   if (decision.handoff) {
@@ -637,6 +654,15 @@ async function agentReply(
         await deps.db.from('instagram_leads').update({ notes: merged }).eq('id', l.id)
       }
       await logAction(deps, conn, convo.id, 'add_note', action.text)
+    } else if (action.type === 'save_answer' || action.type === 'ready_to_book') {
+      // Answers live on the CRM contact; one exists only after a phone number was captured
+      // (possibly by an action earlier in this same decision, so look it up now).
+      const contactId = await leadContactId(deps, convo.id)
+      const r =
+        action.type === 'save_answer'
+          ? await saveAnswer(deps.db, { accountId: conn.account_id, contactId, fields: qualFields, field: action.field, value: action.value })
+          : await markReadyToBook(deps.db, { accountId: conn.account_id, contactId, fields: qualFields })
+      await logAction(deps, conn, convo.id, r.ok ? action.type : 'blocked', r.ok ? r.detail : `${action.type}: ${r.detail}`)
     } else if (action.type === 'tag_contact' || action.type === 'move_deal') {
       // Both need the CRM contact / deal that capturing a phone number creates.
       const { data: lead } = await deps.db.from('instagram_leads').select('contact_id, deal_id').eq('conversation_id', convo.id).maybeSingle()

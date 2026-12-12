@@ -14,6 +14,9 @@ import {
 } from '@/lib/flows/meta-send'
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
+import { EMPTY_QUALIFICATION, loadLeadQualification, loadQualificationFields } from '@/lib/agent/qualification-store'
+import type { QualField } from '@/lib/agent/qualification'
+import { readAgenticReply, runQualificationActions, withQualification } from './agentic-reply'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -147,17 +150,36 @@ export async function dispatchInboundToAiReply(
       latestUserMessage(messages),
     )
 
-    const systemPrompt = buildSystemPrompt({
+    // Lead qualification makes the reply "agentic": the model answers with a
+    // JSON decision that code validates. With no questions set up, nothing
+    // below differs from the plain-text path.
+    const qualFields = await loadQualificationFields(db, accountId).catch(() => [] as QualField[])
+    const agentic = qualFields.length > 0
+
+    let systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
       mode: 'auto_reply',
       knowledge,
     })
+    if (agentic) {
+      const state = await loadLeadQualification(db, accountId, contactId).catch(() => EMPTY_QUALIFICATION)
+      systemPrompt = withQualification(systemPrompt, qualFields, state)
+    }
 
-    const { text, handoff, knowledgeGap, usage } = await generateReply({
+    const generated = await generateReply({
       config,
       systemPrompt,
       messages,
     })
+    const { knowledgeGap, usage } = generated
+    let text = generated.text
+    let handoff = generated.handoff
+    if (agentic) {
+      const outcome = readAgenticReply(generated.text, generated.handoff, qualFields)
+      text = outcome.text
+      handoff = outcome.handoff
+      await runQualificationActions(db, { accountId, contactId, fields: qualFields, decision: outcome.decision })
+    }
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`

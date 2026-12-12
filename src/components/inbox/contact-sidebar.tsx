@@ -36,6 +36,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
+import { QualificationCard } from "./qualification-card";
 
 interface ContactSidebarProps {
   contact: Contact | null;
@@ -259,6 +260,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               </div>
             )}
           </div>
+
+          <QualificationCard contactId={contact.id} />
 
           {/* Divider */}
           <div className="my-4 border-t border-border" />
