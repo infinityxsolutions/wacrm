@@ -77,6 +77,20 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
       }
       return { data: false, error: null }
     }
+    if (fn === 'save_lead_answer') {
+      const a = args as { p_account_id: string; p_contact_id: string; p_key: string | null; p_value: string | null; p_ready: boolean | null; p_score: number; p_status: string }
+      tables.lead_qualification ??= []
+      let row = tables.lead_qualification.find((r) => r.contact_id === a.p_contact_id)
+      if (!row) {
+        row = { id: crypto.randomUUID(), account_id: a.p_account_id, contact_id: a.p_contact_id, answers: {}, ready_to_book: false }
+        tables.lead_qualification.push(row)
+      }
+      if (a.p_key) (row.answers as Record<string, string>)[a.p_key] = a.p_value ?? ''
+      if (a.p_ready !== null) row.ready_to_book = a.p_ready
+      row.score = a.p_score
+      row.status = a.p_status
+      return { data: row, error: null }
+    }
     return { data: null, error: null }
   }
   return { db: { from, rpc } as unknown as SupabaseClient, tables, rpcCalls }

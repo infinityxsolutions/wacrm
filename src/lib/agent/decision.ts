@@ -1,6 +1,7 @@
 import { HANDOFF_SENTINEL } from '@/lib/ai/defaults'
-import { EMPTY_MENU, matchByName, type AgentMenu, type MenuStage, type MenuTag } from '@/lib/agent/menu'
+import { EMPTY_MENU, matchByName, type AgentMenu, type MenuStage, type MenuTag } from './menu'
 import { parseLeadPhone } from './lead-phone'
+import { findField, normalizeAnswer, type QualField } from './qualification'
 
 // ============================================================
 // The AI does not act directly. It proposes a decision as JSON; this module
@@ -16,6 +17,8 @@ export type AgentAction =
   | { type: 'handoff'; reason: string }
   | { type: 'tag_contact'; tag: MenuTag }
   | { type: 'move_deal'; stage: MenuStage }
+  | { type: 'save_answer'; field: QualField; value: string }
+  | { type: 'ready_to_book' }
 
 export interface AgentDecision {
     /** Text to send to the customer (may be empty when handing over). */
@@ -68,7 +71,7 @@ function recoverReply(raw: string): string | null {
  * or slightly malformed response reaches the customer instead of silently
  * handing the chat to a person.
  */
-export function parseDecision(raw: string, menu: AgentMenu = EMPTY_MENU): AgentDecision {
+export function parseDecision(raw: string, menu: AgentMenu = EMPTY_MENU, fields: readonly QualField[] = []): AgentDecision {
     const decision: AgentDecision = { reply: '', actions: [], handoff: false, rejected: [] }
     if (raw.includes(HANDOFF_SENTINEL)) {
           decision.handoff = true
@@ -123,6 +126,15 @@ export function parseDecision(raw: string, menu: AgentMenu = EMPTY_MENU): AgentD
                   const stage = matchByName(menu.stages, a.stage)
                   if (stage) decision.actions.push({ type: 'move_deal', stage })
                   else decision.rejected.push(`move_deal: "${str(a.stage, 40)}" is not an allowed stage`)
+          } else if (a.type === 'save_answer') {
+                  const field = findField(fields, a.field)
+                  const value = field ? normalizeAnswer(field, a.value) : null
+                  if (field && value) decision.actions.push({ type: 'save_answer', field, value })
+                  else if (!field) decision.rejected.push(`save_answer: "${str(a.field, 40)}" is not a question you set up`)
+                  else decision.rejected.push(`save_answer: that answer does not fit "${field.label}"`)
+          } else if (a.type === 'ready_to_book') {
+                  if (fields.length > 0) decision.actions.push({ type: 'ready_to_book' })
+                  else decision.rejected.push('ready_to_book: lead qualification is not set up')
           } else if (a.type === 'handoff') {
                   decision.actions.push({ type: 'handoff', reason: str(a.reason, MAX_NOTE) || 'The AI asked for a person to take over.' })
           } else {

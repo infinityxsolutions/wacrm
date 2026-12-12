@@ -56,7 +56,8 @@
     "groupAutomation": "Centro de automatización",
     "groupGrowth": "Crecimiento",
     "socialPosts": "Publicaciones con fotos",
-    "priceList": "Lista de precios"
+    "priceList": "Lista de precios",
+    "leadQuestions": "Preguntas de leads"
   },
   "Header": {
     "dashboard": "Panel",
@@ -3161,6 +3162,15 @@
         "duplicate": "Ya tienes un servicio con ese nombre.",
         "not_found": "Precio no encontrado."
       }
+    },
+    "qualification": {
+      "errors": {
+        "invalid": "Revisa la pregunta, su tipo y sus opciones. Una pregunta de opciones necesita al menos dos.",
+        "duplicate": "Ya tienes una pregunta con ese nombre.",
+        "not_found": "Pregunta no encontrada.",
+        "too_many": "Puedes tener hasta 30 preguntas.",
+        "unknown_preset": "Conjunto inicial desconocido."
+      }
     }
   },
   "Billing": {
@@ -3798,5 +3808,57 @@
     "empty": "Aún no hay precios. Añade tu primer servicio arriba.",
     "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
     "confirmDelete": "¿Eliminar {name} de la lista de precios?"
+  },
+  "QualificationUi": {
+    "title": "Preguntas de leads",
+    "subtitle": "Lo que tu IA averigua de cada lead antes de una llamada o reserva. Pregunta una cosa a la vez en una conversación natural, guarda solo lo que el cliente dice de verdad y puntúa al lead.",
+    "adminOnly": "Solo los administradores de la cuenta pueden gestionar las preguntas.",
+    "loadFailed": "No se pudieron cargar tus preguntas.",
+    "startWith": "Empieza con una plantilla",
+    "startWithHint": "Añade un conjunto inicial que puedes editar. Las preguntas son instrucciones para la IA; reescríbelas en tu idioma si quieres.",
+    "preset": {
+      "clinic": "Clínica",
+      "detailing": "Detailing de autos",
+      "real_estate": "Inmobiliaria"
+    },
+    "addQuestion": "Añadir una pregunta",
+    "editQuestion": "Editar pregunta",
+    "rule": "Las preguntas obligatorias deciden cuándo un lead cuenta como cualificado. Las opcionales se hacen si hay tiempo.",
+    "label": "Nombre",
+    "labelPlaceholder": "Ubicación preferida",
+    "kind": "Tipo de respuesta",
+    "kinds": {
+      "text": "Texto libre",
+      "choice": "Una de tus opciones",
+      "yesno": "Sí o no"
+    },
+    "question": "Cómo debe preguntarlo la IA (opcional)",
+    "questionPlaceholder": "¿Qué sucursal te conviene más?",
+    "choices": "Opciones (una por línea, al menos dos)",
+    "choicesPlaceholder": "Depilación láser\nTratamiento de acné\nPigmentación",
+    "required": "Obligatoria",
+    "optional": "Opcional",
+    "paused": "En pausa",
+    "active": "Hacer esta pregunta",
+    "add": "Añadir",
+    "saveChanges": "Guardar cambios",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+    "confirmDelete": "¿Eliminar la pregunta \"{name}\"? Las respuestas ya guardadas se quedan con los contactos.",
+    "status": {
+      "new": "Nuevo",
+      "qualifying": "En calificación",
+      "qualified": "Cualificado",
+      "ready": "Listo para reservar"
+    },
+    "card": {
+      "title": "Calificación del lead",
+      "unknown": "Aún no preguntado",
+      "wantsToBook": "Dijo que quiere reservar"
+    }
   }
 }
