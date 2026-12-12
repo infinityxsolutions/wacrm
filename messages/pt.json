@@ -58,7 +58,8 @@
     "socialPosts": "Posts com fotos",
     "priceList": "Lista de preços",
     "leadQuestions": "Perguntas de leads",
-    "appointments": "Agendamentos"
+    "appointments": "Agendamentos",
+    "funnel": "Funil de vendas"
   },
   "Header": {
     "dashboard": "Painel",
@@ -3976,5 +3977,74 @@
       "failed": "Não enviado",
       "skipped": "Ignorado"
     }
+  },
+  "FunnelUi": {
+    "title": "Funil de vendas",
+    "subtitle": "Da primeira consulta à venda fechada, por canal e campanha.",
+    "loading": "Carregando o funil…",
+    "loadFailed": "Não foi possível carregar o funil. Tente novamente.",
+    "retry": "Tentar novamente",
+    "range": {
+      "label": "Período do relatório",
+      "days": "Últimos {days} dias"
+    },
+    "funnelTitle": "Funil",
+    "funnelHint": "Pessoas que entraram em contato pela primeira vez neste período e até onde chegaram. Cada etapa inclui todos que avançaram mais.",
+    "emptyFunnel": "Ainda não há leads novos neste período.",
+    "step": {
+      "leads": "Leads",
+      "qualified": "Qualificados",
+      "booked": "Agendados",
+      "won": "Ganhos"
+    },
+    "ofLeads": "{pct}% dos leads",
+    "ofPrevious": "{pct}% da etapa anterior",
+    "unconverted": "Não convertidos",
+    "unconvertedHint": "Leads sem agendamento e sem venda.",
+    "conversion": "De lead a venda",
+    "conversionHint": "{won} ganhos de {leads} leads.",
+    "wonValue": "Valor ganho",
+    "wonValueHint": "Negócios marcados como ganhos, destes leads.",
+    "openValue": "Negócios abertos",
+    "openValueHint": "Negócios ainda abertos, destes leads.",
+    "ceilingTitle": "O que está na mesa",
+    "ceilingText": "Até {amount} se os {count} leads não convertidos comprassem pelo preço de tabela médio de {price}. É um limite máximo, não uma previsão.",
+    "ceilingNone": "Todos os leads deste período já agendaram ou compraram.",
+    "ceilingNoPrices": "Adicione seus serviços à Lista de preços para ver quanto os leads não convertidos poderiam valer.",
+    "openPrices": "Abrir a Lista de preços",
+    "bySource": "Por canal",
+    "byCampaign": "Por campanha",
+    "byCampaignHint": "Os anúncios de cadastro do Facebook mostram o nome da campanha que a Meta envia com cada lead. O Instagram mostra a automação que captou o lead.",
+    "noCampaign": "Sem campanha",
+    "col": {
+      "source": "Canal",
+      "campaign": "Campanha",
+      "conversion": "De lead a venda"
+    },
+    "source": {
+      "facebook_lead_ad": "Anúncios de cadastro do Facebook",
+      "instagram": "Instagram",
+      "whatsapp": "WhatsApp",
+      "unknown": "Não registrado"
+    },
+    "lostTitle": "Leads para recuperar",
+    "lostHint": "Adicionados há mais de {hours} horas, sem agendamento e sem venda. Os melhores primeiro.",
+    "lostEmpty": "Nenhum lead para recuperar agora.",
+    "lost": {
+      "name": "Lead",
+      "source": "Canal",
+      "added": "Adicionado",
+      "score": "Pontuação",
+      "openChat": "Abrir conversa",
+      "dealLost": "Negócio perdido",
+      "optedOut": "Não quer acompanhamentos"
+    },
+    "qualification": {
+      "new": "Novo",
+      "qualifying": "Em qualificação",
+      "qualified": "Qualificado",
+      "ready": "Pronto para agendar"
+    },
+    "unnamed": "Sem nome"
   }
 }

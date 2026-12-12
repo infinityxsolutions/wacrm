@@ -146,6 +146,11 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
     leadgen_id: value.leadgen_id,
     form_id: lead.formId,
     ad_id: lead.adId,
+    campaign_id: lead.campaignId,
+    campaign_name: lead.campaignName,
+    adset_name: lead.adsetName,
+    ad_name: lead.adName,
+    platform: lead.platform,
     page_id: value.page_id,
     field_data: lead.fieldData,
   })

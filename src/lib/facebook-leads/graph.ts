@@ -48,26 +48,62 @@ export interface FetchedLead {
   id: string
   formId: string | null
   adId: string | null
+  campaignId: string | null
+  campaignName: string | null
+  adsetName: string | null
+  adName: string | null
+  platform: string | null
   createdTime: string | null
   fieldData: LeadFieldDatum[]
 }
 
-/** Fetches one lead's full submitted-form data by its leadgen_id (from the webhook payload). */
+interface RawLead {
+  id: string
+  form_id?: string
+  ad_id?: string
+  campaign_id?: string
+  campaign_name?: string
+  adset_name?: string
+  ad_name?: string
+  platform?: string
+  created_time?: string
+  field_data?: LeadFieldDatum[]
+}
+
+const BASE_LEAD_FIELDS = 'id,form_id,ad_id,created_time,field_data'
+const ATTRIBUTION_FIELDS = 'campaign_id,campaign_name,adset_name,ad_name,platform'
+
+/** Meta caps stored names; keep them well inside the column limit. */
+const trimName = (v: string | undefined): string | null => {
+  const t = v?.trim()
+  return t ? t.slice(0, 300) : null
+}
+
+/**
+ * Fetches one lead's full submitted-form data by its leadgen_id (from the webhook
+ * payload). It also asks for the campaign, ad set and ad names so results can be
+ * grouped by campaign. Those extra fields can be refused when the token lacks
+ * ads access, so the lead is retried with the basic fields rather than lost.
+ */
 export async function fetchLead(leadgenId: string, pageAccessToken: string): Promise<FetchedLead> {
-  const data = (await graphFetch(
-    `/${leadgenId}?fields=id,form_id,ad_id,created_time,field_data`,
-    pageAccessToken,
-  )) as {
-    id: string
-    form_id?: string
-    ad_id?: string
-    created_time?: string
-    field_data?: LeadFieldDatum[]
+  let data: RawLead
+  try {
+    data = (await graphFetch(
+      `/${leadgenId}?fields=${BASE_LEAD_FIELDS},${ATTRIBUTION_FIELDS}`,
+      pageAccessToken,
+    )) as RawLead
+  } catch {
+    data = (await graphFetch(`/${leadgenId}?fields=${BASE_LEAD_FIELDS}`, pageAccessToken)) as RawLead
   }
   return {
     id: data.id,
     formId: data.form_id ?? null,
     adId: data.ad_id ?? null,
+    campaignId: data.campaign_id ?? null,
+    campaignName: trimName(data.campaign_name),
+    adsetName: trimName(data.adset_name),
+    adName: trimName(data.ad_name),
+    platform: trimName(data.platform)?.slice(0, 40) ?? null,
     createdTime: data.created_time ?? null,
     fieldData: data.field_data ?? [],
   }

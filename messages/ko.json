@@ -58,7 +58,8 @@
     "socialPosts": "사진 게시물",
     "priceList": "가격표",
     "leadQuestions": "리드 질문",
-    "appointments": "예약"
+    "appointments": "예약",
+    "funnel": "영업 퍼널"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -3976,5 +3977,74 @@
       "failed": "전송 안 됨",
       "skipped": "건너뜀"
     }
+  },
+  "FunnelUi": {
+    "title": "영업 퍼널",
+    "subtitle": "첫 문의부터 판매 성사까지, 채널과 캠페인별로 확인하세요.",
+    "loading": "퍼널을 불러오는 중…",
+    "loadFailed": "퍼널을 불러올 수 없습니다. 다시 시도해 주세요.",
+    "retry": "다시 시도",
+    "range": {
+      "label": "보고서 기간",
+      "days": "최근 {days}일"
+    },
+    "funnelTitle": "퍼널",
+    "funnelHint": "이 기간에 처음 연락한 사람들과 그들이 어디까지 갔는지 보여줍니다. 각 단계에는 그 이후 단계까지 간 모든 사람이 포함됩니다.",
+    "emptyFunnel": "이 기간에는 아직 새 리드가 없습니다.",
+    "step": {
+      "leads": "리드",
+      "qualified": "적격",
+      "booked": "예약",
+      "won": "성사"
+    },
+    "ofLeads": "리드의 {pct}%",
+    "ofPrevious": "이전 단계의 {pct}%",
+    "unconverted": "미전환",
+    "unconvertedHint": "예약도 판매도 없는 리드입니다.",
+    "conversion": "리드에서 판매까지",
+    "conversionHint": "리드 {leads}건 중 {won}건 성사.",
+    "wonValue": "성사 금액",
+    "wonValueHint": "이 리드들의 성사 처리된 딜입니다.",
+    "openValue": "진행 중인 딜",
+    "openValueHint": "이 리드들의 아직 진행 중인 딜입니다.",
+    "ceilingTitle": "놓치고 있는 기회",
+    "ceilingText": "미전환 리드 {count}건이 모두 평균 정가 {price}에 구매한다면 최대 {amount}입니다. 예측이 아니라 상한선입니다.",
+    "ceilingNone": "이 기간의 모든 리드가 예약했거나 구매했습니다.",
+    "ceilingNoPrices": "가격표에 서비스를 추가하면 미전환 리드의 잠재 가치를 볼 수 있습니다.",
+    "openPrices": "가격표 열기",
+    "bySource": "채널별",
+    "byCampaign": "캠페인별",
+    "byCampaignHint": "페이스북 리드 광고는 Meta가 리드마다 보내는 캠페인 이름을 보여주고, 인스타그램은 리드를 받은 자동화를 보여줍니다.",
+    "noCampaign": "캠페인 없음",
+    "col": {
+      "source": "채널",
+      "campaign": "캠페인",
+      "conversion": "리드에서 판매까지"
+    },
+    "source": {
+      "facebook_lead_ad": "페이스북 리드 광고",
+      "instagram": "인스타그램",
+      "whatsapp": "WhatsApp",
+      "unknown": "기록 없음"
+    },
+    "lostTitle": "되찾을 리드",
+    "lostHint": "{hours}시간 넘게 전에 추가되었고 예약도 판매도 없는 리드입니다. 가능성 높은 순입니다.",
+    "lostEmpty": "지금은 되찾을 리드가 없습니다.",
+    "lost": {
+      "name": "리드",
+      "source": "채널",
+      "added": "추가일",
+      "score": "점수",
+      "openChat": "채팅 열기",
+      "dealLost": "딜 실패",
+      "optedOut": "후속 연락 수신 거부"
+    },
+    "qualification": {
+      "new": "신규",
+      "qualifying": "적격 확인 중",
+      "qualified": "적격",
+      "ready": "예약 준비됨"
+    },
+    "unnamed": "이름 없음"
   }
 }
