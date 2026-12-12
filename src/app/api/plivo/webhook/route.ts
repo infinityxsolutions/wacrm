@@ -5,6 +5,9 @@ import { buildVoiceTurnXml, buildHangupXml, buildUnavailableXml } from '@/lib/pl
 import { startCallRecording } from '@/lib/plivo/client'
 import { extractCallbackRequest } from '@/lib/plivo/extract-callback'
 import type { ChatMessage } from '@/lib/ai/types'
+import { callbackOpening, handleCallbackTurn, type CallbackCallRow } from '@/lib/callbacks/callback-turn'
+import { buildPostCallDeps } from '@/lib/callbacks/deps'
+import { finalizeCallbackCall } from '@/lib/callbacks/post-call'
 
 function xmlResponse(xml: string) {
   // Plivo's XML parser takes its charset from the HTTP header, not just
@@ -131,6 +134,14 @@ export async function POST(req: Request) {
       if (status === 'completed') {
         await createCallbackTaskIfRequested(db, existingCallId)
       }
+
+      // AI call-back calls: save the summary and quote, create a task if the AI handed over,
+      // or schedule a retry when nobody answered. A no-op for every other call. Best-effort.
+      try {
+        await finalizeCallbackCall(buildPostCallDeps(db), existingCallId)
+      } catch (err) {
+        console.error('[plivo/webhook] call-back wrap-up failed', err)
+      }
     }
     return new NextResponse(null, { status: 200 })
   }
@@ -231,7 +242,7 @@ export async function POST(req: Request) {
   const callerSpeech = fields.Speech ?? ''
   const { data: callRow } = await db
     .from('calls')
-    .select('id, account_id, contact_id, ai_transcript')
+    .select('id, account_id, contact_id, ai_transcript, callback_attempt_id, ai_state')
     .eq('id', existingCallId)
     .maybeSingle()
   if (!callRow) return xmlResponse(buildUnavailableXml())
@@ -254,7 +265,11 @@ export async function POST(req: Request) {
     //    already been appended to the transcript.
     if (transcriptSoFar.length === 0) {
       const config = await loadDecryptedPlivoConfig(callRow.account_id)
-      const greeting = await greetingForCall(db, callRow.account_id, 'outbound')
+      // An AI call-back opens with its own fixed script: it says it is an AI, why it is calling and
+      // the benefit of talking to it. Every other outbound call keeps the generic greeting.
+      const greeting = callRow.callback_attempt_id
+        ? { speakText: await callbackOpening(db, callRow as CallbackCallRow), shouldHangup: false }
+        : await greetingForCall(db, callRow.account_id, 'outbound')
       if (!greeting) return xmlResponse(buildUnavailableXml())
 
       await appendTranscript(db, callRow.id, { role: 'assistant', content: greeting.speakText })
@@ -288,14 +303,19 @@ export async function POST(req: Request) {
   const transcript = transcriptSoFar
   await appendTranscript(db, callRow.id, { role: 'user', content: callerSpeech })
 
-  const turn = await handleVoiceTurn({
-    db,
-    accountId: callRow.account_id,
-    callId: callRow.id,
-    contactId: callRow.contact_id,
-    transcript,
-    callerSpeech,
-  })
+  const turn = callRow.callback_attempt_id
+    ? await handleCallbackTurn({ db, call: callRow as CallbackCallRow, transcript, callerSpeech }).then((t) => ({
+        speakText: t.speak,
+        shouldHangup: t.hangup,
+      }))
+    : await handleVoiceTurn({
+        db,
+        accountId: callRow.account_id,
+        callId: callRow.id,
+        contactId: callRow.contact_id,
+        transcript,
+        callerSpeech,
+      })
 
   await appendTranscript(db, callRow.id, { role: 'assistant', content: turn.speakText })
 

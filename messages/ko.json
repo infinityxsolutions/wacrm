@@ -60,7 +60,8 @@
     "leadQuestions": "리드 질문",
     "appointments": "예약",
     "funnel": "영업 퍼널",
-    "captureLeads": "웹사이트·Google 리드"
+    "captureLeads": "웹사이트·Google 리드",
+    "callbacks": "AI 콜백"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -3190,6 +3191,11 @@
       "errors": {
         "invalid": "허용된 웹사이트(https://example.com 같은 전체 주소, 최대 10개)와 국가 코드(숫자만, 예: 91)를 확인해 주세요."
       }
+    },
+    "callbacks": {
+      "errors": {
+        "invalid": "통화 시간(시작이 종료보다 빨라야 함), 시간대, 숫자를 확인하세요."
+      }
     }
   },
   "Billing": {
@@ -4115,5 +4121,79 @@
     },
     "unnamed": "이름 없음",
     "noCampaign": "캠페인 없음"
+  },
+  "CallbacksUi": {
+    "title": "AI 콜백",
+    "subtitle": "누군가 정보를 요청하며 전화번호를 남기면 AI가 먼저 메시지를 보낸 뒤 전화합니다. AI임을 분명히 밝히고, 가격표에 있는 금액으로만 안내합니다.",
+    "loading": "불러오는 중...",
+    "loadFailed": "콜백 설정을 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "saved": "설정이 저장되었습니다",
+    "saveFailed": "저장하지 못했습니다. 값을 확인하고 다시 시도하세요.",
+    "copied": "복사했습니다",
+    "copy": "복사",
+    "save": "설정 저장",
+    "enabled": "통화가 켜져 있습니다",
+    "disabled": "통화가 꺼져 있습니다. 메시지도 전화도 보내지 않습니다.",
+    "killHint": "끄면 대기 중인 모든 메시지와 전화가 즉시 중단됩니다.",
+    "turnedOn": "AI 콜백을 켰습니다",
+    "turnedOff": "AI 콜백을 껐습니다",
+    "checksTitle": "전화하기 전에 필요한 것",
+    "checksHint": "아래 항목이 모두 준비되어야 전화합니다.",
+    "checkTemplateOk": "메시지 템플릿 \"{name}\"이(가) 승인되었습니다",
+    "checkTemplateNo": "메시지 템플릿 \"{name}\"이(가) 아직 승인되지 않았습니다. 승인된 메시지가 없으면 전화하지 않습니다.",
+    "checkVoiceOk": "음성 통화가 설정되었습니다",
+    "checkVoiceNo": "음성 통화가 설정되지 않았습니다. 설정의 음성 통화에서 Plivo를 연결하세요.",
+    "checkAiOk": "AI 에이전트가 설정되었습니다",
+    "checkAiNo": "AI 에이전트가 설정되지 않았습니다. AI 에이전트에서 설정하세요.",
+    "checkPricesOk": "가격표에 항목이 있습니다",
+    "checkPricesNo": "가격이 없어 AI가 어떤 금액도 안내하지 않습니다. 가격표에서 추가하세요.",
+    "whoTitle": "콜백 대상",
+    "whoHint": "켜 둔 경로에서 정보를 요청하며 번호를 남긴 사람에게만 합니다.",
+    "source": {
+      "facebook_lead_ad": "Facebook 리드 광고",
+      "website": "웹사이트 양식",
+      "google_lead_form": "Google 리드 양식",
+      "instagram": "Instagram 채팅"
+    },
+    "hoursTitle": "통화 가능 시간",
+    "hoursHint": "이 시간 안에서만 전화합니다. 시간 밖의 문의는 다음 날 아침까지 기다립니다.",
+    "timezone": "시간대",
+    "from": "시작",
+    "to": "종료",
+    "timingTitle": "시간 설정",
+    "delay": "메시지 후 전화까지 걸리는 시간(분)",
+    "attempts": "전화 시도 횟수 (1~3)",
+    "retryAfter": "재시도까지 대기 시간(분)",
+    "messageTitle": "먼저 보내는 메시지",
+    "messageHint": "모든 통화는 승인된 WhatsApp 메시지로 시작합니다. 전화하는 이유와 혜택을 알려 줍니다.",
+    "businessName": "AI가 사용할 사업체 이름",
+    "templateName": "템플릿 이름",
+    "language": "언어",
+    "templateBody": "Meta에 제출할 템플릿 문구",
+    "templateBodyHint": "템플릿에서 이 문구로 만들고 Meta의 승인을 기다리세요.",
+    "rulesTitle": "AI가 항상 지키는 것",
+    "rule1": "AI임과 전화하는 이유를 밝히고, 통화가 녹음될 수 있음을 알립니다.",
+    "rule2": "가격표의 금액만 안내하며 비공개 최저가 아래로는 절대 내려가지 않습니다.",
+    "rule3": "전화하지 말라고 하면 즉시 멈추고 다시는 전화하지 않습니다.",
+    "rule4": "불만, 환불, 확실하지 않은 내용은 팀에 넘깁니다.",
+    "recentTitle": "최근 콜백",
+    "recentEmpty": "아직 콜백이 없습니다.",
+    "colContact": "연락처",
+    "colSource": "경로",
+    "colStatus": "상태",
+    "colResult": "결과",
+    "colWhen": "시간",
+    "status": {
+      "queued": "대기 중",
+      "notice_sent": "메시지 발송됨",
+      "calling": "통화 중",
+      "completed": "완료",
+      "no_answer": "응답 없음",
+      "skipped": "건너뜀",
+      "failed": "실패",
+      "opted_out": "수신 거부"
+    },
+    "handedOver": "사람이 필요함"
   }
 }

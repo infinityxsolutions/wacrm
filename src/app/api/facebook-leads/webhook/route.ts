@@ -6,8 +6,8 @@ import { fetchLead, extractContactFields } from '@/lib/facebook-leads/graph'
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
-import { pickServiceFromFields, sendFirstTouch } from '@/lib/first-touch/first-touch'
-import { buildFirstTouchDeps } from '@/lib/first-touch/deps'
+import { pickServiceFromFields } from '@/lib/first-touch/first-touch'
+import { onNewLead } from '@/lib/callbacks/new-lead'
 
 /**
  * Meta's Page-level webhook verification handshake (same `hub.mode` /
@@ -177,10 +177,7 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
   // is recorded in the first-touch log and must never lose the lead we just saved.
   if (contactId) {
     try {
-      await sendFirstTouch(
-        buildFirstTouchDeps(db),
-        { accountId: lookup.accountId, contactId, source: 'facebook_lead_ad', service: pickServiceFromFields(lead.fieldData) },
-      )
+      await onNewLead(db, { accountId: lookup.accountId, contactId, source: 'facebook_lead_ad', service: pickServiceFromFields(lead.fieldData) })
     } catch (err) {
       console.error('[facebook-leads/webhook] first touch failed:', err instanceof Error ? err.message : err)
     }

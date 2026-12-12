@@ -60,7 +60,8 @@
     "leadQuestions": "Lead questions",
     "appointments": "Appointments",
     "funnel": "Sales funnel",
-    "captureLeads": "Website & Google leads"
+    "captureLeads": "Website & Google leads",
+    "callbacks": "AI call-backs"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -3190,6 +3191,11 @@
       "errors": {
         "invalid": "Check the allowed websites (full addresses such as https://example.com, up to 10) and the country code (digits only, for example 91)."
       }
+    },
+    "callbacks": {
+      "errors": {
+        "invalid": "Check the calling hours (the start must be before the end), the time zone, and the numbers."
+      }
     }
   },
   "Billing": {
@@ -4115,5 +4121,79 @@
     },
     "unnamed": "Unnamed",
     "noCampaign": "No campaign"
+  },
+  "CallbacksUi": {
+    "title": "AI call-backs",
+    "subtitle": "When someone leaves their number asking for information, the AI messages them first, then calls. It says plainly that it is an AI, and quotes only from your price list.",
+    "loading": "Loading...",
+    "loadFailed": "Could not load the call-back settings.",
+    "retry": "Try again",
+    "saved": "Settings saved",
+    "saveFailed": "Could not save. Check the values and try again.",
+    "copied": "Copied",
+    "copy": "Copy",
+    "save": "Save settings",
+    "enabled": "Calling is on",
+    "disabled": "Calling is off. Nothing is sent or dialled.",
+    "killHint": "Switch off to stop every pending message and call straight away.",
+    "turnedOn": "AI call-backs switched on",
+    "turnedOff": "AI call-backs switched off",
+    "checksTitle": "Before it can call",
+    "checksHint": "A lead is only called when all of these are in place.",
+    "checkTemplateOk": "Message template \"{name}\" is approved",
+    "checkTemplateNo": "Message template \"{name}\" is not approved yet. No approved message means no call.",
+    "checkVoiceOk": "Voice calling is set up",
+    "checkVoiceNo": "Voice calling is not set up. Connect Plivo in Settings, Voice calling.",
+    "checkAiOk": "The AI agent is set up",
+    "checkAiNo": "The AI agent is not set up. Set it up in AI Agents.",
+    "checkPricesOk": "Your price list has items",
+    "checkPricesNo": "No prices yet, so the AI will not quote any price. Add them in Price list.",
+    "whoTitle": "Who gets a call-back",
+    "whoHint": "Only people who left their number asking for information, from the sources you switch on.",
+    "source": {
+      "facebook_lead_ad": "Facebook lead ads",
+      "website": "Website form",
+      "google_lead_form": "Google lead forms",
+      "instagram": "Instagram chats"
+    },
+    "hoursTitle": "Calling hours",
+    "hoursHint": "Calls are only placed inside these hours. A lead outside them waits for the next morning.",
+    "timezone": "Time zone",
+    "from": "From",
+    "to": "To",
+    "timingTitle": "Timing",
+    "delay": "Minutes between the message and the call",
+    "attempts": "Call attempts (1 to 3)",
+    "retryAfter": "Minutes before trying again",
+    "messageTitle": "The message that comes first",
+    "messageHint": "Every call starts with this approved WhatsApp message: the reason for calling and the benefit.",
+    "businessName": "Business name the AI uses",
+    "templateName": "Template name",
+    "language": "Language",
+    "templateBody": "Text to submit to Meta for this template",
+    "templateBodyHint": "Create it in Templates with this text and wait for Meta to approve it.",
+    "rulesTitle": "What the AI always does",
+    "rule1": "Says it is an AI and why it is calling, and that the call may be recorded.",
+    "rule2": "Quotes only prices from your price list and never goes below your private minimum.",
+    "rule3": "Stops at once when the person says not to call again, and never calls them again.",
+    "rule4": "Hands over to your team for complaints, refunds or anything it is unsure about.",
+    "recentTitle": "Recent call-backs",
+    "recentEmpty": "No call-backs yet.",
+    "colContact": "Contact",
+    "colSource": "Source",
+    "colStatus": "Status",
+    "colResult": "Result",
+    "colWhen": "When",
+    "status": {
+      "queued": "Waiting",
+      "notice_sent": "Message sent",
+      "calling": "Calling",
+      "completed": "Done",
+      "no_answer": "No answer",
+      "skipped": "Skipped",
+      "failed": "Failed",
+      "opted_out": "Opted out"
+    },
+    "handedOver": "Needs a person"
   }
 }

@@ -60,7 +60,8 @@
     "leadQuestions": "Preguntas de leads",
     "appointments": "Citas",
     "funnel": "Embudo de ventas",
-    "captureLeads": "Leads web y Google"
+    "captureLeads": "Leads web y Google",
+    "callbacks": "Llamadas con IA"
   },
   "Header": {
     "dashboard": "Panel",
@@ -3190,6 +3191,11 @@
       "errors": {
         "invalid": "Revisa los sitios web permitidos (direcciones completas como https://example.com, hasta 10) y el código de país (solo dígitos, por ejemplo 91)."
       }
+    },
+    "callbacks": {
+      "errors": {
+        "invalid": "Revisa el horario de llamadas (el inicio debe ser anterior al final), la zona horaria y los números."
+      }
     }
   },
   "Billing": {
@@ -4115,5 +4121,79 @@
     },
     "unnamed": "Sin nombre",
     "noCampaign": "Sin campaña"
+  },
+  "CallbacksUi": {
+    "title": "Llamadas automáticas con IA",
+    "subtitle": "Cuando alguien deja su número pidiendo información, la IA le escribe primero y luego lo llama. Dice claramente que es una IA y solo cotiza con tu lista de precios.",
+    "loading": "Cargando...",
+    "loadFailed": "No se pudo cargar la configuración.",
+    "retry": "Reintentar",
+    "saved": "Configuración guardada",
+    "saveFailed": "No se pudo guardar. Revisa los valores e inténtalo de nuevo.",
+    "copied": "Copiado",
+    "copy": "Copiar",
+    "save": "Guardar configuración",
+    "enabled": "Las llamadas están activadas",
+    "disabled": "Las llamadas están desactivadas. No se envía ni se llama a nadie.",
+    "killHint": "Desactívalo para detener al instante todos los mensajes y llamadas pendientes.",
+    "turnedOn": "Llamadas con IA activadas",
+    "turnedOff": "Llamadas con IA desactivadas",
+    "checksTitle": "Antes de poder llamar",
+    "checksHint": "Solo se llama a un contacto cuando todo esto está listo.",
+    "checkTemplateOk": "La plantilla de mensaje \"{name}\" está aprobada",
+    "checkTemplateNo": "La plantilla de mensaje \"{name}\" aún no está aprobada. Sin mensaje aprobado no hay llamada.",
+    "checkVoiceOk": "Las llamadas de voz están configuradas",
+    "checkVoiceNo": "Las llamadas de voz no están configuradas. Conecta Plivo en Ajustes, Llamadas de voz.",
+    "checkAiOk": "El agente de IA está configurado",
+    "checkAiNo": "El agente de IA no está configurado. Configúralo en Agentes de IA.",
+    "checkPricesOk": "Tu lista de precios tiene artículos",
+    "checkPricesNo": "Aún no hay precios, así que la IA no dará ningún precio. Agrégalos en Lista de precios.",
+    "whoTitle": "Quién recibe una llamada",
+    "whoHint": "Solo quienes dejaron su número pidiendo información, desde las fuentes que actives.",
+    "source": {
+      "facebook_lead_ad": "Anuncios de clientes potenciales de Facebook",
+      "website": "Formulario del sitio web",
+      "google_lead_form": "Formularios de Google",
+      "instagram": "Chats de Instagram"
+    },
+    "hoursTitle": "Horario de llamadas",
+    "hoursHint": "Las llamadas solo se hacen dentro de este horario. Un contacto fuera de él espera a la mañana siguiente.",
+    "timezone": "Zona horaria",
+    "from": "Desde",
+    "to": "Hasta",
+    "timingTitle": "Tiempos",
+    "delay": "Minutos entre el mensaje y la llamada",
+    "attempts": "Intentos de llamada (1 a 3)",
+    "retryAfter": "Minutos antes de reintentar",
+    "messageTitle": "El mensaje que va primero",
+    "messageHint": "Cada llamada empieza con este mensaje aprobado de WhatsApp: el motivo de la llamada y el beneficio.",
+    "businessName": "Nombre del negocio que usa la IA",
+    "templateName": "Nombre de la plantilla",
+    "language": "Idioma",
+    "templateBody": "Texto para enviar a Meta como plantilla",
+    "templateBodyHint": "Créala en Plantillas con este texto y espera a que Meta la apruebe.",
+    "rulesTitle": "Lo que la IA siempre hace",
+    "rule1": "Dice que es una IA y por qué llama, y avisa que la llamada puede grabarse.",
+    "rule2": "Solo da precios de tu lista y nunca baja de tu mínimo privado.",
+    "rule3": "Se detiene de inmediato si la persona pide que no la llamen más, y no vuelve a llamarla.",
+    "rule4": "Pasa el caso a tu equipo ante quejas, reembolsos o cualquier duda.",
+    "recentTitle": "Llamadas recientes",
+    "recentEmpty": "Aún no hay llamadas.",
+    "colContact": "Contacto",
+    "colSource": "Fuente",
+    "colStatus": "Estado",
+    "colResult": "Resultado",
+    "colWhen": "Cuándo",
+    "status": {
+      "queued": "En espera",
+      "notice_sent": "Mensaje enviado",
+      "calling": "Llamando",
+      "completed": "Listo",
+      "no_answer": "Sin respuesta",
+      "skipped": "Omitido",
+      "failed": "Falló",
+      "opted_out": "No quiere llamadas"
+    },
+    "handedOver": "Requiere una persona"
   }
 }
