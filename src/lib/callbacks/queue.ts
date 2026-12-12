@@ -1,3 +1,4 @@
+import { isAiPaused } from '@/lib/ai-controls/controls'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { checkEligibility, describeSkip } from './eligibility'
 import { businessLabel, noticeParams } from './script'
@@ -31,6 +32,7 @@ export async function enqueueCallback(
 ): Promise<EnqueueResult> {
   const settings = await loadCallbackSettings(db, a.accountId)
   if (!settings.enabled) return 'off'
+  if (await isAiPaused(db, a.accountId)) return 'off'
   if (!(settings.sources as string[]).includes(a.source)) return 'source_off'
   const now = a.now ?? new Date()
 
@@ -122,6 +124,8 @@ export async function runDueCallbacks(deps: RunDeps): Promise<RunSummary> {
       let settings = settingsCache.get(row.account_id)
       if (!settings) {
         settings = await loadCallbackSettings(deps.db, row.account_id)
+        // Paused behaves exactly like switching call-backs off: the pending attempt ends at this step.
+        if (await isAiPaused(deps.db, row.account_id)) settings = { ...settings, enabled: false }
         settingsCache.set(row.account_id, settings)
       }
       const outcome = await processAttempt(deps, row, settings, now)

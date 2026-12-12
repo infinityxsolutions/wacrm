@@ -61,7 +61,8 @@
     "appointments": "예약",
     "funnel": "영업 퍼널",
     "captureLeads": "웹사이트·Google 리드",
-    "callbacks": "AI 콜백"
+    "callbacks": "AI 콜백",
+    "aiControl": "AI 제어"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -3196,6 +3197,12 @@
       "errors": {
         "invalid": "통화 시간(시작이 종료보다 빨라야 함), 시간대, 숫자를 확인하세요."
       }
+    },
+    "aiControls": {
+      "errors": {
+        "invalid": "요청을 확인하고 다시 시도하세요.",
+        "saveFailed": "변경 사항을 저장하지 못했습니다. 다시 시도하세요."
+      }
     }
   },
   "Billing": {
@@ -4195,5 +4202,65 @@
       "opted_out": "수신 거부"
     },
     "handedOver": "사람이 필요함"
+  },
+  "AiControlUi": {
+    "title": "AI 제어",
+    "subtitle": "AI가 스스로 하는 모든 일을 한 번에 멈출 수 있는 스위치와, AI가 한 일의 기록입니다.",
+    "loading": "불러오는 중…",
+    "loadFailed": "AI 제어를 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "saveFailed": "저장하지 못했습니다. 다시 시도하세요.",
+    "running": "AI가 작동 중입니다",
+    "runningHint": "설정한 규칙 안에서 답장하고, 후속 연락을 하고, 전화합니다.",
+    "pausedTitle": "AI가 일시중지되었습니다",
+    "pausedSince": "{when}에 일시중지",
+    "pausedReason": "사유: {reason}",
+    "reasonLabel": "사유 (선택, 본인과 팀원만 볼 수 있음)",
+    "reasonPlaceholder": "예: 새 가격 확인 중",
+    "pause": "모든 AI 일시중지",
+    "resume": "AI 재개",
+    "pausedToast": "AI가 일시중지되었습니다.",
+    "resumedToast": "AI가 다시 작동합니다.",
+    "coversTitle": "일시중지로 멈추는 것",
+    "covers": [
+      "WhatsApp 및 Instagram AI 답장",
+      "새 리드에게 보내는 즉시 첫 메시지",
+      "답이 없는 사람에 대한 후속 연락",
+      "AI 콜백 및 AI 통화(진행 중인 통화 포함)"
+    ],
+    "keepsTitle": "멈추지 않는 것",
+    "keeps": [
+      "팀원이 받은편지함에서 읽고 답장하는 일",
+      "고객이 이미 예약한 일정의 알림",
+      "사람이 직접 시작한 모든 일"
+    ],
+    "adminOnly": "관리자만 AI를 일시중지하거나 재개할 수 있습니다.",
+    "activityTitle": "AI가 한 일",
+    "activityEmpty": "아직 없습니다. 답장, 인계, 첫 메시지, 통화, 일시중지 및 재개가 여기에 표시됩니다.",
+    "colWhen": "시각",
+    "colChannel": "채널",
+    "colWhat": "내용",
+    "colContact": "연락처",
+    "colDetail": "상세",
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "call": "통화",
+      "system": "시스템"
+    },
+    "kind": {
+      "reply": "답장함",
+      "handoff": "담당자에게 인계",
+      "blocked": "보류됨",
+      "paused": "일시중지",
+      "resumed": "재개",
+      "first_message": "첫 메시지",
+      "call_back": "콜백",
+      "capture_phone": "전화번호 확보",
+      "add_note": "메모 추가",
+      "save_answer": "답변 저장",
+      "ready_to_book": "예약 준비됨",
+      "book_appointment": "예약 완료"
+    }
   }
 }

@@ -55,6 +55,11 @@ describe('enqueueCallback', () => {
     expect(attempts(d)).toHaveLength(1)
     expect(attempts(d)[0]).toMatchObject({ status: 'queued', attempt_no: 1, service: 'ceramic coating', source: 'website' })
   })
+  it('queues nothing while the AI is paused', async () => {
+    const d = db(seed({ ai_controls: [{ account_id: A, paused: true }] }))
+    expect(await enqueueCallback(asClient(d), { accountId: A, contactId: C, source: 'website', now: OPEN })).toBe('off')
+    expect(attempts(d)).toHaveLength(0)
+  })
   it('does nothing while calling is off', async () => {
     const d = db(seed({ callback_settings: [settingsRow({ enabled: false })] }))
     expect(await enqueueCallback(asClient(d), { accountId: A, contactId: C, source: 'website' })).toBe('off')
@@ -189,5 +194,33 @@ describe('runDueCallbacks: rules are re-checked at every step', () => {
   it('only picks up attempts that are due', async () => {
     const d = db(seed({ callback_attempts: [queued({ run_at: new Date(OPEN.getTime() + 3_600_000).toISOString() })] }))
     expect((await runDueCallbacks(deps(d, OPEN))).examined).toBe(0)
+  })
+})
+
+describe('runDueCallbacks while the AI is paused', () => {
+  it('sends no notice and places no call, and ends the pending attempt', async () => {
+    const d = db(
+      seed({
+        ai_controls: [{ account_id: A, paused: true }],
+        callback_attempts: [{ id: 'a1', account_id: A, contact_id: C, source: 'website', status: 'queued', attempt_no: 1, run_at: OPEN.toISOString() }],
+      }),
+    )
+    const dp = deps(d, OPEN)
+    await runDueCallbacks(dp)
+    expect(dp.sendNotice).not.toHaveBeenCalled()
+    expect(dp.placeCall).not.toHaveBeenCalled()
+    expect(attempts(d)[0]!.status).toBe('skipped')
+  })
+
+  it('carries on normally once resumed', async () => {
+    const d = db(
+      seed({
+        ai_controls: [{ account_id: A, paused: false }],
+        callback_attempts: [{ id: 'a1', account_id: A, contact_id: C, source: 'website', status: 'queued', attempt_no: 1, run_at: OPEN.toISOString() }],
+      }),
+    )
+    const dp = deps(d, OPEN)
+    await runDueCallbacks(dp)
+    expect(dp.sendNotice).toHaveBeenCalledTimes(1)
   })
 })

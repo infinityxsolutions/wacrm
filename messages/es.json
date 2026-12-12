@@ -61,7 +61,8 @@
     "appointments": "Citas",
     "funnel": "Embudo de ventas",
     "captureLeads": "Leads web y Google",
-    "callbacks": "Llamadas con IA"
+    "callbacks": "Llamadas con IA",
+    "aiControl": "Control de la IA"
   },
   "Header": {
     "dashboard": "Panel",
@@ -3196,6 +3197,12 @@
       "errors": {
         "invalid": "Revisa el horario de llamadas (el inicio debe ser anterior al final), la zona horaria y los números."
       }
+    },
+    "aiControls": {
+      "errors": {
+        "invalid": "Revisa la solicitud e inténtalo de nuevo.",
+        "saveFailed": "No se pudo guardar el cambio. Inténtalo de nuevo."
+      }
     }
   },
   "Billing": {
@@ -4195,5 +4202,65 @@
       "opted_out": "No quiere llamadas"
     },
     "handedOver": "Requiere una persona"
+  },
+  "AiControlUi": {
+    "title": "Control de la IA",
+    "subtitle": "Un solo interruptor para todo lo que la IA hace por su cuenta y un registro de lo que hizo.",
+    "loading": "Cargando…",
+    "loadFailed": "No se pudieron cargar los controles de la IA.",
+    "retry": "Reintentar",
+    "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+    "running": "La IA está activa",
+    "runningHint": "Responde, hace seguimientos y llama dentro de las reglas que definiste.",
+    "pausedTitle": "La IA está en pausa",
+    "pausedSince": "En pausa {when}",
+    "pausedReason": "Motivo: {reason}",
+    "reasonLabel": "Motivo (opcional, solo lo ven tú y tu equipo)",
+    "reasonPlaceholder": "Por ejemplo: revisando los precios nuevos",
+    "pause": "Pausar toda la IA",
+    "resume": "Reanudar la IA",
+    "pausedToast": "La IA está en pausa.",
+    "resumedToast": "La IA vuelve a estar activa.",
+    "coversTitle": "Qué detiene una pausa",
+    "covers": [
+      "Respuestas de IA en WhatsApp e Instagram",
+      "El primer mensaje inmediato a nuevos leads",
+      "Seguimientos a quienes no respondieron",
+      "Llamadas de IA, incluida una llamada en curso"
+    ],
+    "keepsTitle": "Qué no detiene",
+    "keeps": [
+      "Tu equipo puede seguir leyendo y respondiendo en la bandeja",
+      "Recordatorios de citas que los clientes ya reservaron",
+      "Todo lo que una persona inicia a mano"
+    ],
+    "adminOnly": "Solo un administrador puede pausar o reanudar la IA.",
+    "activityTitle": "Lo que hizo la IA",
+    "activityEmpty": "Aún nada. Aquí aparecerán respuestas, traspasos, primeros mensajes, llamadas y cada pausa o reanudación.",
+    "colWhen": "Cuándo",
+    "colChannel": "Canal",
+    "colWhat": "Qué",
+    "colContact": "Contacto",
+    "colDetail": "Detalle",
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "call": "Llamada",
+      "system": "Sistema"
+    },
+    "kind": {
+      "reply": "Respondió",
+      "handoff": "Pasó a una persona",
+      "blocked": "Retenido",
+      "paused": "En pausa",
+      "resumed": "Reanudado",
+      "first_message": "Primer mensaje",
+      "call_back": "Devolución de llamada",
+      "capture_phone": "Obtuvo un teléfono",
+      "add_note": "Añadió una nota",
+      "save_answer": "Guardó una respuesta",
+      "ready_to_book": "Listo para reservar",
+      "book_appointment": "Reservó una cita"
+    }
   }
 }

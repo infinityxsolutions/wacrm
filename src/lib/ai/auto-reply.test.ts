@@ -4,6 +4,8 @@ import type { AiConfig } from './types'
 // Shared, hoisted mock state so the module mocks can close over it.
 const h = vi.hoisted(() => ({
   loadAiConfig: vi.fn(),
+  isAiPaused: vi.fn(),
+  logAiActivity: vi.fn(),
   buildConversationContext: vi.fn(),
   retrieveKnowledge: vi.fn(),
   generateReply: vi.fn(),
@@ -29,6 +31,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
+vi.mock('@/lib/ai-controls/controls', () => ({ isAiPaused: h.isAiPaused, logAiActivity: h.logAiActivity }))
 // SaaS plan checks: the real `remaining` helper, a controllable loader.
 vi.mock('@/lib/billing/entitlements', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/billing/entitlements')>()),
@@ -140,6 +143,9 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
 }
 
 beforeEach(() => {
+  h.isAiPaused.mockReset()
+  h.isAiPaused.mockResolvedValue(false)
+  h.logAiActivity.mockReset()
   h.loadBookingContext.mockResolvedValue(null)
   h.state.conv = {
     assigned_agent_id: null,
@@ -182,6 +188,22 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     ])
     expect(h.engineSendText).toHaveBeenCalledWith(
       expect.objectContaining({ conversationId: 'conv-1', text: 'Hello!' }),
+    )
+  })
+
+  it('sends nothing and generates nothing while the AI is paused for the account', async () => {
+    h.isAiPaused.mockResolvedValue(true)
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.state.rpcCalls).toEqual([])
+  })
+
+  it('records what the AI sent in the activity log', async () => {
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.logAiActivity).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ channel: 'whatsapp', kind: 'reply', detail: 'Hello!' }),
     )
   })
 

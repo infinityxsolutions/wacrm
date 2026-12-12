@@ -1,3 +1,4 @@
+import { isAiPaused } from '@/lib/ai-controls/controls'
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
@@ -31,6 +32,7 @@ export async function GET(request: Request) {
   const summary = await scanNurtureCandidates({
         db,
         isEnabled: async (c) => {
+                if (await isAiPaused(db, c.accountId)) return false
                 // Someone with a booking (or just served) is not chased to book.
                 if (c.contactId && (await hasActiveBooking(db, c.accountId, c.contactId, new Date()))) return false
                 if (c.channel === 'whatsapp') {
