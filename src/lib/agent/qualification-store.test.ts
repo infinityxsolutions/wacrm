@@ -5,7 +5,7 @@ import { loadLeadQualification, loadQualificationFields, recordQualification } f
 import type { QualField } from './qualification'
 
 const field = (key: string, over: Partial<QualField> = {}): QualField => ({ id: key, key, label: key, question: '', kind: 'text', choices: [], required: true, ...over })
-const fields = [field('treatment'), field('location')]
+const fields = [field('service'), field('location')]
 
 function fakeDb(row: unknown, rpcError: unknown = null) {
   const rpc = vi.fn(async () => ({ error: rpcError }))
@@ -19,15 +19,15 @@ function fakeDb(row: unknown, rpcError: unknown = null) {
 
 describe('qualification store', () => {
   it('loads fields as QualFields and tolerates null choices', async () => {
-    const { db } = fakeDb([{ id: '1', key: 'treatment', label: 'T', question: '', kind: 'text', choices: null, required: true }])
-    expect(await loadQualificationFields(db, 'A')).toEqual([{ id: '1', key: 'treatment', label: 'T', question: '', kind: 'text', choices: [], required: true }])
+    const { db } = fakeDb([{ id: '1', key: 'service', label: 'T', question: '', kind: 'text', choices: null, required: true }])
+    expect(await loadQualificationFields(db, 'A')).toEqual([{ id: '1', key: 'service', label: 'T', question: '', kind: 'text', choices: [], required: true }])
   })
   it('returns an empty qualification when the contact has none', async () => {
     const { db } = fakeDb(null)
     expect(await loadLeadQualification(db, 'A', 'C')).toEqual({ answers: {}, ready: false, score: 0, status: 'new' })
   })
   it('merges the new answer into the current ones and sends the recomputed score', async () => {
-    const { db, rpc } = fakeDb({ answers: { treatment: 'Acne' }, ready_to_book: false, score: 35, status: 'qualifying' })
+    const { db, rpc } = fakeDb({ answers: { service: 'PPF' }, ready_to_book: false, score: 35, status: 'qualifying' })
     const r = await recordQualification(db, { accountId: 'A', contactId: 'C', fields, key: 'location', value: 'Indiranagar' })
     expect(r.ok).toBe(true)
     expect(rpc).toHaveBeenCalledWith('save_lead_answer', {
@@ -45,14 +45,14 @@ describe('qualification store', () => {
 describe('qualification actions', () => {
   it('saveAnswer needs a CRM contact', async () => {
     const { db, rpc } = fakeDb(null)
-    const r = await saveAnswer(db, { accountId: 'A', contactId: null, fields, field: fields[0]!, value: 'Acne' })
+    const r = await saveAnswer(db, { accountId: 'A', contactId: null, fields, field: fields[0]!, value: 'PPF' })
     expect(r.ok).toBe(false)
     expect(r.detail).toContain('no CRM contact')
     expect(rpc).not.toHaveBeenCalled()
   })
   it('saveAnswer and markReadyToBook log the score and status', async () => {
-    const { db } = fakeDb({ answers: { treatment: 'Acne', location: 'x' }, ready_to_book: false, score: 70, status: 'qualified' })
-    const a = await saveAnswer(db, { accountId: 'A', contactId: 'C', fields, field: fields[0]!, value: 'Acne' })
+    const { db } = fakeDb({ answers: { service: 'PPF', location: 'x' }, ready_to_book: false, score: 70, status: 'qualified' })
+    const a = await saveAnswer(db, { accountId: 'A', contactId: 'C', fields, field: fields[0]!, value: 'PPF' })
     expect(a).toMatchObject({ ok: true })
     expect(a.detail).toContain('score 70')
     const b = await markReadyToBook(db, { accountId: 'A', contactId: 'C', fields })

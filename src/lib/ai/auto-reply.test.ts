@@ -437,34 +437,34 @@ describe('dispatchInboundToAiReply — handoff', () => {
 
 
 describe('dispatchInboundToAiReply — lead qualification (agentic)', () => {
-  const treatment = { id: 'f1', key: 'treatment', label: 'Treatment', question: '', kind: 'choice' as const, choices: ['Acne', 'Laser'], required: true }
+  const service = { id: 'f1', key: 'service', label: 'Service', question: '', kind: 'choice' as const, choices: ['PPF', 'Ceramic coating'], required: true }
   const area = { id: 'f2', key: 'area', label: 'Area', question: '', kind: 'text' as const, choices: [], required: true }
 
-  beforeEach(() => h.loadQualificationFields.mockResolvedValue([treatment, area]))
+  beforeEach(() => h.loadQualificationFields.mockResolvedValue([service, area]))
 
   it('asks the model for a JSON decision and what to find out', async () => {
-    h.generateReply.mockResolvedValue({ text: JSON.stringify({ reply: 'Which treatment?', actions: [] }), handoff: false })
+    h.generateReply.mockResolvedValue({ text: JSON.stringify({ reply: 'Which service?', actions: [] }), handoff: false })
     await dispatchInboundToAiReply(ARGS)
     const prompt = h.generateReply.mock.calls[0][0].systemPrompt as string
     expect(prompt).toContain('Lead qualification.')
     expect(prompt).toContain('save_answer')
     expect(prompt).not.toContain('capture_phone')
-    expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Which treatment?' }))
+    expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Which service?' }))
   })
 
   it('saves a valid answer on the contact and sends only the reply text, not the JSON', async () => {
     h.generateReply.mockResolvedValue({
-      text: JSON.stringify({ reply: 'Got it. Which area are you in?', actions: [{ type: 'save_answer', field: 'treatment', value: 'acne' }, { type: 'ready_to_book' }] }),
+      text: JSON.stringify({ reply: 'Got it. Which area are you in?', actions: [{ type: 'save_answer', field: 'service', value: 'ppf' }, { type: 'ready_to_book' }] }),
       handoff: false,
     })
     await dispatchInboundToAiReply(ARGS)
-    expect(h.saveAnswer).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ accountId: 'acct-1', contactId: 'contact-1', field: treatment, value: 'Acne' }))
+    expect(h.saveAnswer).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ accountId: 'acct-1', contactId: 'contact-1', field: service, value: 'PPF' }))
     expect(h.markReadyToBook).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ contactId: 'contact-1' }))
     expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Got it. Which area are you in?' }))
   })
 
   it('ignores an answer that does not fit and still replies', async () => {
-    h.generateReply.mockResolvedValue({ text: JSON.stringify({ reply: 'Which one?', actions: [{ type: 'save_answer', field: 'treatment', value: 'botox' }] }), handoff: false })
+    h.generateReply.mockResolvedValue({ text: JSON.stringify({ reply: 'Which one?', actions: [{ type: 'save_answer', field: 'service', value: 'window tint' }] }), handoff: false })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     await dispatchInboundToAiReply(ARGS)
     expect(h.saveAnswer).not.toHaveBeenCalled()

@@ -2,7 +2,7 @@ import type { TemplatePayload } from '@/lib/whatsapp/template-validators'
 import type { AutopilotSetup, GeneratedDoc, ValidationResult } from './types'
 
 // ============================================================
-// Shared engine for the niche Autopilot packs (retail, clinics, real estate).
+// Shared engine for the niche Autopilot packs (retail, real estate and others).
 //
 // A pack is plain data plus a few small functions: its questionnaire fields,
 // pipeline, rules, hand-over triggers and WhatsApp templates. This module turns

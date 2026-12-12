@@ -3817,8 +3817,7 @@
     "startWith": "Empieza con una plantilla",
     "startWithHint": "Añade un conjunto inicial que puedes editar. Las preguntas son instrucciones para la IA; reescríbelas en tu idioma si quieres.",
     "preset": {
-      "clinic": "Clínica",
-      "detailing": "Detailing de autos",
+      "detailing": "Estudio de detailing",
       "real_estate": "Inmobiliaria"
     },
     "addQuestion": "Añadir una pregunta",
@@ -3835,7 +3834,7 @@
     "question": "Cómo debe preguntarlo la IA (opcional)",
     "questionPlaceholder": "¿Qué sucursal te conviene más?",
     "choices": "Opciones (una por línea, al menos dos)",
-    "choicesPlaceholder": "Depilación láser\nTratamiento de acné\nPigmentación",
+    "choicesPlaceholder": "Recubrimiento cerámico\nPPF\nDetailing interior",
     "required": "Obligatoria",
     "optional": "Opcional",
     "paused": "En pausa",

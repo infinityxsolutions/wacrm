@@ -3817,8 +3817,7 @@
     "startWith": "Start from a template",
     "startWithHint": "Adds a starter set you can edit. The questions are instructions to the AI; reword them in your own language if you like.",
     "preset": {
-      "clinic": "Clinic",
-      "detailing": "Car detailing",
+      "detailing": "Detailing studio",
       "real_estate": "Real estate"
     },
     "addQuestion": "Add a question",
@@ -3835,7 +3834,7 @@
     "question": "How the AI should ask it (optional)",
     "questionPlaceholder": "Which of our branches suits you best?",
     "choices": "Options (one per line, at least two)",
-    "choicesPlaceholder": "Laser hair removal\nAcne treatment\nPigmentation",
+    "choicesPlaceholder": "Ceramic coating\nPPF\nInterior detailing",
     "required": "Required",
     "optional": "Optional",
     "paused": "Paused",

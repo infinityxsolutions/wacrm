@@ -3817,8 +3817,7 @@
     "startWith": "Comece com um modelo",
     "startWithHint": "Adiciona um conjunto inicial que você pode editar. As perguntas são instruções para a IA; reescreva-as no seu idioma se quiser.",
     "preset": {
-      "clinic": "Clínica",
-      "detailing": "Estética automotiva",
+      "detailing": "Estúdio de detailing",
       "real_estate": "Imobiliária"
     },
     "addQuestion": "Adicionar uma pergunta",
@@ -3835,7 +3834,7 @@
     "question": "Como a IA deve perguntar (opcional)",
     "questionPlaceholder": "Qual das nossas unidades fica melhor para você?",
     "choices": "Opções (uma por linha, pelo menos duas)",
-    "choicesPlaceholder": "Depilação a laser\nTratamento de acne\nPigmentação",
+    "choicesPlaceholder": "Revestimento cerâmico\nPPF\nDetailing interno",
     "required": "Obrigatória",
     "optional": "Opcional",
     "paused": "Pausada",

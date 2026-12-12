@@ -11,12 +11,6 @@ export interface PresetField {
 // Starting points an owner can edit. The questions are instructions to the AI
 // and are written in English; the owner can reword them in any language.
 export const QUALIFICATION_PRESETS = {
-  clinic: [
-    { key: 'treatment', label: 'Treatment', question: 'Which treatment are you interested in?', kind: 'text', required: true },
-    { key: 'location', label: 'Preferred location', question: 'Which of our locations suits you best?', kind: 'text', required: true },
-    { key: 'preferred_time', label: 'Preferred time', question: 'When would you like to come in? A day and a rough time is fine.', kind: 'text', required: true },
-    { key: 'first_visit', label: 'First visit', question: 'Is this your first visit with us?', kind: 'yesno', required: false },
-  ],
   detailing: [
     { key: 'car', label: 'Car', question: 'Which car do you have? Make and model is enough.', kind: 'text', required: true },
     { key: 'service', label: 'Service', question: 'Which service are you looking for?', kind: 'text', required: true },

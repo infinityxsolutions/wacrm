@@ -509,23 +509,23 @@ it('answers a comment no rule matched with the AI, via a private reply to the co
   describe('lead qualification', () => {
     const qf = (over: Row) => ({ account_id: 'A', active: true, required: true, sort_order: 0, created_at: '2026-01-01T00:00:00Z', question: '', choices: [], kind: 'text', ...over })
     const fields = [
-      qf({ id: 'f1', key: 'treatment', label: 'Treatment', kind: 'choice', choices: ['Acne', 'Laser'], question: 'Which treatment?' }),
+      qf({ id: 'f1', key: 'service', label: 'Service', kind: 'choice', choices: ['PPF', 'Ceramic coating'], question: 'Which service?' }),
       qf({ id: 'f2', key: 'location', label: 'Location', sort_order: 1 }),
     ]
 
     it('tells the AI what to find out and saves an answer on the CRM contact', async () => {
       const t = aiWorld(
-        { reply: 'Thanks! Which area are you in?', actions: [{ type: 'capture_phone', phone: '9876543210' }, { type: 'save_answer', field: 'treatment', value: 'acne' }] },
+        { reply: 'Thanks! Which area are you in?', actions: [{ type: 'capture_phone', phone: '9876543210' }, { type: 'save_answer', field: 'service', value: 'ppf' }] },
         { seed: { qualification_fields: fields } },
       )
-      const s = await t.run(dm('m1', 'I want acne treatment, my number is 9876543210'))
+      const s = await t.run(dm('m1', 'I want ppf service, my number is 9876543210'))
       expect(s).toMatchObject({ aiReplies: 1 })
       const prompt = String((t.agent.generate.mock.calls[0] as unknown as [{ systemPrompt: string }])[0].systemPrompt)
       expect(prompt).toContain('Lead qualification.')
-      expect(prompt).toContain('Treatment (key "treatment")')
+      expect(prompt).toContain('Service (key "service")')
       expect(prompt).toContain('save_answer')
       const q = t.tables.lead_qualification![0]!
-      expect(q.answers).toEqual({ treatment: 'Acne' })
+      expect(q.answers).toEqual({ service: 'PPF' })
       expect(q).toMatchObject({ score: 35, status: 'qualifying' })
       expect(t.tables.instagram_ai_actions!.map((a) => a.action)).toContain('save_answer')
     })
@@ -536,23 +536,23 @@ it('answers a comment no rule matched with the AI, via a private reply to the co
           reply: 'Great, let us book you in.',
           actions: [
             { type: 'capture_phone', phone: '9876543210' },
-            { type: 'save_answer', field: 'treatment', value: 'Laser' },
+            { type: 'save_answer', field: 'service', value: 'Ceramic coating' },
             { type: 'save_answer', field: 'location', value: 'Indiranagar' },
             { type: 'ready_to_book' },
           ],
         },
         { seed: { qualification_fields: fields } },
       )
-      await t.run(dm('m1', '9876543210 laser in Indiranagar, book me please'))
+      await t.run(dm('m1', '9876543210 ceramic in Indiranagar, book me please'))
       expect(t.tables.lead_qualification![0]).toMatchObject({ ready_to_book: true, score: 100, status: 'ready' })
     })
 
     it('blocks an answer that does not fit and one that has no contact yet', async () => {
       const t = aiWorld(
-        { reply: 'Which treatment?', actions: [{ type: 'save_answer', field: 'treatment', value: 'botox' }, { type: 'save_answer', field: 'location', value: 'Indiranagar' }] },
+        { reply: 'Which service?', actions: [{ type: 'save_answer', field: 'service', value: 'window tint' }, { type: 'save_answer', field: 'location', value: 'Indiranagar' }] },
         { seed: { qualification_fields: fields } },
       )
-      await t.run(dm('m1', 'hello, I want botox in Indiranagar'))
+      await t.run(dm('m1', 'hello, I want window tint in Indiranagar'))
       expect(t.tables.lead_qualification ?? []).toHaveLength(0)
       const log = t.tables.instagram_ai_actions!.map((a) => `${a.action}: ${a.detail}`)
       expect(log.some((l) => l.startsWith('blocked: save_answer: that answer does not fit'))).toBe(true)

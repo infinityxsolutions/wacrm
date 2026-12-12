@@ -24,7 +24,7 @@ interface Field {
   active: boolean;
 }
 
-const PRESETS = ['clinic', 'detailing', 'real_estate'] as const;
+const PRESETS = ['detailing', 'real_estate'] as const;
 const EMPTY = { label: '', question: '', kind: 'text' as Kind, choices: '', required: true };
 
 export default function QualificationPage() {

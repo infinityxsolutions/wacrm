@@ -20,9 +20,9 @@ describe('parseFieldInput', () => {
     })
   })
   it('reads a choice question from lines or an array, de-duplicating and trimming', () => {
-    const a = parseFieldInput({ label: 'Treatment', kind: 'choice', choices: 'Acne\n laser ,Acne\n\n' })
-    expect(a.ok && a.value.choices).toEqual(['Acne', 'laser'])
-    const b = parseFieldInput({ label: 'Treatment', kind: 'choice', choices: ['A', 'B'] })
+    const a = parseFieldInput({ label: 'Service', kind: 'choice', choices: 'PPF\n ceramic ,PPF\n\n' })
+    expect(a.ok && a.value.choices).toEqual(['PPF', 'ceramic'])
+    const b = parseFieldInput({ label: 'Service', kind: 'choice', choices: ['A', 'B'] })
     expect(b.ok && b.value.choices).toEqual(['A', 'B'])
   })
   it('rejects a choice question with fewer than two or more than ten options, or a long one', () => {
@@ -59,7 +59,8 @@ describe('presets', () => {
         expect(f.label.length).toBeLessThanOrEqual(60)
       }
     }
-    expect(isPresetName('clinic')).toBe(true)
+    expect(isPresetName('detailing')).toBe(true)
+    expect(isPresetName('clinic')).toBe(false)
     expect(isPresetName('nope')).toBe(false)
     expect(isPresetName(null)).toBe(false)
   })

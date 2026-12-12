@@ -2,7 +2,7 @@
 // Lead qualification. Pure functions, no I/O.
 //
 // A business lists the things it needs to know about a lead before a call or
-// a booking is worth it (treatment, location, preferred time, ...). The AI
+// a booking is worth it (service, location, preferred time, ...). The AI
 // asks them one at a time and may only save an answer that fits the field:
 // a choice must be one of the owner's choices, yes/no must be yes or no, and
 // free text is trimmed and capped. The score and status are computed here

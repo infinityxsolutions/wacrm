@@ -3817,8 +3817,7 @@
     "startWith": "템플릿으로 시작",
     "startWithHint": "수정할 수 있는 기본 질문 세트를 추가합니다. 질문은 AI에게 주는 지시문이므로 원하는 언어로 바꿔도 됩니다.",
     "preset": {
-      "clinic": "클리닉",
-      "detailing": "자동차 디테일링",
+      "detailing": "디테일링 스튜디오",
       "real_estate": "부동산"
     },
     "addQuestion": "질문 추가",
@@ -3835,7 +3834,7 @@
     "question": "AI가 묻는 방식(선택)",
     "questionPlaceholder": "어느 지점이 가장 편하세요?",
     "choices": "선택지(한 줄에 하나, 최소 두 개)",
-    "choicesPlaceholder": "레이저 제모\n여드름 치료\n색소 침착",
+    "choicesPlaceholder": "세라믹 코팅\nPPF\n실내 디테일링",
     "required": "필수",
     "optional": "선택",
     "paused": "일시 중지",
