@@ -16,6 +16,7 @@
 //   * Never throws: Meta retries any non-200, and a retry storm helps nobody.
 // ============================================================
 
+import { isAiPaused } from '@/lib/ai-controls/controls'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiConfig, ChatMessage, GenerateResult, AiUsage } from '@/lib/ai/types'
 import { loadLeadQualification, loadQualificationFields, EMPTY_QUALIFICATION, type LeadQualification } from '@/lib/agent/qualification-store'
@@ -200,7 +201,9 @@ async function processEntry(deps: ProcessorDeps, entry: NonNullable<WebhookBody[
         .eq('connection_id', conn.id)
         .maybeSingle()
     : { data: null }
-  const aiSettings = (aiData as AiSettings | null)?.enabled ? (aiData as AiSettings) : null
+  // The account-wide pause switch turns the AI off here exactly like the per-connection switch does.
+  const aiPaused = (aiData as AiSettings | null)?.enabled ? await isAiPaused(deps.db, conn.account_id) : false
+  const aiSettings = (aiData as AiSettings | null)?.enabled && !aiPaused ? (aiData as AiSettings) : null
 
   for (const event of entry.messaging ?? []) {
     try {

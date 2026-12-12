@@ -1,3 +1,5 @@
+import { isAiPaused, logAiActivity } from '@/lib/ai-controls/controls'
+import { LINES } from '@/lib/callbacks/script'
 import { NextResponse } from 'next/server'
 import { findAccountByPlivoNumber, loadDecryptedPlivoConfig, supabaseAdmin } from '@/lib/plivo/config'
 import { greetingForCall, handleVoiceTurn } from '@/lib/plivo/ai-voice'
@@ -195,7 +197,7 @@ export async function POST(req: Request) {
       return xmlResponse(buildUnavailableXml())
     }
 
-    if (!lookup.config.aiVoiceEnabled) {
+    if (!lookup.config.aiVoiceEnabled || (await isAiPaused(db, lookup.accountId))) {
       // AI voice is off for this account — ring the signed-in team
       // instead of answering with AI. (Which numbers to ring is a
       // follow-up: for now this tells the caller to use WhatsApp,
@@ -264,6 +266,8 @@ export async function POST(req: Request) {
     //    real "give up" case, and only applies once a greeting has
     //    already been appended to the transcript.
     if (transcriptSoFar.length === 0) {
+      // The account-wide pause switch stops AI calls before the first word.
+      if (await isAiPaused(db, callRow.account_id)) return xmlResponse(buildUnavailableXml())
       const config = await loadDecryptedPlivoConfig(callRow.account_id)
       // An AI call-back opens with its own fixed script: it says it is an AI, why it is calling and
       // the benefit of talking to it. Every other outbound call keeps the generic greeting.
@@ -302,6 +306,12 @@ export async function POST(req: Request) {
 
   const transcript = transcriptSoFar
   await appendTranscript(db, callRow.id, { role: 'user', content: callerSpeech })
+
+  // Paused in the middle of a call: say so politely and end it. The AI says nothing more.
+  if (await isAiPaused(db, callRow.account_id)) {
+    await logAiActivity(db, { accountId: callRow.account_id, channel: 'call', kind: 'blocked', detail: 'A call was ended because the AI is paused', contactId: callRow.contact_id })
+    return xmlResponse(buildHangupXml(LINES.noAi))
+  }
 
   const turn = callRow.callback_attempt_id
     ? await handleCallbackTurn({ db, call: callRow as CallbackCallRow, transcript, callerSpeech }).then((t) => ({

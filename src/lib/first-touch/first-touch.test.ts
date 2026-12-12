@@ -37,6 +37,13 @@ describe('sendFirstTouch', () => {
     }
   })
 
+  it('sends nothing while the AI is paused for the account', async () => {
+    const t = world({ ai_controls: [{ account_id: 'A', paused: true }] })
+    expect(await t.run()).toEqual({ status: 'off' })
+    expect(t.send).not.toHaveBeenCalled()
+    expect(t.tables.first_touch_log ?? []).toHaveLength(0)
+  })
+
   it('never messages the same lead twice', async () => {
     const t = world({ first_touch_log: [{ account_id: 'A', contact_id: 'c1', status: 'sent' }] }, { first_touch_log: ['contact_id'] })
     expect(await t.run()).toEqual({ status: 'already_sent' })

@@ -30,6 +30,7 @@ import {
   MessageSquare,
   Phone,
   PhoneCall,
+  ShieldAlert,
   Radio,
   Settings,
   Shield,
@@ -167,6 +168,7 @@ const navGroups: NavGroup[] = [
       { href: "/leads/meta-ads", labelKey: "metaLeads", icon: Megaphone },
       { href: "/leads/capture", labelKey: "captureLeads", icon: Globe },
       { href: "/callbacks", labelKey: "callbacks", icon: PhoneCall },
+      { href: "/ai-control", labelKey: "aiControl", icon: ShieldAlert },
     ],
   },
 ];

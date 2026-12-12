@@ -61,7 +61,8 @@
     "appointments": "Appointments",
     "funnel": "Sales funnel",
     "captureLeads": "Website & Google leads",
-    "callbacks": "AI call-backs"
+    "callbacks": "AI call-backs",
+    "aiControl": "AI control"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -3196,6 +3197,12 @@
       "errors": {
         "invalid": "Check the calling hours (the start must be before the end), the time zone, and the numbers."
       }
+    },
+    "aiControls": {
+      "errors": {
+        "invalid": "Check the request and try again.",
+        "saveFailed": "Could not save the change. Try again."
+      }
     }
   },
   "Billing": {
@@ -4195,5 +4202,65 @@
       "opted_out": "Opted out"
     },
     "handedOver": "Needs a person"
+  },
+  "AiControlUi": {
+    "title": "AI control",
+    "subtitle": "One switch for everything the AI does on its own, and a record of what it did.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the AI controls.",
+    "retry": "Try again",
+    "saveFailed": "Could not save that. Try again.",
+    "running": "The AI is running",
+    "runningHint": "It is replying, following up and calling within the rules you set.",
+    "pausedTitle": "The AI is paused",
+    "pausedSince": "Paused {when}",
+    "pausedReason": "Reason: {reason}",
+    "reasonLabel": "Reason (optional, only you and your team see it)",
+    "reasonPlaceholder": "For example: checking the new prices",
+    "pause": "Pause all AI",
+    "resume": "Resume the AI",
+    "pausedToast": "The AI is paused.",
+    "resumedToast": "The AI is running again.",
+    "coversTitle": "What a pause stops",
+    "covers": [
+      "WhatsApp and Instagram AI replies",
+      "The instant first message to new leads",
+      "Follow-ups to people who did not reply",
+      "AI call-backs and AI calls, including a call already in progress"
+    ],
+    "keepsTitle": "What it does not stop",
+    "keeps": [
+      "Your team can still read and reply in the inbox",
+      "Booking reminders for appointments customers already made",
+      "Anything a person starts by hand"
+    ],
+    "adminOnly": "Only an admin can pause or resume the AI.",
+    "activityTitle": "What the AI did",
+    "activityEmpty": "Nothing yet. Replies, hand-overs, first messages, calls and every pause or resume will show here.",
+    "colWhen": "When",
+    "colChannel": "Channel",
+    "colWhat": "What",
+    "colContact": "Contact",
+    "colDetail": "Detail",
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "call": "Call",
+      "system": "System"
+    },
+    "kind": {
+      "reply": "Replied",
+      "handoff": "Handed to a person",
+      "blocked": "Held back",
+      "paused": "Paused",
+      "resumed": "Resumed",
+      "first_message": "First message",
+      "call_back": "Call-back",
+      "capture_phone": "Got a phone number",
+      "add_note": "Added a note",
+      "save_answer": "Saved an answer",
+      "ready_to_book": "Ready to book",
+      "book_appointment": "Booked an appointment"
+    }
   }
 }

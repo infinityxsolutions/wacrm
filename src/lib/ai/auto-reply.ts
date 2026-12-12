@@ -1,3 +1,4 @@
+import { isAiPaused, logAiActivity } from '@/lib/ai-controls/controls'
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { getEntitlements, remaining } from '@/lib/billing/entitlements'
@@ -68,6 +69,8 @@ export async function dispatchInboundToAiReply(
 
     const config = await loadAiConfig(db, accountId)
     if (!config || !config.autoReplyEnabled) return
+    // The account-wide pause switch beats every per-thread setting.
+    if (await isAiPaused(db, accountId)) return
 
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level
@@ -222,6 +225,7 @@ export async function dispatchInboundToAiReply(
         .from('conversations')
         .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
         .eq('id', conversationId)
+      void logAiActivity(db, { accountId, channel: 'whatsapp', kind: 'handoff', detail: summary.slice(0, 280), contactId })
       // Only set the assignee when a target is configured AND the thread
       // isn't already owned — never stomp an existing human assignment.
       if (config.handoffAgentId) {
@@ -309,6 +313,7 @@ export async function dispatchInboundToAiReply(
       text,
       aiGenerated: true,
     })
+    void logAiActivity(db, { accountId, channel: 'whatsapp', kind: 'reply', detail: text.slice(0, 280), contactId })
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
   }

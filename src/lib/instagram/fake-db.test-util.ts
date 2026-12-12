@@ -10,7 +10,8 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
   const from = (table: string) => {
     tables[table] ??= []
     const preds: ((r: Row) => boolean)[] = []
-    let op: 'select' | 'insert' | 'update' = 'select'
+    let op: 'select' | 'insert' | 'update' | 'upsert' = 'select'
+    let conflictKey = ''
     let payload: Row = {}
     let limit = Infinity
     let head = false
@@ -18,6 +19,12 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
     let orderBy: [string, boolean] | null = null
     const run = () => {
       const rows = tables[table]!
+      if (op === 'upsert') {
+        const existing = rows.find((r) => r[conflictKey] === payload[conflictKey])
+        if (existing) Object.assign(existing, payload)
+        else rows.push({ id: crypto.randomUUID(), created_at: clock().toISOString(), ...payload })
+        return { data: null, error: null }
+      }
       if (op === 'insert') {
         const keys = unique[table]
         if (keys && keys.every((k) => payload[k] != null) && rows.some((r) => keys.every((k) => r[k] === payload[k]))) {
@@ -43,6 +50,7 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
       },
       insert: (p: Row) => ((op = 'insert'), (payload = p), b),
       update: (p: Row) => ((op = 'update'), (payload = p), b),
+      upsert: (p: Row, o?: { onConflict?: string }) => ((op = 'upsert'), (payload = p), (conflictKey = o?.onConflict ?? 'id'), b),
       eq: (k: string, v: unknown) => (preds.push((r) => r[k] === v), b),
       gte: (k: string, v: string) => (preds.push((r) => String(r[k]) >= v), b),
       is: (k: string, v: unknown) => (preds.push((r) => (r[k] ?? null) === v), b),

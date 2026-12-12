@@ -1,3 +1,4 @@
+import { isAiPaused } from '@/lib/ai-controls/controls'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 // ============================================================
@@ -105,6 +106,7 @@ export async function sendFirstTouch(
   const now = (deps.now ?? (() => new Date()))()
   const settings = await loadFirstTouchSettings(db, args.accountId)
   if (!settings.enabled) return { status: 'off' }
+  if (await isAiPaused(db, args.accountId)) return { status: 'off' }
 
   const { data: contactRow } = await db
     .from('contacts')
