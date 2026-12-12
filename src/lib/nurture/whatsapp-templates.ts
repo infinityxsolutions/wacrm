@@ -48,3 +48,10 @@ const NUDGE_TEMPLATES: Record<NudgeKind, WhatsappNudgeTemplate> = {
 export function whatsappTemplateForNudge(kind: NudgeKind): WhatsappNudgeTemplate {
   return NUDGE_TEMPLATES[kind]
 }
+
+/**
+ * The follow-up for a lead who never replied to the first message: there is nothing they
+ * asked about, so it only checks in. Created by the Autopilot pack; a single body variable,
+ * {{1}} = the contact's first name.
+ */
+export const NO_REPLY_FOLLOW_UP = 'lead_follow_up'

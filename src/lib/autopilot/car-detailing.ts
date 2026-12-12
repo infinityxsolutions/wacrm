@@ -432,6 +432,20 @@ function buildTemplates(a: CarDetailingAnswers): TemplatePayload[] {
       sample_values: { body: [sample.name, sample.service, sample.car] },
     },
     {
+      name: templateName('lead_welcome'),
+      category: 'Marketing',
+      language: 'en',
+      body_text: `Hi {{1}}, thanks for your interest in {{2}} at ${a.businessName}! Reply here and we'll share prices and the next free slot for you.`,
+      sample_values: { body: [sample.name, sample.service] },
+    },
+    {
+      name: templateName('lead_follow_up'),
+      category: 'Marketing',
+      language: 'en',
+      body_text: `Hi {{1}}, just checking in on your enquiry at ${a.businessName}. Would you like prices and the next free slot? Reply here and we'll take care of the rest.`,
+      sample_values: { body: [sample.name] },
+    },
+    {
       name: templateName('maintenance_reminder'),
       category: 'Marketing',
       language: 'en',

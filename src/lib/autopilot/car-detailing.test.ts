@@ -83,7 +83,7 @@ describe('buildCarDetailingSetup', () => {
   })
 
   it('produces Meta-valid templates with unique names', () => {
-    expect(setup.templates.length).toBe(7)
+    expect(setup.templates.length).toBe(9)
     expect(new Set(setup.templates.map((t) => t.name)).size).toBe(setup.templates.length)
     for (const t of setup.templates) expect(() => validateTemplatePayload(t)).not.toThrow()
   })

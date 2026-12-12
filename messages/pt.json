@@ -3178,6 +3178,11 @@
         "invalid": "Verifique as configurações: horário, duração do horário, capacidade e fuso horário.",
         "not_found": "Agendamento não encontrado."
       }
+    },
+    "firstTouch": {
+      "errors": {
+        "invalid": "Verifique o nome do modelo (minúsculas, números e sublinhados) e o código do idioma."
+      }
     }
   },
   "Billing": {
@@ -3937,5 +3942,39 @@
     "reminderLead": "Lembrar com tantas horas de antecedência",
     "reminderLeadHint": "Por exemplo, 24 envia o lembrete no dia anterior.",
     "save": "Salvar configurações"
+  },
+  "FirstTouchUi": {
+    "title": "Fale com novos leads imediatamente",
+    "subtitle": "Quando alguém preenche seu formulário do Facebook, recebe uma mensagem de WhatsApp em segundos, e a IA assume assim que a pessoa responde. Se não responder, os acompanhamentos começam no dia seguinte.",
+    "loading": "Carregando",
+    "loadFailed": "Não foi possível carregar esta configuração.",
+    "saved": "Salvo.",
+    "saveFailed": "Não foi possível salvar.",
+    "enabled": "Enviar uma primeira mensagem imediata",
+    "enabledHint": "Desativado por padrão. Cada lead recebe uma vez. Quem já conversa com você ou pediu para sair é ignorado.",
+    "template": "Nome do modelo",
+    "templateHint": "A primeira mensagem para um número novo precisa ser um modelo aprovado pela Meta. O Autopilot cria \"lead_welcome\" para você.",
+    "language": "Código do idioma",
+    "templateStatus": "Status do modelo na Meta:",
+    "status": {
+      "APPROVED": "Aprovado",
+      "PENDING": "Aguardando a Meta",
+      "REJECTED": "Rejeitado",
+      "DRAFT": "Rascunho",
+      "PAUSED": "Pausado",
+      "DISABLED": "Desativado",
+      "NONE": "Ainda não criado"
+    },
+    "notApproved": "Está ativado, mas este modelo ainda não foi aprovado. Os novos leads não receberão a mensagem até lá.",
+    "save": "Salvar",
+    "recent": "Últimas tentativas",
+    "noneYet": "Nenhum lead recebeu mensagem ainda.",
+    "unnamed": "Lead sem nome",
+    "attempt": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "failed": "Não enviado",
+      "skipped": "Ignorado"
+    }
   }
 }

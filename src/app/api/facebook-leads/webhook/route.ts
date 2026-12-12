@@ -6,6 +6,9 @@ import { fetchLead, extractContactFields } from '@/lib/facebook-leads/graph'
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
+import { pickServiceFromFields, sendFirstTouch } from '@/lib/first-touch/first-touch'
+import { resolveConversationByPhone } from '@/lib/whatsapp/resolve-conversation'
+import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
 
 /**
  * Meta's Page-level webhook verification handshake (same `hub.mode` /
@@ -163,6 +166,34 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
         triggerType: 'new_contact_created',
         contactId,
       })
+    }
+  }
+
+  // Instant first WhatsApp message, when the owner switched it on. Best-effort: a failure here
+  // is recorded in the first-touch log and must never lose the lead we just saved.
+  if (contactId) {
+    try {
+      await sendFirstTouch(
+        {
+          db,
+          resolve: async (accountId, phone, contactName) => {
+            const r = await resolveConversationByPhone(db, accountId, phone, contactName)
+            return { conversationId: r.conversationId, contactId: r.contactId }
+          },
+          send: async (m) => {
+            await sendMessageToConversation(db, m.accountId, {
+              conversationId: m.conversationId,
+              messageType: 'template',
+              templateName: m.templateName,
+              templateLanguage: m.language,
+              templateParams: m.params,
+            })
+          },
+        },
+        { accountId: lookup.accountId, contactId, source: 'facebook_lead_ad', service: pickServiceFromFields(lead.fieldData) },
+      )
+    } catch (err) {
+      console.error('[facebook-leads/webhook] first touch failed:', err instanceof Error ? err.message : err)
     }
   }
 }

@@ -125,3 +125,26 @@ export async function bookAppointment(
   if (typeof data !== 'string' || !data) return { ok: false, reason: 'taken' }
   return { ok: true, id: data }
 }
+
+/**
+ * Whether the contact has a live or recent booking. Follow-up nudges stop for them:
+ * someone with a booking, or who was just served, should not be chased to book.
+ */
+export async function hasActiveBooking(
+  db: SupabaseClient,
+  accountId: string,
+  contactId: string,
+  now: Date,
+  recentDays = 14,
+): Promise<boolean> {
+  const since = new Date(now.getTime() - recentDays * 24 * 3_600_000)
+  const { data } = await db
+    .from('appointments')
+    .select('id')
+    .eq('account_id', accountId)
+    .eq('contact_id', contactId)
+    .in('status', ['booked', 'confirmed', 'completed'])
+    .gt('ends_at', since.toISOString())
+    .limit(1)
+  return ((data as unknown[] | null) ?? []).length > 0
+}
