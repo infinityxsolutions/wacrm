@@ -1,3 +1,5 @@
+import { isCallOptOutMessage } from '@/lib/callbacks/optout'
+import { recordCallOptOut } from '@/lib/callbacks/opt-out'
 import { NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption'
@@ -805,6 +807,16 @@ async function processMessage(
               now: new Date(receivedAt),
               contactId: contactRecord.id,
       })
+
+  // "STOP" or "don't call me" in reply to an AI call-back message: never call this person, and cancel
+  // any call-back still waiting. Best-effort — never blocks the rest of inbound handling.
+  if (contentType === 'text' && contentText && isCallOptOutMessage(contentText)) {
+    try {
+      await recordCallOptOut(supabaseAdmin(), { accountId, contactId: contactRecord.id })
+    } catch (err) {
+      console.error('[webhook] could not record a call opt-out:', err instanceof Error ? err.message : err)
+    }
+  }
 
   // Update conversation. The unread bump is done DB-side (migration 037's
   // bump_conversation_on_inbound) rather than as a read-modify-write of the

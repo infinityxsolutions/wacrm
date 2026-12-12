@@ -32,3 +32,23 @@ describe('wantsNoCall', () => {
     expect(wantsNoCall('stop calling me, not tomorrow, not ever')).toBe(true)
   })
 })
+
+import { isCallOptOutMessage, isStopReply } from './optout'
+
+describe('isStopReply', () => {
+  it.each(['STOP', 'stop', ' Stop. ', 'unsubscribe', 'Stop calling', "don't call", 'DND'])('is a stop reply: %s', (t) => {
+    expect(isStopReply(t)).toBe(true)
+  })
+  it.each(['stop by tomorrow', 'please stop the car', 'ok', 'no', 'call me later', ''])('is not a stop reply: %s', (t) => {
+    expect(isStopReply(t)).toBe(false)
+  })
+})
+
+describe('isCallOptOutMessage', () => {
+  it('covers a bare STOP and the longer phrases', () => {
+    expect(isCallOptOutMessage('STOP')).toBe(true)
+    expect(isCallOptOutMessage("Please don't call me again")).toBe(true)
+    expect(isCallOptOutMessage('Hi, what is the price of ceramic coating?')).toBe(false)
+    expect(isCallOptOutMessage('call me after 5')).toBe(false)
+  })
+})

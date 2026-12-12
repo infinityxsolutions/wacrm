@@ -29,3 +29,15 @@ export function wantsNoCall(text: string): boolean {
   if (MILD.test(t) || HINDI.test(t)) return !RESCHEDULE.test(t)
   return false
 }
+
+const STOP_REPLY = /^(stop|stop calling|unsubscribe|do not call|dont call|don'?t call|no calls|dnd)$/
+
+/** True for a bare reply such as "STOP", the word the call-back message tells people to send. */
+export function isStopReply(text: string): boolean {
+  return STOP_REPLY.test(clean(text))
+}
+
+/** A WhatsApp reply that means "do not call me": a bare STOP, or any of the phrases `wantsNoCall` knows. */
+export function isCallOptOutMessage(text: string): boolean {
+  return isStopReply(text) || wantsNoCall(text)
+}
