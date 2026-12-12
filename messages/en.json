@@ -58,7 +58,8 @@
     "socialPosts": "Photo posts",
     "priceList": "Price list",
     "leadQuestions": "Lead questions",
-    "appointments": "Appointments"
+    "appointments": "Appointments",
+    "funnel": "Sales funnel"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -3976,5 +3977,74 @@
       "failed": "Not sent",
       "skipped": "Skipped"
     }
+  },
+  "FunnelUi": {
+    "title": "Sales funnel",
+    "subtitle": "From first enquiry to a won sale, by channel and campaign.",
+    "loading": "Loading the funnel…",
+    "loadFailed": "Could not load the funnel. Please try again.",
+    "retry": "Try again",
+    "range": {
+      "label": "Report period",
+      "days": "Last {days} days"
+    },
+    "funnelTitle": "Funnel",
+    "funnelHint": "People who first got in touch in this period, and how far they got. Each step includes everyone who went further.",
+    "emptyFunnel": "No new leads in this period yet.",
+    "step": {
+      "leads": "Leads",
+      "qualified": "Qualified",
+      "booked": "Booked",
+      "won": "Won"
+    },
+    "ofLeads": "{pct}% of leads",
+    "ofPrevious": "{pct}% of the step before",
+    "unconverted": "Not converted",
+    "unconvertedHint": "Leads with no booking and no sale.",
+    "conversion": "Lead to sale",
+    "conversionHint": "{won} won out of {leads} leads.",
+    "wonValue": "Won value",
+    "wonValueHint": "Deals marked won, for these leads.",
+    "openValue": "Open deals",
+    "openValueHint": "Deals still open, for these leads.",
+    "ceilingTitle": "What is on the table",
+    "ceilingText": "Up to {amount} if all {count} unconverted leads bought at your average list price of {price}. This is an upper limit, not a forecast.",
+    "ceilingNone": "Every lead in this period has booked or bought.",
+    "ceilingNoPrices": "Add your services to the Price list to see what the unconverted leads could be worth.",
+    "openPrices": "Open the Price list",
+    "bySource": "By channel",
+    "byCampaign": "By campaign",
+    "byCampaignHint": "Facebook lead ads show the campaign name Meta sends with each lead. Instagram shows the automation that caught the lead.",
+    "noCampaign": "No campaign",
+    "col": {
+      "source": "Channel",
+      "campaign": "Campaign",
+      "conversion": "Lead to sale"
+    },
+    "source": {
+      "facebook_lead_ad": "Facebook lead ads",
+      "instagram": "Instagram",
+      "whatsapp": "WhatsApp",
+      "unknown": "Not recorded"
+    },
+    "lostTitle": "Leads to win back",
+    "lostHint": "Added more than {hours} hours ago, with no booking and no sale. Best prospects first.",
+    "lostEmpty": "No leads to win back right now.",
+    "lost": {
+      "name": "Lead",
+      "source": "Channel",
+      "added": "Added",
+      "score": "Score",
+      "openChat": "Open chat",
+      "dealLost": "Deal lost",
+      "optedOut": "Opted out of follow-ups"
+    },
+    "qualification": {
+      "new": "New",
+      "qualifying": "Being qualified",
+      "qualified": "Qualified",
+      "ready": "Ready to book"
+    },
+    "unnamed": "Unnamed"
   }
 }

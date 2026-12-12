@@ -83,6 +83,8 @@ export async function captureLead(db: SupabaseClient, input: LeadInput): Promise
           user_id: input.ownerUserId,
           phone: `+${input.phone}`,
           name: name ?? (input.username ? `@${input.username}` : null),
+          // Where this person came from, so the funnel report can group by channel.
+          source: 'instagram',
         })
         .select('id')
         .single()

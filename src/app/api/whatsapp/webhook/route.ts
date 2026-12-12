@@ -1385,6 +1385,8 @@ async function findOrCreateContact(
       wa_user_id: identity.waUserId,
       wa_parent_user_id: identity.waParentUserId,
       wa_username: identity.waUsername,
+      // Where this person came from, so the funnel report can group by channel.
+      source: 'whatsapp',
     })
     .select()
     .single()
