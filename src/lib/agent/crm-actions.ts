@@ -3,6 +3,8 @@ import { addContactTagIfAbsent } from '@/lib/contacts/tag-write'
 import type { MenuStage, MenuTag } from './menu'
 import type { QualField } from './qualification'
 import { recordQualification } from './qualification-store'
+import { bookAppointment } from '@/lib/appointments/store'
+import { formatSlot, type Slot } from '@/lib/appointments/slots'
 
 // ============================================================
 // The CRM changes the AI may make. Each one takes an item that already came
@@ -86,4 +88,34 @@ export async function markReadyToBook(
   const r = await recordQualification(db, { accountId: args.accountId, contactId: args.contactId, fields: args.fields, ready: true })
   if (!r.ok || !r.result) return { ok: false, detail: 'ready to book: could not save' }
   return { ok: true, detail: `wants to book (score ${r.result.score}, ${r.result.status})` }
+}
+
+/** Book the customer into a validated free slot. A taken slot is reported, never overbooked. */
+export async function bookSlot(
+  db: SupabaseClient,
+  args: {
+    accountId: string
+    contactId: string | null
+    slot: Slot
+    service: string
+    capacity: number
+    channel: string
+    timezone: string
+  },
+): Promise<CrmActionResult & { taken?: boolean }> {
+  if (!args.contactId) return { ok: false, detail: 'booking: no CRM contact yet (needs a phone number first)' }
+  const r = await bookAppointment(db, {
+    accountId: args.accountId,
+    contactId: args.contactId,
+    service: args.service,
+    startsAt: args.slot.startsAt,
+    endsAt: args.slot.endsAt,
+    capacity: args.capacity,
+    source: 'ai',
+    channel: args.channel,
+  })
+  const when = formatSlot(args.slot.startsAt, args.timezone)
+  if (r.ok) return { ok: true, detail: `booked ${args.service || 'appointment'} for ${when}` }
+  if (r.reason === 'taken') return { ok: false, taken: true, detail: `booking: ${when} was already taken` }
+  return { ok: false, detail: `booking: could not save ${when}` }
 }

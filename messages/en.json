@@ -57,7 +57,8 @@
     "groupGrowth": "Growth",
     "socialPosts": "Photo posts",
     "priceList": "Price list",
-    "leadQuestions": "Lead questions"
+    "leadQuestions": "Lead questions",
+    "appointments": "Appointments"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -3171,6 +3172,12 @@
         "too_many": "You can have up to 30 questions.",
         "unknown_preset": "Unknown starter set."
       }
+    },
+    "appointments": {
+      "errors": {
+        "invalid": "Check the settings: opening hours, slot length, capacity and the time zone.",
+        "not_found": "Appointment not found."
+      }
     }
   },
   "Billing": {
@@ -3679,7 +3686,10 @@
           "blocked": "Blocked an unsafe action",
           "tag_contact": "Tagged the contact",
           "move_deal": "Moved a deal",
-          "draft": "Wrote a draft for approval"
+          "draft": "Wrote a draft for approval",
+          "save_answer": "Saved an answer",
+          "ready_to_book": "Marked as ready to book",
+          "book_appointment": "Booked an appointment"
         }
       },
       "allowTitle": "What the AI may change in your CRM",
@@ -3859,5 +3869,73 @@
       "unknown": "Not asked yet",
       "wantsToBook": "Said they want to book"
     }
+  },
+  "AppointmentsUi": {
+    "title": "Appointments",
+    "subtitle": "Bookings made by your AI and your team, and the times people can book. The AI only ever offers a time that is free.",
+    "loading": "Loading",
+    "loadFailed": "Could not load appointments.",
+    "saved": "Settings saved.",
+    "saveFailed": "Could not save.",
+    "bookings": "Bookings",
+    "bookingsHint": "Times are shown in your business time zone.",
+    "scope": {
+      "upcoming": "Upcoming",
+      "past": "Past"
+    },
+    "emptyUpcoming": "No upcoming bookings yet.",
+    "emptyPast": "No past bookings.",
+    "unnamed": "Unnamed contact",
+    "status": {
+      "booked": "Booked",
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "no_show": "No-show"
+    },
+    "source": {
+      "ai": "Booked by AI",
+      "manual": "Added by team"
+    },
+    "actions": {
+      "confirm": "Confirm",
+      "complete": "Done",
+      "noShow": "No-show",
+      "cancel": "Cancel"
+    },
+    "settingsTitle": "Booking settings",
+    "settingsHint": "Set when you are open and how many people you can take at once. The AI books only inside these times.",
+    "enabled": "Let the AI book appointments",
+    "enabledHint": "When off, the AI never offers or books a time.",
+    "timezone": "Time zone",
+    "hours": "Opening hours",
+    "useStudioHours": "Use Mon–Sat, 9 am–6 pm",
+    "closed": "Closed",
+    "from": "Opens",
+    "to": "Closes",
+    "addWindow": "Add hours",
+    "removeWindow": "Remove these hours",
+    "day": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
+    },
+    "slotMinutes": "Appointment length",
+    "minutes": "{count} minutes",
+    "capacity": "Bookings at the same time",
+    "capacityHint": "How many cars or customers you can take at once.",
+    "minNotice": "Minimum notice (hours)",
+    "minNoticeHint": "Nobody can book a time sooner than this.",
+    "maxAhead": "Book up to (days ahead)",
+    "maxAheadHint": "How far in advance people can book.",
+    "reminders": "Send a reminder",
+    "remindersHint": "A WhatsApp message before the appointment. Outside WhatsApp’s 24-hour window it needs the approved appointment reminder template.",
+    "reminderLead": "Remind this many hours before",
+    "reminderLeadHint": "For example 24 sends the reminder the day before.",
+    "save": "Save settings"
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseDecision } from './decision'
+import { EMPTY_MENU } from './menu'
 import { buildInstagramPrompt, handoffSummary, toChatMessages } from '@/lib/instagram/ai-prompt'
 
 describe('parseDecision', () => {
@@ -139,5 +140,47 @@ describe('parseDecision action cap', () => {
     const d = parseDecision(JSON.stringify({ reply: 'ok', actions: many }))
     expect(d.actions).toHaveLength(6)
     expect(d.rejected).toEqual(['too many actions: 2 ignored'])
+  })
+})
+
+describe('book_appointment', () => {
+  const slots = [
+    { startsAt: new Date('2026-12-12T05:30:00Z'), endsAt: new Date('2026-12-12T06:30:00Z') },
+    { startsAt: new Date('2026-12-12T06:30:00Z'), endsAt: new Date('2026-12-12T07:30:00Z') },
+  ]
+  const raw = (actions: unknown[]) => JSON.stringify({ reply: 'Booked!', actions })
+
+  it('accepts a time that is exactly one of the free slots', () => {
+    const d = parseDecision(raw([{ type: 'book_appointment', slot: '2026-12-12T05:30:00Z', service: 'PPF' }]), EMPTY_MENU, [], { slots })
+    expect(d.actions).toEqual([{ type: 'book_appointment', slot: slots[0], service: 'PPF' }])
+    expect(d.rejected).toEqual([])
+  })
+
+  it('rejects a time that is not free, in the wrong format, or invented', () => {
+    for (const slot of ['2026-12-12T05:45:00Z', 'tomorrow 11am', '', null, 42]) {
+      const d = parseDecision(raw([{ type: 'book_appointment', slot, service: 'PPF' }]), EMPTY_MENU, [], { slots })
+      expect(d.actions.some((a) => a.type === 'book_appointment')).toBe(false)
+      expect(d.rejected.join()).toContain('book_appointment: that time is not available')
+    }
+  })
+
+  it('rejects booking when it is not set up', () => {
+    const d = parseDecision(raw([{ type: 'book_appointment', slot: '2026-12-12T05:30:00Z', service: 'PPF' }]))
+    expect(d.actions.some((a) => a.type === 'book_appointment')).toBe(false)
+    expect(d.rejected.join()).toContain('booking is not set up')
+  })
+
+  it('allows only one booking per message and trims the service', () => {
+    const d = parseDecision(
+      raw([
+        { type: 'book_appointment', slot: '2026-12-12T05:30:00Z', service: 'x'.repeat(200) },
+        { type: 'book_appointment', slot: '2026-12-12T06:30:00Z', service: 'PPF' },
+      ]),
+      EMPTY_MENU, [], { slots },
+    )
+    const bookings = d.actions.filter((a) => a.type === 'book_appointment')
+    expect(bookings).toHaveLength(1)
+    expect(bookings[0]).toMatchObject({ service: 'x'.repeat(80) })
+    expect(d.rejected.join()).toContain('only one booking per message')
   })
 })

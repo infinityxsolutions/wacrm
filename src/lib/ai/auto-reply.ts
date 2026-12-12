@@ -16,6 +16,7 @@ import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { EMPTY_QUALIFICATION, loadLeadQualification, loadQualificationFields } from '@/lib/agent/qualification-store'
 import type { QualField } from '@/lib/agent/qualification'
+import { loadBookingContext } from '@/lib/appointments/context'
 import { readAgenticReply, runQualificationActions, withQualification } from './agentic-reply'
 
 interface DispatchArgs {
@@ -154,7 +155,8 @@ export async function dispatchInboundToAiReply(
     // JSON decision that code validates. With no questions set up, nothing
     // below differs from the plain-text path.
     const qualFields = await loadQualificationFields(db, accountId).catch(() => [] as QualField[])
-    const agentic = qualFields.length > 0
+    const booking = await loadBookingContext(db, accountId, contactId).catch(() => null)
+    const agentic = qualFields.length > 0 || booking !== null
 
     let systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
@@ -163,7 +165,7 @@ export async function dispatchInboundToAiReply(
     })
     if (agentic) {
       const state = await loadLeadQualification(db, accountId, contactId).catch(() => EMPTY_QUALIFICATION)
-      systemPrompt = withQualification(systemPrompt, qualFields, state)
+      systemPrompt = withQualification(systemPrompt, qualFields, state, booking)
     }
 
     const generated = await generateReply({
@@ -175,10 +177,18 @@ export async function dispatchInboundToAiReply(
     let text = generated.text
     let handoff = generated.handoff
     if (agentic) {
-      const outcome = readAgenticReply(generated.text, generated.handoff, qualFields)
+      const outcome = readAgenticReply(generated.text, generated.handoff, qualFields, booking)
       text = outcome.text
       handoff = outcome.handoff
-      await runQualificationActions(db, { accountId, contactId, fields: qualFields, decision: outcome.decision })
+      const ran = await runQualificationActions(db, {
+        accountId,
+        contactId,
+        fields: qualFields,
+        decision: outcome.decision,
+        booking,
+        channel: 'whatsapp',
+      })
+      if (ran.replyOverride && !handoff) text = ran.replyOverride
     }
 
     // Record token spend on the account's BYO key. Fire-and-forget so it

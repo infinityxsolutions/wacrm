@@ -9,6 +9,7 @@ import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import { getAccessToken } from '@/lib/instagram/tokens'
 import { createInstagram } from '@/lib/instagram'
+import { REMINDER_TEMPLATE, reminderText, sendDueReminders } from '@/lib/appointments/reminders'
 
 export async function GET(request: Request) {
     const expected = process.env.NURTURE_CRON_SECRET
@@ -95,7 +96,30 @@ export async function GET(request: Request) {
         send: (c, message, kind, opts) => sendNudge({ db, instagramApi }, c, message, kind, opts),
   })
 
-  return NextResponse.json(summary)
+  // Appointment reminders ride on the same schedule, so there is nothing extra to set up.
+  // A failure here must never cost the nurture run its result.
+  const reminders = await sendDueReminders({
+    db,
+    send: async (m) => {
+      if (m.withinWindow) {
+        await sendMessageToConversation(db, m.accountId, { conversationId: m.conversationId, messageType: 'text', contentText: reminderText(m) })
+      } else {
+        await sendMessageToConversation(db, m.accountId, {
+          conversationId: m.conversationId,
+          messageType: 'template',
+          templateName: REMINDER_TEMPLATE,
+          templateLanguage: 'en',
+          templateParams: [m.firstName, m.service, m.when],
+        })
+      }
+      return true
+    },
+  }).catch((err) => {
+    console.error('[appointments] reminder run failed:', err instanceof Error ? err.message : err)
+    return null
+  })
+
+  return NextResponse.json({ ...summary, reminders })
 }
 
 async function sendNudge(

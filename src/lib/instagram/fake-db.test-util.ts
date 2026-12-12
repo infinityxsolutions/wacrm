@@ -45,6 +45,10 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
       update: (p: Row) => ((op = 'update'), (payload = p), b),
       eq: (k: string, v: unknown) => (preds.push((r) => r[k] === v), b),
       gte: (k: string, v: string) => (preds.push((r) => String(r[k]) >= v), b),
+      is: (k: string, v: unknown) => (preds.push((r) => (r[k] ?? null) === v), b),
+      lte: (k: string, v: string) => (preds.push((r) => String(r[k]) <= v), b),
+      lt: (k: string, v: string) => (preds.push((r) => String(r[k]) < v), b),
+      gt: (k: string, v: string) => (preds.push((r) => String(r[k]) > v), b),
       in: (k: string, vs: unknown[]) => (preds.push((r) => vs.includes(r[k])), b),
       like: (k: string, v: string) => (preds.push((r) => String(r[k] ?? '').startsWith(v.replace(/%$/, ''))), b),
       order: (k: string, o?: { ascending?: boolean }) => ((orderBy = [k, o?.ascending !== false]), b),
@@ -90,6 +94,17 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
       row.score = a.p_score
       row.status = a.p_status
       return { data: row, error: null }
+    }
+    if (fn === 'book_appointment') {
+      const a = args as { p_account_id: string; p_contact_id: string; p_service: string; p_starts_at: string; p_ends_at: string; p_capacity: number; p_source: string; p_channel: string; p_notes: string }
+      tables.appointments ??= []
+      const live = tables.appointments.filter(
+        (r) => r.account_id === a.p_account_id && ['booked', 'confirmed'].includes(String(r.status)) && String(r.starts_at) < a.p_ends_at && String(r.ends_at) > a.p_starts_at,
+      )
+      if (live.some((r) => r.contact_id === a.p_contact_id) || live.length >= a.p_capacity) return { data: null, error: null }
+      const row = { id: crypto.randomUUID(), account_id: a.p_account_id, contact_id: a.p_contact_id, service: a.p_service, starts_at: a.p_starts_at, ends_at: a.p_ends_at, status: 'booked', source: a.p_source, channel: a.p_channel, notes: a.p_notes }
+      tables.appointments.push(row)
+      return { data: row.id, error: null }
     }
     return { data: null, error: null }
   }

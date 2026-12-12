@@ -28,7 +28,7 @@ interface Settings {
 }
 interface ActionRow {
   id: string;
-  action: 'reply' | 'capture_phone' | 'add_note' | 'handoff' | 'blocked' | 'tag_contact' | 'move_deal' | 'draft';
+  action: 'reply' | 'capture_phone' | 'add_note' | 'handoff' | 'blocked' | 'tag_contact' | 'move_deal' | 'draft' | 'save_answer' | 'ready_to_book' | 'book_appointment';
   detail: string | null;
   username: string | null;
   created_at: string;
