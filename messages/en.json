@@ -59,7 +59,8 @@
     "priceList": "Price list",
     "leadQuestions": "Lead questions",
     "appointments": "Appointments",
-    "funnel": "Sales funnel"
+    "funnel": "Sales funnel",
+    "captureLeads": "Website & Google leads"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -3184,6 +3185,11 @@
       "errors": {
         "invalid": "Check the template name (lowercase letters, numbers and underscores) and the language code."
       }
+    },
+    "leadCapture": {
+      "errors": {
+        "invalid": "Check the allowed websites (full addresses such as https://example.com, up to 10) and the country code (digits only, for example 91)."
+      }
     }
   },
   "Billing": {
@@ -4025,7 +4031,9 @@
       "facebook_lead_ad": "Facebook lead ads",
       "instagram": "Instagram",
       "whatsapp": "WhatsApp",
-      "unknown": "Not recorded"
+      "unknown": "Not recorded",
+      "website": "Website",
+      "google_lead_form": "Google lead forms"
     },
     "lostTitle": "Leads to win back",
     "lostHint": "Added more than {hours} hours ago, with no booking and no sale. Best prospects first.",
@@ -4046,5 +4054,66 @@
       "ready": "Ready to book"
     },
     "unnamed": "Unnamed"
+  },
+  "LeadCaptureUi": {
+    "title": "Website & Google leads",
+    "subtitle": "Send enquiries from your own website and from Google Ads lead forms straight into the CRM.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the settings. Please try again.",
+    "retry": "Try again",
+    "introTitle": "Turn on lead capture",
+    "introText": "Get a form address for your website and a webhook for Google Ads lead forms. Each enquiry becomes a contact, gets the instant first message, and shows up in the Sales funnel.",
+    "turnOn": "Turn on",
+    "enabled": "Lead capture is on",
+    "disabledNote": "Lead capture is off. Both addresses refuse new leads until you turn it on.",
+    "websiteTitle": "Website form",
+    "websiteHint": "Paste this form into any page, or point your own form at the address below. A visitor needs to give a phone number or an email.",
+    "endpoint": "Form address",
+    "snippet": "Ready-made form",
+    "copy": "Copy",
+    "copied": "Copied",
+    "fieldsHint": "Fields it understands: name, phone, email, service, message, utm_source, utm_medium and utm_campaign. Leave the hidden hp field empty: bots fill it in and are ignored.",
+    "googleTitle": "Google Ads lead forms",
+    "googleHint": "In Google Ads open your lead form asset, choose Webhook integration and paste the two values below. Use Send test data to check it: a test creates no contact.",
+    "webhookUrl": "Webhook URL",
+    "googleKey": "Key",
+    "show": "Show",
+    "hide": "Hide",
+    "settingsTitle": "Settings",
+    "countryCode": "Default country code",
+    "countryCodeHint": "Added to phone numbers typed without one. 91 is India.",
+    "origins": "Allowed websites",
+    "originsHint": "One per line, for example https://mystudio.com. Leave empty to allow any site. This only keeps casual misuse out, because the form address is public.",
+    "save": "Save",
+    "saved": "Saved",
+    "saveFailed": "Could not save. Please check the values and try again.",
+    "keysTitle": "Keys",
+    "keysHint": "Create a new address or key if one has leaked. The old one stops working at once.",
+    "rotateWebsite": "New form address",
+    "rotateGoogle": "New Google key",
+    "rotateConfirmWebsite": "Create a new form address? The old one stops working, so update your website.",
+    "rotateConfirmGoogle": "Create a new Google key? Update it in Google Ads or new leads will be refused.",
+    "rotated": "New key created",
+    "recentTitle": "Latest leads",
+    "recentHint": "Leads received through the website form and Google.",
+    "recentEmpty": "No leads yet. Submit your form once to test it.",
+    "col": {
+      "when": "When",
+      "lead": "Lead",
+      "channel": "Channel",
+      "campaign": "Campaign",
+      "result": "Result"
+    },
+    "channel": {
+      "website": "Website",
+      "google": "Google"
+    },
+    "result": {
+      "contact": "In your contacts",
+      "noContact": "Saved, no contact",
+      "test": "Test lead"
+    },
+    "unnamed": "Unnamed",
+    "noCampaign": "No campaign"
   }
 }

@@ -59,7 +59,8 @@
     "priceList": "가격표",
     "leadQuestions": "리드 질문",
     "appointments": "예약",
-    "funnel": "영업 퍼널"
+    "funnel": "영업 퍼널",
+    "captureLeads": "웹사이트·Google 리드"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -3184,6 +3185,11 @@
       "errors": {
         "invalid": "템플릿 이름(소문자, 숫자, 밑줄)과 언어 코드를 확인하세요."
       }
+    },
+    "leadCapture": {
+      "errors": {
+        "invalid": "허용된 웹사이트(https://example.com 같은 전체 주소, 최대 10개)와 국가 코드(숫자만, 예: 91)를 확인해 주세요."
+      }
     }
   },
   "Billing": {
@@ -4025,7 +4031,9 @@
       "facebook_lead_ad": "페이스북 리드 광고",
       "instagram": "인스타그램",
       "whatsapp": "WhatsApp",
-      "unknown": "기록 없음"
+      "unknown": "기록 없음",
+      "website": "웹사이트",
+      "google_lead_form": "Google 리드 양식"
     },
     "lostTitle": "되찾을 리드",
     "lostHint": "{hours}시간 넘게 전에 추가되었고 예약도 판매도 없는 리드입니다. 가능성 높은 순입니다.",
@@ -4046,5 +4054,66 @@
       "ready": "예약 준비됨"
     },
     "unnamed": "이름 없음"
+  },
+  "LeadCaptureUi": {
+    "title": "웹사이트·Google 리드",
+    "subtitle": "내 웹사이트와 Google Ads 리드 양식으로 들어온 문의를 CRM으로 바로 보냅니다.",
+    "loading": "불러오는 중…",
+    "loadFailed": "설정을 불러올 수 없습니다. 다시 시도해 주세요.",
+    "retry": "다시 시도",
+    "introTitle": "리드 수집 켜기",
+    "introText": "웹사이트용 양식 주소와 Google Ads 리드 양식용 웹훅을 받으세요. 모든 문의는 연락처가 되고, 즉시 첫 메시지를 받으며, 영업 퍼널에 표시됩니다.",
+    "turnOn": "켜기",
+    "enabled": "리드 수집이 켜져 있습니다",
+    "disabledNote": "리드 수집이 꺼져 있습니다. 켤 때까지 두 주소 모두 새 리드를 거부합니다.",
+    "websiteTitle": "웹사이트 양식",
+    "websiteHint": "이 양식을 아무 페이지에 붙여 넣거나, 직접 만든 양식이 아래 주소로 전송되게 하세요. 방문자는 전화번호나 이메일이 있어야 합니다.",
+    "endpoint": "양식 주소",
+    "snippet": "바로 쓸 수 있는 양식",
+    "copy": "복사",
+    "copied": "복사됨",
+    "fieldsHint": "인식하는 필드: name, phone, email, service, message, utm_source, utm_medium, utm_campaign. 숨김 필드 hp는 비워 두세요. 봇이 채우면 무시됩니다.",
+    "googleTitle": "Google Ads 리드 양식",
+    "googleHint": "Google Ads에서 리드 양식 애셋을 열고 웹훅 연동을 선택한 뒤 아래 두 값을 붙여 넣으세요. 테스트 데이터 보내기로 확인할 수 있으며, 테스트는 연락처를 만들지 않습니다.",
+    "webhookUrl": "웹훅 URL",
+    "googleKey": "키",
+    "show": "표시",
+    "hide": "숨기기",
+    "settingsTitle": "설정",
+    "countryCode": "기본 국가 코드",
+    "countryCodeHint": "국가 코드 없이 입력한 전화번호에 붙습니다. 91은 인도입니다.",
+    "origins": "허용된 웹사이트",
+    "originsHint": "한 줄에 하나씩, 예: https://mystudio.com. 비워 두면 모든 사이트를 허용합니다. 양식 주소는 공개되어 있으므로 가벼운 오용만 막아 줍니다.",
+    "save": "저장",
+    "saved": "저장됨",
+    "saveFailed": "저장할 수 없습니다. 값을 확인하고 다시 시도해 주세요.",
+    "keysTitle": "키",
+    "keysHint": "주소나 키가 유출되었다면 새로 만드세요. 기존 것은 즉시 작동을 멈춥니다.",
+    "rotateWebsite": "새 양식 주소",
+    "rotateGoogle": "새 Google 키",
+    "rotateConfirmWebsite": "새 양식 주소를 만들까요? 기존 주소는 작동을 멈추므로 웹사이트를 업데이트하세요.",
+    "rotateConfirmGoogle": "새 Google 키를 만들까요? Google Ads에서 업데이트하지 않으면 새 리드가 거부됩니다.",
+    "rotated": "새 키가 만들어졌습니다",
+    "recentTitle": "최근 리드",
+    "recentHint": "웹사이트 양식과 Google로 받은 리드입니다.",
+    "recentEmpty": "아직 리드가 없습니다. 양식을 한 번 제출해 테스트해 보세요.",
+    "col": {
+      "when": "시간",
+      "lead": "리드",
+      "channel": "채널",
+      "campaign": "캠페인",
+      "result": "결과"
+    },
+    "channel": {
+      "website": "웹사이트",
+      "google": "Google"
+    },
+    "result": {
+      "contact": "연락처에 있음",
+      "noContact": "저장됨, 연락처 없음",
+      "test": "테스트 리드"
+    },
+    "unnamed": "이름 없음",
+    "noCampaign": "캠페인 없음"
   }
 }

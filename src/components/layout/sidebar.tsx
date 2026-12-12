@@ -21,6 +21,7 @@ import {
   ListChecks,
   CalendarDays,
   Filter,
+  Globe,
   Sparkles,
   GitBranch,
   LayoutDashboard,
@@ -163,6 +164,7 @@ const navGroups: NavGroup[] = [
       { href: "/funnel", labelKey: "funnel", icon: Filter },
       { href: "/messenger", labelKey: "messenger", icon: MessageCircle },
       { href: "/leads/meta-ads", labelKey: "metaLeads", icon: Megaphone },
+      { href: "/leads/capture", labelKey: "captureLeads", icon: Globe },
     ],
   },
 ];
