@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { bookAppointment, toSettings } from './store'
+import { fakeDb } from '@/lib/instagram/fake-db.test-util'
+import { bookAppointment, hasActiveBooking, toSettings } from './store'
 import { DEFAULT_APPOINTMENT_SETTINGS } from './slots'
 
 const baseRow = {
@@ -45,5 +46,27 @@ describe('bookAppointment', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect(await bookAppointment(dbWith({ data: null, error: { message: 'boom' } }), args)).toEqual({ ok: false, reason: 'error' })
     spy.mockRestore()
+  })
+})
+
+describe('hasActiveBooking', () => {
+  const now = new Date('2026-12-11T06:00:00Z')
+  const row = (over: Record<string, unknown>) => ({ account_id: 'A', contact_id: 'c1', status: 'booked', starts_at: '2026-12-12T05:30:00.000Z', ends_at: '2026-12-12T06:30:00.000Z', ...over })
+
+  it('is true for an upcoming booking and for one finished within the last two weeks', async () => {
+    expect(await hasActiveBooking(fakeDb({ appointments: [row({})] }).db, 'A', 'c1', now)).toBe(true)
+    expect(await hasActiveBooking(fakeDb({ appointments: [row({ status: 'completed', starts_at: '2026-12-05T05:30:00.000Z', ends_at: '2026-12-05T06:30:00.000Z' })] }).db, 'A', 'c1', now)).toBe(true)
+  })
+
+  it('is false for old, cancelled, no-show, other-contact and other-account bookings', async () => {
+    const cases = [
+      row({ status: 'completed', starts_at: '2026-11-01T05:30:00.000Z', ends_at: '2026-11-01T06:30:00.000Z' }),
+      row({ status: 'cancelled' }),
+      row({ status: 'no_show' }),
+      row({ contact_id: 'c2' }),
+      row({ account_id: 'B' }),
+    ]
+    for (const c of cases) expect(await hasActiveBooking(fakeDb({ appointments: [c] }).db, 'A', 'c1', now)).toBe(false)
+    expect(await hasActiveBooking(fakeDb().db, 'A', 'c1', now)).toBe(false)
   })
 })

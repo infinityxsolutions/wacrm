@@ -3178,6 +3178,11 @@
         "invalid": "Revisa la configuración: horario, duración del turno, capacidad y zona horaria.",
         "not_found": "Cita no encontrada."
       }
+    },
+    "firstTouch": {
+      "errors": {
+        "invalid": "Revisa el nombre de la plantilla (minúsculas, números y guiones bajos) y el código de idioma."
+      }
     }
   },
   "Billing": {
@@ -3937,5 +3942,39 @@
     "reminderLead": "Recordar con estas horas de antelación",
     "reminderLeadHint": "Por ejemplo, 24 envía el recordatorio el día anterior.",
     "save": "Guardar configuración"
+  },
+  "FirstTouchUi": {
+    "title": "Escribe a los nuevos leads de inmediato",
+    "subtitle": "Cuando alguien llena tu formulario de Facebook, recibe un mensaje de WhatsApp en segundos, y la IA continúa en cuanto responde. Si no responde, los seguimientos empiezan al día siguiente.",
+    "loading": "Cargando",
+    "loadFailed": "No se pudo cargar esta configuración.",
+    "saved": "Guardado.",
+    "saveFailed": "No se pudo guardar.",
+    "enabled": "Enviar un primer mensaje inmediato",
+    "enabledHint": "Desactivado por defecto. Cada lead lo recibe una vez. Se omiten las personas que ya conversan contigo o que se dieron de baja.",
+    "template": "Nombre de la plantilla",
+    "templateHint": "El primer mensaje a un número nuevo debe ser una plantilla aprobada por Meta. Autopilot crea \"lead_welcome\" por ti.",
+    "language": "Código de idioma",
+    "templateStatus": "Estado de la plantilla en Meta:",
+    "status": {
+      "APPROVED": "Aprobada",
+      "PENDING": "Esperando a Meta",
+      "REJECTED": "Rechazada",
+      "DRAFT": "Borrador",
+      "PAUSED": "Pausada",
+      "DISABLED": "Desactivada",
+      "NONE": "Aún no creada"
+    },
+    "notApproved": "Está activado, pero esta plantilla aún no está aprobada. Los nuevos leads no recibirán el mensaje hasta entonces.",
+    "save": "Guardar",
+    "recent": "Últimos intentos",
+    "noneYet": "Aún no se ha escrito a ningún lead.",
+    "unnamed": "Lead sin nombre",
+    "attempt": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "failed": "No enviado",
+      "skipped": "Omitido"
+    }
   }
 }

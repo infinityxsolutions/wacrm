@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { FirstTouchCard } from '@/components/first-touch/first-touch-card';
 
 type Kind = 'text' | 'choice' | 'yesno';
 interface Field {
@@ -121,6 +122,7 @@ export default function QualificationPage() {
 
       {state === 'ready' && (
         <>
+          <FirstTouchCard />
           {fields?.length === 0 && (
             <Card>
               <CardHeader>

@@ -10,6 +10,8 @@ import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import { getAccessToken } from '@/lib/instagram/tokens'
 import { createInstagram } from '@/lib/instagram'
 import { REMINDER_TEMPLATE, reminderText, sendDueReminders } from '@/lib/appointments/reminders'
+import { hasActiveBooking } from '@/lib/appointments/store'
+import { NO_REPLY_FOLLOW_UP } from '@/lib/nurture/whatsapp-templates'
 
 export async function GET(request: Request) {
     const expected = process.env.NURTURE_CRON_SECRET
@@ -27,6 +29,8 @@ export async function GET(request: Request) {
   const summary = await scanNurtureCandidates({
         db,
         isEnabled: async (c) => {
+                // Someone with a booking (or just served) is not chased to book.
+                if (c.contactId && (await hasActiveBooking(db, c.accountId, c.contactId, new Date()))) return false
                 if (c.channel === 'whatsapp') {
                           const { data } = await db.from('ai_configs').select('nurture_enabled').eq('account_id', c.accountId).maybeSingle()
                                     return (data as { nurture_enabled?: boolean } | null)?.nurture_enabled !== false
@@ -135,7 +139,10 @@ async function sendNudge(
         try {
                 const firstName = await loadFirstName(db, c.contactId)
                 if (opts.requiresTemplate) {
-                          const tmpl = whatsappTemplateForNudge(kind)
+                          // A lead who never replied has asked about nothing, so the usual
+                          // "thanks for asking about X" template would be wrong for them.
+                          const replied = await hasCustomerReplied(db, c.conversationId)
+                          const tmpl = replied ? whatsappTemplateForNudge(kind) : { templateName: NO_REPLY_FOLLOW_UP, language: 'en' }
                           await sendMessageToConversation(db, c.accountId, {
                                       conversationId: c.conversationId,
                                       messageType: 'template',
@@ -191,4 +198,9 @@ async function loadFirstName(db: ReturnType<typeof supabaseAdmin>, contactId: st
     const { data } = await db.from('contacts').select('name').eq('id', contactId).maybeSingle()
     const name = (data as { name?: string } | null)?.name
     return name?.trim().split(' ')[0] || 'there'
+}
+
+async function hasCustomerReplied(db: ReturnType<typeof supabaseAdmin>, conversationId: string): Promise<boolean> {
+    const { data } = await db.from('messages').select('id').eq('conversation_id', conversationId).eq('sender_type', 'customer').limit(1)
+    return ((data as unknown[] | null) ?? []).length > 0
 }

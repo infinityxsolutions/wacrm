@@ -3178,6 +3178,11 @@
         "invalid": "Check the settings: opening hours, slot length, capacity and the time zone.",
         "not_found": "Appointment not found."
       }
+    },
+    "firstTouch": {
+      "errors": {
+        "invalid": "Check the template name (lowercase letters, numbers and underscores) and the language code."
+      }
     }
   },
   "Billing": {
@@ -3937,5 +3942,39 @@
     "reminderLead": "Remind this many hours before",
     "reminderLeadHint": "For example 24 sends the reminder the day before.",
     "save": "Save settings"
+  },
+  "FirstTouchUi": {
+    "title": "Message new leads straight away",
+    "subtitle": "When someone fills in your Facebook lead form, they get a WhatsApp message within seconds, and the AI takes over as soon as they reply. If they never reply, follow-ups start the next day.",
+    "loading": "Loading",
+    "loadFailed": "Could not load this setting.",
+    "saved": "Saved.",
+    "saveFailed": "Could not save.",
+    "enabled": "Send an instant first message",
+    "enabledHint": "Off by default. Each lead gets it once. People who are already chatting with you, or who opted out, are skipped.",
+    "template": "Template name",
+    "templateHint": "A first message to a new number must be a template Meta has approved. Autopilot creates \"lead_welcome\" for you.",
+    "language": "Language code",
+    "templateStatus": "Template status in Meta:",
+    "status": {
+      "APPROVED": "Approved",
+      "PENDING": "Waiting for Meta",
+      "REJECTED": "Rejected",
+      "DRAFT": "Draft",
+      "PAUSED": "Paused",
+      "DISABLED": "Disabled",
+      "NONE": "Not created yet"
+    },
+    "notApproved": "Switched on, but this template is not approved yet. New leads will not get the message until it is.",
+    "save": "Save",
+    "recent": "Latest attempts",
+    "noneYet": "No leads have been messaged yet.",
+    "unnamed": "Unnamed lead",
+    "attempt": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Not sent",
+      "skipped": "Skipped"
+    }
   }
 }
