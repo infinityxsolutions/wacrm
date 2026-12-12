@@ -23,9 +23,10 @@ import type { QualField } from '@/lib/agent/qualification'
 import { findFloorBreach, formatRupees, renderPriceList } from '@/lib/pricing/negotiate'
 import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
 import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
-import { markReadyToBook, moveDeal, saveAnswer, tagContact } from '@/lib/agent/crm-actions'
+import { bookSlot, markReadyToBook, moveDeal, saveAnswer, tagContact } from '@/lib/agent/crm-actions'
 import { loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
 import { parseDecision } from '@/lib/agent/decision'
+import { loadBookingContext, bookingTakenReply, type BookingContext } from '@/lib/appointments/context'
 import { checkReplyPrices, describeUnlisted, extractAmounts } from './price-guard'
 import { createDraft, supersedePendingDraft } from './drafts'
 import type { InstagramApi } from './instagram.types'
@@ -595,6 +596,11 @@ async function agentReply(
     if (contactId) qualState = await loadLeadQualification(deps.db, conn.account_id, contactId).catch(() => EMPTY_QUALIFICATION)
   }
 
+  // Appointment slots, when the owner switched booking on. Bookings are tied to a CRM
+  // contact, which exists once a phone number was captured.
+  const bookingContactId = await leadContactId(deps, convo.id)
+  const booking: BookingContext | null = await loadBookingContext(deps.db, conn.account_id, bookingContactId, now).catch(() => null)
+
   let raw: GenerateResult
   let knowledge: string[] = []
   // The owner's price list. Read with the service-role client; only the list prices
@@ -612,6 +618,7 @@ async function agentReply(
       menu,
       priceList,
       qualification: qualFields.length > 0 ? { fields: qualFields, answers: qualState.answers, ready: qualState.ready } : undefined,
+      booking: booking ? { context: booking, hasContact: bookingContactId !== null } : undefined,
     })
     raw = await agent.generate({ config, systemPrompt, messages })
   } catch (err) {
@@ -622,7 +629,7 @@ async function agentReply(
   void agent.logUsage({ accountId: conn.account_id, provider: config.provider, model: config.model, usage: raw.usage, keySource: config.keySource })
 
   // generateReply strips the hand-over marker and flags it; keep the flag.
-  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text, menu, qualFields)
+  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text, menu, qualFields, booking ? { slots: booking.slots } : null)
   for (const note of decision.rejected) await logAction(deps, conn, convo.id, 'blocked', note)
 
   if (decision.handoff) {
@@ -663,6 +670,21 @@ async function agentReply(
           ? await saveAnswer(deps.db, { accountId: conn.account_id, contactId, fields: qualFields, field: action.field, value: action.value })
           : await markReadyToBook(deps.db, { accountId: conn.account_id, contactId, fields: qualFields })
       await logAction(deps, conn, convo.id, r.ok ? action.type : 'blocked', r.ok ? r.detail : `${action.type}: ${r.detail}`)
+    } else if (action.type === 'book_appointment' && booking) {
+      // A booking needs the CRM contact a captured phone number creates (possibly earlier in this same decision).
+      const contactId = await leadContactId(deps, convo.id)
+      const r = await bookSlot(deps.db, {
+        accountId: conn.account_id,
+        contactId,
+        slot: action.slot,
+        service: action.service,
+        capacity: booking.settings.capacity,
+        channel: 'instagram',
+        timezone: booking.settings.timezone,
+      })
+      await logAction(deps, conn, convo.id, r.ok ? 'book_appointment' : 'blocked', r.ok ? r.detail : `book_appointment: ${r.detail}`)
+      // The reply was written assuming the booking worked; if it did not, say so instead.
+      if (!r.ok) decision.reply = bookingTakenReply(booking)
     } else if (action.type === 'tag_contact' || action.type === 'move_deal') {
       // Both need the CRM contact / deal that capturing a phone number creates.
       const { data: lead } = await deps.db.from('instagram_leads').select('contact_id, deal_id').eq('conversation_id', convo.id).maybeSingle()

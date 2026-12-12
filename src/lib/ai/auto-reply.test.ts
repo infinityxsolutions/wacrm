@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
   loadLeadQualification: vi.fn(),
   saveAnswer: vi.fn(),
   markReadyToBook: vi.fn(),
+  bookSlot: vi.fn(),
+  loadBookingContext: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
@@ -41,6 +43,11 @@ vi.mock('@/lib/agent/crm-actions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/crm-actions')>()),
   saveAnswer: h.saveAnswer,
   markReadyToBook: h.markReadyToBook,
+  bookSlot: h.bookSlot,
+}))
+vi.mock('@/lib/appointments/context', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/appointments/context')>()),
+  loadBookingContext: h.loadBookingContext,
 }))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
@@ -133,6 +140,7 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
 }
 
 beforeEach(() => {
+  h.loadBookingContext.mockResolvedValue(null)
   h.state.conv = {
     assigned_agent_id: null,
     ai_autoreply_disabled: false,
@@ -505,3 +513,79 @@ describe('dispatchInboundToAiReply — lead qualification (agentic)', () => {
     expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: '{"reply":"raw json stays raw","actions":[]}' }))
   })
 })
+
+describe('dispatchInboundToAiReply — appointment booking', () => {
+  const slot = { startsAt: new Date('2026-12-12T05:30:00Z'), endsAt: new Date('2026-12-12T06:30:00Z') }
+  const second = { startsAt: new Date('2026-12-12T06:30:00Z'), endsAt: new Date('2026-12-12T07:30:00Z') }
+  const ctx = () => ({
+    settings: { enabled: true, timezone: 'Asia/Kolkata', hours: {}, slotMinutes: 60, capacity: 1, minNoticeHours: 2, maxDaysAhead: 7, reminderHoursBefore: 24, remindersEnabled: true },
+    slots: [slot, second],
+    offered: [slot, second],
+    upcoming: null,
+  })
+  const decision = (reply: string, actions: unknown[]) => JSON.stringify({ reply, actions })
+
+  beforeEach(() => {
+    h.loadQualificationFields.mockResolvedValue([])
+    h.loadBookingContext.mockResolvedValue(ctx())
+    h.bookSlot.mockResolvedValue({ ok: true, detail: 'booked' })
+  })
+
+  it('switches to the JSON contract even with no qualification questions, and lists the free times', async () => {
+    h.generateReply.mockResolvedValue({ text: decision('Which one suits you?', []), handoff: false })
+    await dispatchInboundToAiReply(ARGS)
+    const prompt = h.generateReply.mock.calls[0][0].systemPrompt as string
+    expect(prompt).toContain('Appointments.')
+    expect(prompt).toContain('[2026-12-12T05:30:00Z]')
+    expect(prompt).toContain('book_appointment')
+    expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Which one suits you?' }))
+  })
+
+  it('books the chosen free time and sends only the reply text', async () => {
+    h.generateReply.mockResolvedValue({
+      text: decision('Done, Saturday at 11:00 am.', [{ type: 'book_appointment', slot: '2026-12-12T05:30:00Z', service: 'Ceramic coating' }]),
+      handoff: false,
+    })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.bookSlot).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ accountId: 'acct-1', contactId: 'contact-1', slot, service: 'Ceramic coating', capacity: 1, channel: 'whatsapp', timezone: 'Asia/Kolkata' }),
+    )
+    expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Done, Saturday at 11:00 am.' }))
+  })
+
+  it('never books a time that is not on the free list', async () => {
+    h.generateReply.mockResolvedValue({
+      text: decision('Booked!', [{ type: 'book_appointment', slot: '2026-12-12T05:45:00Z', service: 'PPF' }]),
+      handoff: false,
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.bookSlot).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('does not tell the customer it is booked when the slot was just taken', async () => {
+    h.bookSlot.mockResolvedValue({ ok: false, taken: true, detail: 'taken' })
+    h.generateReply.mockResolvedValue({
+      text: decision('Booked!', [{ type: 'book_appointment', slot: '2026-12-12T05:30:00Z', service: 'PPF' }]),
+      handoff: false,
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await dispatchInboundToAiReply(ARGS)
+    const sent = h.engineSendText.mock.calls[0]![0].text as string
+    expect(sent).not.toContain('Booked!')
+    expect(sent).toContain('just taken')
+    warn.mockRestore()
+  })
+
+  it('leaves the plain-text path alone when booking is off and there are no questions', async () => {
+    h.loadBookingContext.mockResolvedValue(null)
+    h.generateReply.mockResolvedValue({ text: 'We open at 9.', handoff: false })
+    await dispatchInboundToAiReply(ARGS)
+    const prompt = h.generateReply.mock.calls[0][0].systemPrompt as string
+    expect(prompt).not.toContain('Appointments.')
+    expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'We open at 9.' }))
+  })
+})
+

@@ -57,7 +57,8 @@
     "groupGrowth": "Crecimiento",
     "socialPosts": "Publicaciones con fotos",
     "priceList": "Lista de precios",
-    "leadQuestions": "Preguntas de leads"
+    "leadQuestions": "Preguntas de leads",
+    "appointments": "Citas"
   },
   "Header": {
     "dashboard": "Panel",
@@ -3171,6 +3172,12 @@
         "too_many": "Puedes tener hasta 30 preguntas.",
         "unknown_preset": "Conjunto inicial desconocido."
       }
+    },
+    "appointments": {
+      "errors": {
+        "invalid": "Revisa la configuración: horario, duración del turno, capacidad y zona horaria.",
+        "not_found": "Cita no encontrada."
+      }
     }
   },
   "Billing": {
@@ -3679,7 +3686,10 @@
           "blocked": "Blocked an unsafe action",
           "tag_contact": "Etiquetó al contacto",
           "move_deal": "Movió un trato",
-          "draft": "Escribió un borrador para aprobación"
+          "draft": "Escribió un borrador para aprobación",
+          "save_answer": "Guardó una respuesta",
+          "ready_to_book": "Marcó como listo para reservar",
+          "book_appointment": "Reservó una cita"
         }
       },
       "allowTitle": "Qué puede cambiar la IA en tu CRM",
@@ -3859,5 +3869,73 @@
       "unknown": "Aún no preguntado",
       "wantsToBook": "Dijo que quiere reservar"
     }
+  },
+  "AppointmentsUi": {
+    "title": "Citas",
+    "subtitle": "Reservas hechas por tu IA y tu equipo, y los horarios disponibles. La IA solo ofrece horarios libres.",
+    "loading": "Cargando",
+    "loadFailed": "No se pudieron cargar las citas.",
+    "saved": "Configuración guardada.",
+    "saveFailed": "No se pudo guardar.",
+    "bookings": "Reservas",
+    "bookingsHint": "Los horarios se muestran en la zona horaria de tu negocio.",
+    "scope": {
+      "upcoming": "Próximas",
+      "past": "Pasadas"
+    },
+    "emptyUpcoming": "Aún no hay reservas próximas.",
+    "emptyPast": "No hay reservas pasadas.",
+    "unnamed": "Contacto sin nombre",
+    "status": {
+      "booked": "Reservada",
+      "confirmed": "Confirmada",
+      "cancelled": "Cancelada",
+      "completed": "Completada",
+      "no_show": "No asistió"
+    },
+    "source": {
+      "ai": "Reservada por IA",
+      "manual": "Añadida por el equipo"
+    },
+    "actions": {
+      "confirm": "Confirmar",
+      "complete": "Hecha",
+      "noShow": "No asistió",
+      "cancel": "Cancelar"
+    },
+    "settingsTitle": "Configuración de reservas",
+    "settingsHint": "Define cuándo abres y cuántas personas puedes atender a la vez. La IA solo reserva dentro de estos horarios.",
+    "enabled": "Permitir que la IA reserve citas",
+    "enabledHint": "Si está desactivado, la IA nunca ofrece ni reserva un horario.",
+    "timezone": "Zona horaria",
+    "hours": "Horario de apertura",
+    "useStudioHours": "Usar lun–sáb, 9:00–18:00",
+    "closed": "Cerrado",
+    "from": "Abre",
+    "to": "Cierra",
+    "addWindow": "Añadir horario",
+    "removeWindow": "Quitar este horario",
+    "day": {
+      "mon": "Lunes",
+      "tue": "Martes",
+      "wed": "Miércoles",
+      "thu": "Jueves",
+      "fri": "Viernes",
+      "sat": "Sábado",
+      "sun": "Domingo"
+    },
+    "slotMinutes": "Duración de la cita",
+    "minutes": "{count} minutos",
+    "capacity": "Reservas simultáneas",
+    "capacityHint": "Cuántos autos o clientes puedes atender a la vez.",
+    "minNotice": "Aviso mínimo (horas)",
+    "minNoticeHint": "Nadie puede reservar un horario más cercano que esto.",
+    "maxAhead": "Reservar hasta (días de antelación)",
+    "maxAheadHint": "Con cuánta anticipación se puede reservar.",
+    "reminders": "Enviar recordatorio",
+    "remindersHint": "Un mensaje de WhatsApp antes de la cita. Fuera de la ventana de 24 horas de WhatsApp necesita la plantilla aprobada de recordatorio de cita.",
+    "reminderLead": "Recordar con estas horas de antelación",
+    "reminderLeadHint": "Por ejemplo, 24 envía el recordatorio el día anterior.",
+    "save": "Guardar configuración"
   }
 }

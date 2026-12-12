@@ -57,7 +57,8 @@
     "groupGrowth": "성장",
     "socialPosts": "사진 게시물",
     "priceList": "가격표",
-    "leadQuestions": "리드 질문"
+    "leadQuestions": "리드 질문",
+    "appointments": "예약"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -3171,6 +3172,12 @@
         "too_many": "질문은 최대 30개까지 만들 수 있습니다.",
         "unknown_preset": "알 수 없는 기본 세트입니다."
       }
+    },
+    "appointments": {
+      "errors": {
+        "invalid": "설정을 확인하세요: 영업 시간, 시간 간격, 수용 인원, 시간대.",
+        "not_found": "예약을 찾을 수 없습니다."
+      }
     }
   },
   "Billing": {
@@ -3679,7 +3686,10 @@
           "blocked": "Blocked an unsafe action",
           "tag_contact": "연락처에 태그를 붙였습니다",
           "move_deal": "거래를 이동했습니다",
-          "draft": "승인용 초안을 작성했습니다"
+          "draft": "승인용 초안을 작성했습니다",
+          "save_answer": "답변을 저장했습니다",
+          "ready_to_book": "예약 준비 상태로 표시했습니다",
+          "book_appointment": "예약을 잡았습니다"
         }
       },
       "allowTitle": "AI가 CRM에서 변경할 수 있는 것",
@@ -3859,5 +3869,73 @@
       "unknown": "아직 묻지 않음",
       "wantsToBook": "예약하고 싶다고 말함"
     }
+  },
+  "AppointmentsUi": {
+    "title": "예약",
+    "subtitle": "AI와 팀이 만든 예약, 그리고 예약 가능한 시간입니다. AI는 비어 있는 시간만 제안합니다.",
+    "loading": "불러오는 중",
+    "loadFailed": "예약을 불러오지 못했습니다.",
+    "saved": "설정을 저장했습니다.",
+    "saveFailed": "저장하지 못했습니다.",
+    "bookings": "예약 내역",
+    "bookingsHint": "시간은 사업장 시간대로 표시됩니다.",
+    "scope": {
+      "upcoming": "예정",
+      "past": "지난 예약"
+    },
+    "emptyUpcoming": "예정된 예약이 아직 없습니다.",
+    "emptyPast": "지난 예약이 없습니다.",
+    "unnamed": "이름 없는 연락처",
+    "status": {
+      "booked": "예약됨",
+      "confirmed": "확정",
+      "cancelled": "취소됨",
+      "completed": "완료",
+      "no_show": "노쇼"
+    },
+    "source": {
+      "ai": "AI 예약",
+      "manual": "팀 추가"
+    },
+    "actions": {
+      "confirm": "확정",
+      "complete": "완료",
+      "noShow": "노쇼",
+      "cancel": "취소"
+    },
+    "settingsTitle": "예약 설정",
+    "settingsHint": "영업 시간과 동시에 받을 수 있는 인원을 정하세요. AI는 이 시간 안에서만 예약합니다.",
+    "enabled": "AI가 예약을 잡도록 허용",
+    "enabledHint": "꺼두면 AI는 시간을 제안하거나 예약하지 않습니다.",
+    "timezone": "시간대",
+    "hours": "영업 시간",
+    "useStudioHours": "월–토 9시–18시 사용",
+    "closed": "휴무",
+    "from": "시작",
+    "to": "종료",
+    "addWindow": "시간 추가",
+    "removeWindow": "이 시간 삭제",
+    "day": {
+      "mon": "월요일",
+      "tue": "화요일",
+      "wed": "수요일",
+      "thu": "목요일",
+      "fri": "금요일",
+      "sat": "토요일",
+      "sun": "일요일"
+    },
+    "slotMinutes": "예약 시간 길이",
+    "minutes": "{count}분",
+    "capacity": "동시 예약 수",
+    "capacityHint": "동시에 받을 수 있는 차량 또는 고객 수입니다.",
+    "minNotice": "최소 예약 시간(시간 전)",
+    "minNoticeHint": "이보다 가까운 시간은 예약할 수 없습니다.",
+    "maxAhead": "최대 예약 가능 기간(일)",
+    "maxAheadHint": "얼마나 미리 예약할 수 있는지 정합니다.",
+    "reminders": "리마인더 보내기",
+    "remindersHint": "예약 전에 WhatsApp 메시지를 보냅니다. WhatsApp 24시간 창을 벗어나면 승인된 예약 리마인더 템플릿이 필요합니다.",
+    "reminderLead": "몇 시간 전에 알릴까요",
+    "reminderLeadHint": "예를 들어 24는 하루 전에 보냅니다.",
+    "save": "설정 저장"
   }
 }

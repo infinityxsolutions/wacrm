@@ -3,6 +3,7 @@ import type { ChatMessage } from '@/lib/ai/types'
 import type { AgentMenu } from '@/lib/agent/menu'
 import { outputFormat } from '@/lib/agent/prompt'
 import { renderQualificationPrompt, type Answers, type QualField } from '@/lib/agent/qualification'
+import { renderBookingPrompt, type BookingContext } from '@/lib/appointments/context'
 
 export { OUTPUT_FORMAT, outputFormat } from '@/lib/agent/prompt'
 
@@ -54,6 +55,8 @@ export function buildInstagramPrompt(args: {
   priceList?: string
   /** Qualification questions, and what is already known about this lead. */
   qualification?: { fields: readonly QualField[]; answers: Answers; ready: boolean }
+  /** Free appointment times, when booking is switched on; `hasContact` is whether a phone number was captured. */
+  booking?: { context: BookingContext; hasContact: boolean }
 }): string {
   const base = buildSystemPrompt({ userPrompt: args.userPrompt, mode: 'auto_reply', knowledge: args.knowledge })
   const rules = [
@@ -63,12 +66,13 @@ export function buildInstagramPrompt(args: {
   if (args.guardrails?.trim()) rules.push(`Rules from the business owner that you must always follow:\n${args.guardrails.trim()}`)
   if (args.priceList?.trim()) rules.push(args.priceList.trim())
   if (args.qualification) rules.push(renderQualificationPrompt(args.qualification.fields, args.qualification.answers, args.qualification.ready))
+  if (args.booking) rules.push(renderBookingPrompt(args.booking.context, args.booking.hasContact))
   if (args.askPhone) {
     rules.push(
       'Your aim is to help the customer and turn the chat into a booking. After you have answered their first question, invite them once to share their WhatsApp phone number so the team can follow up. Do not ask again if they ignore it. Never ask for payment details, passwords or one-time codes.',
     )
   }
-  rules.push(outputFormat(args.menu, { fields: args.qualification?.fields }))
+  rules.push(outputFormat(args.menu, { fields: args.qualification?.fields, booking: args.booking !== undefined }))
   return `${base}\n\n${rules.join('\n')}`
 }
 

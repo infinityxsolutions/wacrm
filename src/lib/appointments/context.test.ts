@@ -1,0 +1,108 @@
+import { describe, it, expect } from 'vitest'
+import { fakeDb } from '@/lib/instagram/fake-db.test-util'
+import { bookingTakenReply, loadBookingContext, renderBookingPrompt } from './context'
+import { STUDIO_HOURS, slotId, zonedToUtc } from './slots'
+
+// Fri 2026-12-11 08:00 IST
+const now = new Date('2026-12-11T02:30:00Z')
+const settings = {
+  account_id: 'A',
+  enabled: true,
+  timezone: 'Asia/Kolkata',
+  hours: STUDIO_HOURS,
+  slot_minutes: 60,
+  capacity: 1,
+  min_notice_hours: 2,
+  max_days_ahead: 7,
+  reminder_hours_before: 24,
+  reminders_enabled: true,
+}
+
+describe('loadBookingContext', () => {
+  it('is null when the account has no settings or booking is off', async () => {
+    expect(await loadBookingContext(fakeDb().db, 'A', null, now)).toBeNull()
+    expect(await loadBookingContext(fakeDb({ appointment_settings: [{ ...settings, enabled: false }] }).db, 'A', null, now)).toBeNull()
+  })
+
+  it('offers free slots and leaves out one that is booked', async () => {
+    const ten = zonedToUtc(2026, 12, 11, 10 * 60, 'Asia/Kolkata')
+    const { db } = fakeDb({
+      appointment_settings: [settings],
+      appointments: [{ account_id: 'A', contact_id: 'c9', status: 'booked', starts_at: ten.toISOString(), ends_at: new Date(ten.getTime() + 3_600_000).toISOString() }],
+    })
+    const ctx = await loadBookingContext(db, 'A', null, now)
+    expect(ctx).not.toBeNull()
+    expect(ctx!.slots.some((s) => s.startsAt.getTime() === ten.getTime())).toBe(false)
+    expect(ctx!.slots[0]!.startsAt.toISOString()).toBe('2026-12-11T05:30:00.000Z')
+    expect(ctx!.offered.length).toBeGreaterThan(0)
+    expect(ctx!.upcoming).toBeNull()
+  })
+
+  it('ignores cancelled bookings and other accounts', async () => {
+    const ten = zonedToUtc(2026, 12, 11, 10 * 60, 'Asia/Kolkata')
+    const end = new Date(ten.getTime() + 3_600_000).toISOString()
+    const { db } = fakeDb({
+      appointment_settings: [settings],
+      appointments: [
+        { account_id: 'A', contact_id: 'c1', status: 'cancelled', starts_at: ten.toISOString(), ends_at: end },
+        { account_id: 'B', contact_id: 'c2', status: 'booked', starts_at: ten.toISOString(), ends_at: end },
+      ],
+    })
+    const ctx = await loadBookingContext(db, 'A', null, now)
+    expect(ctx!.slots.some((s) => s.startsAt.getTime() === ten.getTime())).toBe(true)
+  })
+
+  it('finds the contact\'s next booking', async () => {
+    const later = zonedToUtc(2026, 12, 12, 11 * 60, 'Asia/Kolkata')
+    const { db } = fakeDb({
+      appointment_settings: [settings],
+      appointments: [{ id: 'ap1', account_id: 'A', contact_id: 'c1', service: 'PPF', status: 'confirmed', starts_at: later.toISOString(), ends_at: new Date(later.getTime() + 3_600_000).toISOString() }],
+    })
+    const ctx = await loadBookingContext(db, 'A', 'c1', now)
+    expect(ctx!.upcoming).toMatchObject({ id: 'ap1', service: 'PPF', status: 'confirmed' })
+  })
+})
+
+describe('renderBookingPrompt', () => {
+  const slotCtx = async () => (await loadBookingContext(fakeDb({ appointment_settings: [settings] }).db, 'A', null, now))!
+
+  it('lists only free times with copyable ids and the rules', async () => {
+    const ctx = await slotCtx()
+    const text = renderBookingPrompt(ctx, true)
+    expect(text).toContain(`[${slotId(ctx.offered[0]!.startsAt)}]`)
+    expect(text).toContain('book_appointment')
+    expect(text).toContain('Never say it is booked unless you include the action')
+  })
+
+  it('asks for a phone number first when there is no contact', async () => {
+    const text = renderBookingPrompt(await slotCtx(), false)
+    expect(text).toContain('phone number')
+    expect(text).not.toContain('Free times')
+  })
+
+  it('says so honestly when nothing is free', async () => {
+    const ctx = { ...(await slotCtx()), offered: [], slots: [] }
+    expect(renderBookingPrompt(ctx, true)).toContain('no free times')
+  })
+
+  it('does not offer a second booking to someone who already has one', async () => {
+    const ctx = { ...(await slotCtx()), upcoming: { id: 'x', service: 'PPF', startsAt: new Date('2026-12-12T05:30:00Z'), endsAt: new Date('2026-12-12T06:30:00Z'), status: 'booked' as const } }
+    const text = renderBookingPrompt(ctx, true)
+    expect(text).toContain('already has a booking')
+    expect(text).not.toContain('Free times')
+  })
+})
+
+describe('bookingTakenReply', () => {
+  it('apologises and lists what is still free', async () => {
+    const ctx = (await loadBookingContext(fakeDb({ appointment_settings: [settings] }).db, 'A', null, now))!
+    const text = bookingTakenReply(ctx)
+    expect(text).toContain('just taken')
+    expect(text).toContain('still free')
+  })
+
+  it('hands over to the team when nothing is left', async () => {
+    const ctx = { ...(await loadBookingContext(fakeDb({ appointment_settings: [settings] }).db, 'A', null, now))!, slots: [] }
+    expect(bookingTakenReply(ctx)).toContain('team will get back')
+  })
+})

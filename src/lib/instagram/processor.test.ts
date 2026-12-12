@@ -820,3 +820,99 @@ it('answers a comment no rule matched with the AI, via a private reply to the co
     })
   })
 })
+
+describe('appointment booking', () => {
+  const studio = {
+    account_id: 'A', enabled: true, timezone: 'Asia/Kolkata', slot_minutes: 60, capacity: 1,
+    min_notice_hours: 2, max_days_ahead: 7, reminder_hours_before: 24, reminders_enabled: true,
+    hours: { mon: [['09:00', '18:00']], tue: [['09:00', '18:00']], wed: [['09:00', '18:00']], thu: [['09:00', '18:00']], fri: [['09:00', '18:00']], sat: [['09:00', '18:00']] },
+  }
+  // NOW is Tue 2026-12-01 15:30 IST; the first bookable slot is Wed 09:00 IST = 03:30Z.
+  const FIRST = '2026-12-02T03:30:00Z'
+
+  it('asks for a phone number first, then lists the free times and books one', async () => {
+    const t = aiWorld(
+      { reply: 'Thanks! Which day suits you?', actions: [{ type: 'capture_phone', phone: '9876543210' }] },
+      { seed: { appointment_settings: [studio] } },
+    )
+    await t.run(dm('m1', 'hi, my number is 9876543210'))
+    const first = String((t.agent.generate.mock.calls[0] as unknown as [{ systemPrompt: string }])[0].systemPrompt)
+    expect(first).toContain('Appointments.')
+    expect(first).toContain('ask for it first')
+    expect(first).not.toContain(`[${FIRST}]`)
+
+    t.agent.generate.mockResolvedValueOnce({
+      text: JSON.stringify({ reply: 'Booked you in for Wednesday at 9:00 am.', actions: [{ type: 'book_appointment', slot: FIRST, service: 'PPF' }] }),
+      handoff: false,
+      usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+    })
+    await t.run(dm('m2', 'Wednesday morning for ppf please'))
+    const second = String((t.agent.generate.mock.calls[1] as unknown as [{ systemPrompt: string }])[0].systemPrompt)
+    expect(second).toContain(`[${FIRST}]`)
+    expect(second).toContain('"type":"book_appointment"')
+    const booked = t.tables.appointments!
+    expect(booked).toHaveLength(1)
+    expect(booked[0]).toMatchObject({ account_id: 'A', service: 'PPF', status: 'booked', source: 'ai', channel: 'instagram', starts_at: '2026-12-02T03:30:00.000Z' })
+    expect(booked[0]!.contact_id).toBeTruthy()
+    expect(t.tables.instagram_ai_actions!.map((a) => a.action)).toContain('book_appointment')
+    expect(t.a.sendDm).toHaveBeenLastCalledWith('tok', { id: 'U1' }, 'Booked you in for Wednesday at 9:00 am.')
+  })
+
+  it('does nothing about booking when the owner has not switched it on', async () => {
+    const t = aiWorld({ reply: 'Hello!', actions: [{ type: 'book_appointment', slot: FIRST, service: 'PPF' }] })
+    await t.run(dm('m1', 'hi'))
+    expect(t.tables.appointments ?? []).toHaveLength(0)
+    const prompt = String((t.agent.generate.mock.calls[0] as unknown as [{ systemPrompt: string }])[0].systemPrompt)
+    expect(prompt).not.toContain('Appointments.')
+    expect(prompt).not.toContain('"type":"book_appointment"')
+  })
+
+  it('never books a time that is not free, and says why in the log', async () => {
+    const taken = { account_id: 'A', contact_id: 'other', status: 'booked', starts_at: '2026-12-02T03:30:00.000Z', ends_at: '2026-12-02T04:30:00.000Z' }
+    const t = aiWorld(
+      { reply: 'Booked!', actions: [{ type: 'capture_phone', phone: '9876543210' }, { type: 'book_appointment', slot: FIRST, service: 'PPF' }] },
+      { seed: { appointment_settings: [studio], appointments: [taken] } },
+    )
+    await t.run(dm('m1', '9876543210 wednesday 9am please'))
+    expect(t.tables.appointments).toHaveLength(1)
+    const log = t.tables.instagram_ai_actions!.map((a) => `${a.action}: ${a.detail}`)
+    expect(log.some((l) => l.startsWith('blocked: book_appointment: that time is not available'))).toBe(true)
+  })
+
+  it('replaces a "booked" reply when the slot is taken at the moment of booking', async () => {
+    let tables: Record<string, Row[]> = {}
+    const t = aiWorld(
+      { reply: 'Booked!', actions: [{ type: 'capture_phone', phone: '9876543210' }, { type: 'book_appointment', slot: FIRST, service: 'PPF' }] },
+      {
+        seed: { appointment_settings: [studio] },
+        ai: {
+          generate: vi.fn(async () => {
+            // Someone else books the slot after the prompt was built but before our booking.
+            tables.appointments = [{ account_id: 'A', contact_id: 'other', status: 'booked', starts_at: '2026-12-02T03:30:00.000Z', ends_at: '2026-12-02T04:30:00.000Z' }]
+            return { text: JSON.stringify({ reply: 'Booked!', actions: [{ type: 'capture_phone', phone: '9876543210' }, { type: 'book_appointment', slot: FIRST, service: 'PPF' }] }), handoff: false, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } }
+          }),
+        } as never,
+      },
+    )
+    tables = t.tables
+    await t.run(dm('m1', '9876543210 wednesday 9am please'))
+    // The slot was still in the offered list, so parsing accepted it; the database refused it.
+    expect(t.tables.appointments).toHaveLength(1)
+    const sent = (t.a.sendDm.mock.calls[0] as unknown as [string, unknown, string])[2]
+    expect(sent).not.toContain('Booked!')
+    expect(sent).toContain('just taken')
+    expect(t.tables.instagram_ai_actions!.map((a) => a.detail).join('\n')).toContain('was already taken')
+  })
+
+  it('does not book without a CRM contact', async () => {
+    const t = aiWorld(
+      { reply: 'Booked!', actions: [{ type: 'book_appointment', slot: FIRST, service: 'PPF' }] },
+      { seed: { appointment_settings: [studio] } },
+    )
+    await t.run(dm('m1', 'wednesday 9am please'))
+    expect(t.tables.appointments ?? []).toHaveLength(0)
+    const sent = (t.a.sendDm.mock.calls[0] as unknown as [string, unknown, string])[2]
+    expect(sent).not.toContain('Booked!')
+  })
+})
+

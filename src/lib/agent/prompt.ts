@@ -6,6 +6,8 @@ export interface OutputFormatOptions {
   fields?: readonly QualField[]
   /** The channel already knows the customer's number (WhatsApp): no capture_phone, no notes. */
   knownPhone?: boolean
+  /** Appointment booking is on; adds book_appointment. */
+  booking?: boolean
 }
 
 /** The only way the AI may answer: a JSON decision, which our code validates. */
@@ -39,6 +41,11 @@ export function outputFormat(menu?: AgentMenu, opts: OutputFormatOptions = {}): 
     lines.push(
       `- {"type":"save_answer","field":"<one of: ${fields.map((f) => JSON.stringify(f.key)).join(', ')}>","value":"<what the customer said, as they said it>"} when the customer has just told you the answer to one of the questions. Save only what they actually said, never a guess. For a choice question the value must be one of its options; for a yes/no question it must be yes or no.`,
       '- {"type":"ready_to_book"} when the customer clearly says they want to book, come in, or buy.',
+    )
+  }
+  if (opts.booking) {
+    lines.push(
+      '- {"type":"book_appointment","slot":"<one of the listed time ids, copied exactly>","service":"<the service, 80 characters at most>"} only after the customer has clearly chosen one of the listed times. Never book a time that is not listed.',
     )
   }
   return lines.join('\n')

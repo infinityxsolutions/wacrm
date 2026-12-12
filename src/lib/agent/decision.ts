@@ -2,6 +2,7 @@ import { HANDOFF_SENTINEL } from '@/lib/ai/defaults'
 import { EMPTY_MENU, matchByName, type AgentMenu, type MenuStage, type MenuTag } from './menu'
 import { parseLeadPhone } from './lead-phone'
 import { findField, normalizeAnswer, type QualField } from './qualification'
+import { findSlot, type Slot } from '@/lib/appointments/slots'
 
 // ============================================================
 // The AI does not act directly. It proposes a decision as JSON; this module
@@ -19,6 +20,7 @@ export type AgentAction =
   | { type: 'move_deal'; stage: MenuStage }
   | { type: 'save_answer'; field: QualField; value: string }
   | { type: 'ready_to_book' }
+  | { type: 'book_appointment'; slot: Slot; service: string }
 
 export interface AgentDecision {
     /** Text to send to the customer (may be empty when handing over). */
@@ -31,6 +33,7 @@ export interface AgentDecision {
 
 const MAX_REPLY = 1000
 const MAX_NOTE = 200
+const MAX_SERVICE = 80
 const MAX_ACTIONS = 6
 
 function extractJson(raw: string): unknown | null {
@@ -71,7 +74,17 @@ function recoverReply(raw: string): string | null {
  * or slightly malformed response reaches the customer instead of silently
  * handing the chat to a person.
  */
-export function parseDecision(raw: string, menu: AgentMenu = EMPTY_MENU, fields: readonly QualField[] = []): AgentDecision {
+export interface BookingChoices {
+    /** Every slot that is bookable right now; a proposed time must be exactly one of these. */
+  slots: readonly Slot[]
+}
+
+export function parseDecision(
+    raw: string,
+    menu: AgentMenu = EMPTY_MENU,
+    fields: readonly QualField[] = [],
+    booking: BookingChoices | null = null,
+): AgentDecision {
     const decision: AgentDecision = { reply: '', actions: [], handoff: false, rejected: [] }
     if (raw.includes(HANDOFF_SENTINEL)) {
           decision.handoff = true
@@ -135,6 +148,12 @@ export function parseDecision(raw: string, menu: AgentMenu = EMPTY_MENU, fields:
           } else if (a.type === 'ready_to_book') {
                   if (fields.length > 0) decision.actions.push({ type: 'ready_to_book' })
                   else decision.rejected.push('ready_to_book: lead qualification is not set up')
+          } else if (a.type === 'book_appointment') {
+                  const slot = booking ? findSlot(booking.slots, a.slot) : null
+                  if (!booking) decision.rejected.push('book_appointment: booking is not set up')
+                  else if (!slot) decision.rejected.push('book_appointment: that time is not available')
+                  else if (decision.actions.some((x) => x.type === 'book_appointment')) decision.rejected.push('book_appointment: only one booking per message')
+                  else decision.actions.push({ type: 'book_appointment', slot, service: str(a.service, MAX_SERVICE) })
           } else if (a.type === 'handoff') {
                   decision.actions.push({ type: 'handoff', reason: str(a.reason, MAX_NOTE) || 'The AI asked for a person to take over.' })
           } else {
