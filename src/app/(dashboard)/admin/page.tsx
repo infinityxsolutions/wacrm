@@ -97,6 +97,24 @@ function BusinessesTab({ plans }: { plans: PlanRow[] }) {
     }
   };
 
+  const del = async (id: string, name: string) => {
+    const typed = window.prompt(t('deleteConfirmPrompt', { name }));
+    if (typed === null) return;
+    if (typed.trim() !== name) {
+      toast.error(t('deleteConfirmMismatch'));
+      return;
+    }
+    setBusy(id);
+    const { ok, data } = await call(`/api/platform/accounts/${id}?confirm=${encodeURIComponent(name)}`, { method: 'DELETE' });
+    setBusy(null);
+    if (ok) {
+      toast.success(t('deleted', { name }));
+      await load();
+    } else {
+      toast.error((data.error as string) ?? t('deleteFailed'));
+    }
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return rows;
@@ -198,6 +216,23 @@ function BusinessesTab({ plans }: { plans: PlanRow[] }) {
                   <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => void act(r.id, { action: 'set_comped', value: !e?.is_comped })}>
                     {e?.is_comped ? t('removeComp') : t('makeComp')}
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy === r.id}
+                    onClick={() => {
+                      const raw = window.prompt(t('markPaidOfflinePrompt'), '1');
+                      if (raw === null) return;
+                      const months = Number(raw.trim());
+                      if (!Number.isInteger(months) || months < 1 || months > 120) {
+                        toast.error(t('markPaidOfflineInvalid'));
+                        return;
+                      }
+                      void act(r.id, { action: 'mark_paid_offline', months });
+                    }}
+                  >
+                    {t('markPaidOffline')}
+                  </Button>
                   {e?.status === 'suspended' ? (
                     <Button size="sm" disabled={busy === r.id} onClick={() => void act(r.id, { action: 'reactivate' })}>
                       {t('reactivate')}
@@ -215,6 +250,14 @@ function BusinessesTab({ plans }: { plans: PlanRow[] }) {
                       {t('suspend')}
                     </Button>
                   )}
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={busy === r.id}
+                    onClick={() => void del(r.id, r.name)}
+                  >
+                    {t('delete')}
+                  </Button>
                   {busy === r.id && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
                 </div>
               </CardContent>

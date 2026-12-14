@@ -32,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const { data: current, error: curErr } = await db
       .from('account_subscriptions')
-      .select('account_id, status, trial_ends_at')
+      .select('account_id, status, trial_ends_at, plan_id')
       .eq('account_id', id)
       .maybeSingle()
     if (curErr) throw curErr
@@ -46,6 +46,38 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: 'Could not update the subscription' }, { status: 500 })
     }
 
+    // Record the offline payment for revenue history (billing_payments is
+    // what /admin's "Monthly revenue" and the account's own payment list
+    // read from), using whatever plan is on the account right now.
+    if (parsed.action === 'mark_paid_offline') {
+      const planId = current?.plan_id ?? 'starter'
+      const { data: plan } = await db
+        .from('plans')
+        .select('price_inr_monthly, price_inr_yearly')
+        .eq('id', planId)
+        .maybeSingle()
+      // Months-at-a-time, not a fixed monthly/yearly price: 12 full years
+      // use the yearly price if set (it's usually discounted), every other
+      // count is the monthly price times however many months were paid for.
+      const years = Math.floor(parsed.months / 12)
+      const remMonths = parsed.months % 12
+      const amountInr =
+        years > 0
+          ? years * (plan?.price_inr_yearly ?? (plan?.price_inr_monthly ?? 0) * 10) + remMonths * (plan?.price_inr_monthly ?? 0)
+          : parsed.months * (plan?.price_inr_monthly ?? 0)
+      const { error: payErr } = await db.from('billing_payments').insert({
+        account_id: id,
+        razorpay_payment_id: `offline_${id}_${Date.now()}`,
+        plan_id: planId,
+        billing_interval: parsed.months % 12 === 0 ? 'yearly' : 'monthly',
+        amount_paise: Math.round(amountInr * 100),
+        currency: 'INR',
+        status: 'captured',
+        method: 'offline',
+      })
+      if (payErr) console.error('[platform/accounts/:id] offline payment log failed:', payErr)
+    }
+
     await auditPlatformAction(db, {
       actorEmail: admin.email,
       action: parsed.action,
@@ -53,6 +85,51 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       details: { ...parsed, before: current ?? null },
     })
     return NextResponse.json({ success: true })
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}
+
+/**
+ * DELETE /api/platform/accounts/:id?confirm=<exact account name>
+ *
+ * Permanently deletes a business: the account row (cascading to every
+ * tenant table — contacts, messages, broadcasts, subscriptions, payments)
+ * and the auth login of any member who was only on this account. There is
+ * no undo. Platform admins only; the exact account name must be passed as
+ * `confirm` so a stray click can't wipe the wrong business, and the action
+ * is audit-logged (against no account, since the account no longer exists
+ * by the time the log is written — the deleted id/name are in `details`).
+ */
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const admin = await requirePlatformAdmin()
+    const { id } = await params
+    if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid account id' }, { status: 400 })
+
+    const db = platformDb()
+    const { data: account, error: accErr } = await db.from('accounts').select('id, name').eq('id', id).maybeSingle()
+    if (accErr) throw accErr
+    if (!account) return NextResponse.json({ error: 'Business not found' }, { status: 404 })
+
+    const confirm = new URL(request.url).searchParams.get('confirm') ?? ''
+    if (confirm.trim() !== account.name) {
+      return NextResponse.json({ error: 'confirm must exactly match the business name' }, { status: 400 })
+    }
+
+    const { data: result, error: rpcErr } = await db.rpc('platform_delete_account', { target_account_id: id })
+    if (rpcErr) {
+      console.error('[platform/accounts/:id] delete failed:', rpcErr)
+      return NextResponse.json({ error: 'Could not delete the business' }, { status: 500 })
+    }
+
+    await auditPlatformAction(db, {
+      actorEmail: admin.email,
+      action: 'delete_account',
+      accountId: null,
+      details: { ...(result as Record<string, unknown>) },
+    })
+    return NextResponse.json({ success: true, ...(result as Record<string, unknown>) })
   } catch (err) {
     return toErrorResponse(err)
   }

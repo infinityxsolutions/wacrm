@@ -3337,7 +3337,15 @@
     "add": "Add",
     "remove": "Remove",
     "field_price_inr_yearly": "Yearly price (₹, empty = 10 × monthly)",
-    "field_max_emails_monthly": "Emails per month"
+    "field_max_emails_monthly": "Emails per month",
+    "delete": "Delete permanently",
+    "deleteConfirmPrompt": "Type the exact business name \"{name}\" to permanently delete it and all its data. This cannot be undone.",
+    "deleteConfirmMismatch": "Name did not match — nothing was deleted.",
+    "deleted": "{name} was permanently deleted.",
+    "deleteFailed": "Could not delete the business",
+    "markPaidOffline": "Mark paid offline",
+    "markPaidOfflinePrompt": "How many months did they pay for offline (bank transfer, UPI, cash)?",
+    "markPaidOfflineInvalid": "Enter a whole number of months from 1 to 120."
   },
   "Autopilot": {
     "title": "Business Autopilot",

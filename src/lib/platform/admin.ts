@@ -84,6 +84,7 @@ export type AccountAction =
   | { action: 'suspend'; reason: string }
   | { action: 'reactivate' }
   | { action: 'set_comped'; value: boolean }
+  | { action: 'mark_paid_offline'; months: number }
 
 export function parseAccountAction(body: unknown): AccountAction | { error: string } {
   if (!body || typeof body !== 'object') return { error: 'Invalid request body' }
@@ -111,6 +112,13 @@ export function parseAccountAction(body: unknown): AccountAction | { error: stri
     case 'set_comped':
       if (typeof b.value !== 'boolean') return { error: 'value must be true or false' }
       return { action: 'set_comped', value: b.value }
+    case 'mark_paid_offline': {
+      const months = Number(b.months)
+      if (!Number.isInteger(months) || months < 1 || months > 120) {
+        return { error: 'months must be a whole number from 1 to 120' }
+      }
+      return { action: 'mark_paid_offline', months }
+    }
     default:
       return { error: 'Unknown action' }
   }
@@ -149,6 +157,22 @@ export function subscriptionPatch(
       }
     case 'set_comped':
       return { is_comped: action.value }
+    case 'mark_paid_offline': {
+      // A client who paid you directly (bank transfer, UPI, cash) rather
+      // than through self-serve Razorpay checkout. Not comped — they paid
+      // for a specific number of months, so is_comped stays false and the
+      // period end reflects exactly what they bought.
+      const end = new Date(now)
+      end.setMonth(end.getMonth() + action.months)
+      return {
+        status: 'active',
+        is_comped: false,
+        suspended_reason: null,
+        billing_interval: action.months % 12 === 0 ? 'yearly' : 'monthly',
+        cancel_at_period_end: false,
+        current_period_end: end.toISOString(),
+      }
+    }
   }
 }
 
