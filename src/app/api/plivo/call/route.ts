@@ -17,20 +17,33 @@ export async function POST(req: Request) {
     const to = typeof body.to === 'string' ? body.to.trim() : ''
     const contactId = typeof body.contactId === 'string' ? body.contactId : null
     const conversationId = typeof body.conversationId === 'string' ? body.conversationId : null
+    // 'whatsapp' places this as a Business-Initiated WhatsApp voice call
+    // (requires the recipient to have granted call permission — Meta/
+    // Plivo enforce that, this route doesn't check it) instead of a
+    // regular PSTN call. Everything else about the flow is identical;
+    // only the `from` number, webhook route, and provider value differ.
+    const channel = body.channel === 'whatsapp' ? 'whatsapp' : 'pstn'
 
     if (!to || !/^\+?[1-9]\d{6,14}$/.test(to)) {
       return NextResponse.json({ error: 'Enter a valid phone number in E.164 format' }, { status: 400 })
     }
 
     const config = await loadDecryptedPlivoConfig(accountId)
-    if (!config || !config.plivoPhoneNumber) {
+    const fromNumber = channel === 'whatsapp' ? config?.plivoWhatsappNumber : config?.plivoPhoneNumber
+    if (!config || !fromNumber) {
       return NextResponse.json(
-        { error: 'Plivo is not configured for this account yet. Set it up in Settings → Voice calling.' },
+        {
+          error:
+            channel === 'whatsapp'
+              ? 'WhatsApp calling is not configured for this account yet. Link your WhatsApp number in Settings → Voice calling.'
+              : 'Plivo is not configured for this account yet. Set it up in Settings → Voice calling.',
+        },
         { status: 400 },
       )
     }
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
+    const webhookPath = channel === 'whatsapp' ? '/api/plivo/whatsapp-webhook' : '/api/plivo/webhook'
     const db = supabaseAdmin()
 
     const { data: callRow, error: insertErr } = await db
@@ -39,8 +52,8 @@ export async function POST(req: Request) {
         account_id: accountId,
         contact_id: contactId,
         conversation_id: conversationId,
-        phone_number_id: config.plivoPhoneNumber,
-        provider: 'plivo',
+        phone_number_id: fromNumber,
+        provider: channel === 'whatsapp' ? 'plivo_whatsapp' : 'plivo',
         direction: 'outbound',
         status: 'ringing',
         pstn_number: to,
@@ -54,10 +67,11 @@ export async function POST(req: Request) {
       const { requestUuid } = await placeCall({
         authId: config.authId,
         authToken: config.authToken,
-        from: config.plivoPhoneNumber,
+        from: fromNumber,
         to,
-        answerUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}`,
-        hangupUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}&event=hangup`,
+        answerUrl: `${siteUrl}${webhookPath}?call=${callRow.id}`,
+        hangupUrl: `${siteUrl}${webhookPath}?call=${callRow.id}&event=hangup`,
+        ...(channel === 'whatsapp' ? { callType: 'whatsapp_voice' as const } : {}),
       })
       await db.from('calls').update({ plivo_call_uuid: requestUuid }).eq('id', callRow.id)
       return NextResponse.json({ callId: callRow.id, requestUuid })
