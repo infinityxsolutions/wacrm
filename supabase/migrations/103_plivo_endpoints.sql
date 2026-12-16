@@ -1,5 +1,5 @@
 -- ============================================================
--- 086_plivo_endpoints
+-- 103_plivo_endpoints
 --
 -- One Plivo SIP Endpoint per agent per account — lets an agent answer
 -- calls in their browser (Plivo's Web SDK registers against this
