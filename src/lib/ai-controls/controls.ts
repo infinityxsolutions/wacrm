@@ -74,7 +74,7 @@ export async function setAiPaused(
 }
 
 export type ActivityChannel = 'whatsapp' | 'instagram' | 'call' | 'system'
-export type ActivityKind = 'reply' | 'handoff' | 'blocked' | 'paused' | 'resumed'
+export type ActivityKind = 'reply' | 'handoff' | 'blocked' | 'paused' | 'resumed' | 'tag' | 'deal_move'
 
 /** Best-effort: a logging failure must never stop or break a customer reply. */
 export async function logAiActivity(

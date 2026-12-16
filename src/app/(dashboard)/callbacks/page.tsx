@@ -32,6 +32,7 @@ interface Payload {
   noticeBody: string;
   checks: { templateStatus: string | null; voiceReady: boolean; aiReady: boolean; hasPrices: boolean };
   recent: Attempt[];
+  options: { tags: { id: string; name: string }[]; stages: { id: string; name: string; pipelineName: string }[] };
 }
 
 const ZONES = ['Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney', 'UTC'];
@@ -130,6 +131,8 @@ export default function CallbacksPage() {
   const num = (key: 'delayMinutes' | 'maxAttempts' | 'retryAfterMinutes') => (e: React.ChangeEvent<HTMLInputElement>) => set(key, Number(e.target.value));
   const toggleSource = (s: (typeof CALLBACK_SOURCES)[number]) =>
     set('sources', form.sources.includes(s) ? form.sources.filter((x) => x !== s) : [...form.sources, s]);
+  const toggleId = (key: 'allowTagIds' | 'allowStageIds', id: string) =>
+    set(key, form[key].includes(id) ? form[key].filter((x) => x !== id) : form[key].length >= 10 ? form[key] : [...form[key], id]);
   const { checks } = data;
 
   return (
@@ -184,6 +187,44 @@ export default function CallbacksPage() {
               <Switch checked={form.sources.includes(s)} onCheckedChange={() => toggleSource(s)} aria-label={t(`source.${s}`)} />
             </label>
           ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('crmTitle')}</CardTitle>
+          <CardDescription>{t('crmHint')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>{t('crmTags')}</Label>
+            {data.options.tags.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('crmNoTags')}</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {data.options.tags.map((tag) => (
+                  <Button key={tag.id} type="button" size="sm" variant={form.allowTagIds.includes(tag.id) ? 'default' : 'outline'} onClick={() => toggleId('allowTagIds', tag.id)}>
+                    {tag.name}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label>{t('crmStages')}</Label>
+            {data.options.stages.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('crmNoStages')}</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {data.options.stages.map((st) => (
+                  <Button key={st.id} type="button" size="sm" variant={form.allowStageIds.includes(st.id) ? 'default' : 'outline'} onClick={() => toggleId('allowStageIds', st.id)}>
+                    {st.pipelineName ? `${st.pipelineName}: ${st.name}` : st.name}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">{t('crmLimit')}</p>
         </CardContent>
       </Card>
 

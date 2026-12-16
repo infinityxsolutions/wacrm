@@ -4209,7 +4209,14 @@
       "failed": "실패",
       "opted_out": "수신 거부"
     },
-    "handedOver": "사람이 필요함"
+    "handedOver": "사람이 필요함",
+    "crmTitle": "AI가 할 수 있는 CRM 변경",
+    "crmHint": "통화 후 AI는 연락처에 이 태그들을 붙이고 열린 거래를 이 단계 중 하나로 옮길 수 있습니다. 여기서 선택한 것만 고를 수 있습니다.",
+    "crmTags": "추가할 수 있는 태그",
+    "crmStages": "옮길 수 있는 거래 단계",
+    "crmNoTags": "아직 태그가 없습니다. 먼저 연락처에서 만드세요.",
+    "crmNoStages": "아직 파이프라인 단계가 없습니다.",
+    "crmLimit": "각각 최대 10개. 아무것도 선택하지 않으면 AI는 CRM을 바꾸지 않습니다."
   },
   "AiControlUi": {
     "title": "AI 제어",
@@ -4268,7 +4275,9 @@
       "add_note": "메모 추가",
       "save_answer": "답변 저장",
       "ready_to_book": "예약 준비됨",
-      "book_appointment": "예약 완료"
+      "book_appointment": "예약 완료",
+      "tag": "연락처에 태그 추가",
+      "deal_move": "거래 이동"
     }
   }
 }

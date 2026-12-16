@@ -149,3 +149,67 @@ describe('finalizeCallbackCall: other calls', () => {
     expect(await finalizeCallbackCall({ db: d.db }, 'nope')).toBe('not_a_callback')
   })
 })
+
+describe('finalizeCallbackCall: tags and deal stage chosen on the call', () => {
+  const CID = '11111111-1111-4111-8111-111111111111'
+  const TAG = '22222222-2222-4222-8222-222222222222'
+  const OTHER_TAG = '33333333-3333-4333-8333-333333333333'
+  const PIPE = '44444444-4444-4444-8444-444444444444'
+  const OPEN = '55555555-5555-4555-8555-555555555555'
+  const QUOTED = '66666666-6666-4666-8666-666666666666'
+  const crm = (stateOver: Partial<typeof EMPTY_CALL_STATE>, allow = { tags: [TAG], stages: [QUOTED] }) => {
+    const base = seed({ contact_id: CID, ai_state: { ...EMPTY_CALL_STATE, ...stateOver } })
+    return {
+      ...base,
+      callback_settings: [{ ...base.callback_settings[0], allow_tag_ids: allow.tags, allow_stage_ids: allow.stages }],
+      callback_attempts: [{ ...base.callback_attempts[0], contact_id: CID }],
+      contacts: [{ id: CID, account_id: A, name: 'Ravi', phone: '919800000001', call_opt_out: false }],
+      tags: [{ id: TAG, account_id: A, name: 'Hot lead' }, { id: OTHER_TAG, account_id: A, name: 'VIP' }],
+      contact_tags: [],
+      pipelines: [{ id: PIPE, account_id: A }],
+      pipeline_stages: [{ id: QUOTED, pipeline_id: PIPE, name: 'Quoted' }, { id: 'st-new', pipeline_id: PIPE, name: 'New' }],
+      deals: [{ id: 'deal-1', account_id: A, contact_id: CID, pipeline_id: PIPE, stage_id: 'st-new', status: 'open', created_at: '2026-12-10T00:00:00Z' }],
+      ai_activity: [],
+    }
+  }
+
+  it('tags the contact and moves the open deal, and logs both', async () => {
+    const d = fakeDb(crm({ tags: ['Hot lead'], stage: 'Quoted' }))
+    expect(await finalizeCallbackCall({ db: d.db, now: () => NOW }, 'call-1')).toBe('completed')
+    expect(rows(d, 'contact_tags')).toEqual([expect.objectContaining({ contact_id: CID, tag_id: TAG })])
+    expect(rows(d, 'deals')[0]).toMatchObject({ stage_id: QUOTED })
+    expect(rows(d, 'ai_activity').map((r) => r.kind).sort()).toEqual(['deal_move', 'tag'])
+    expect(rows(d, 'contact_notes').some((n) => String(n.note_text).includes('CRM changes'))).toBe(true)
+  })
+
+  it('ignores a tag or stage that is not on the owner list, even if the call state names it', async () => {
+    const d = fakeDb(crm({ tags: ['VIP'], stage: 'Quoted' }, { tags: [TAG], stages: [] }))
+    await finalizeCallbackCall({ db: d.db, now: () => NOW }, 'call-1')
+    expect(rows(d, 'contact_tags')).toHaveLength(0)
+    expect(rows(d, 'deals')[0]).toMatchObject({ stage_id: 'st-new' })
+    expect(rows(d, 'ai_activity')).toHaveLength(0)
+  })
+
+  it('does nothing in the CRM when the owner allowed nothing', async () => {
+    const d = fakeDb(crm({ tags: ['Hot lead'], stage: 'Quoted' }, { tags: [], stages: [] }))
+    await finalizeCallbackCall({ db: d.db, now: () => NOW }, 'call-1')
+    expect(rows(d, 'contact_tags')).toHaveLength(0)
+    expect(rows(d, 'deals')[0]).toMatchObject({ stage_id: 'st-new' })
+  })
+
+  it('never reopens a won deal', async () => {
+    const s = crm({ stage: 'Quoted' })
+    s.deals = [{ ...s.deals[0], status: 'won' }]
+    const d = fakeDb(s)
+    await finalizeCallbackCall({ db: d.db, now: () => NOW }, 'call-1')
+    expect(rows(d, 'deals')[0]).toMatchObject({ stage_id: 'st-new', status: 'won' })
+  })
+
+  it('applies the changes once, however many hangups arrive', async () => {
+    const d = fakeDb(crm({ tags: ['Hot lead'], stage: 'Quoted' }))
+    const deps = { db: d.db, now: () => NOW }
+    await finalizeCallbackCall(deps, 'call-1')
+    expect(await finalizeCallbackCall(deps, 'call-1')).toBe('already_done')
+    expect(rows(d, 'ai_activity')).toHaveLength(2)
+  })
+})

@@ -4209,7 +4209,14 @@
       "failed": "Falló",
       "opted_out": "No quiere llamadas"
     },
-    "handedOver": "Requiere una persona"
+    "handedOver": "Requiere una persona",
+    "crmTitle": "Cambios en el CRM que la IA puede hacer",
+    "crmHint": "Despues de una llamada la IA puede poner estas etiquetas al contacto y mover su negociacion abierta a una de estas etapas. Solo puede elegir lo que marques aqui.",
+    "crmTags": "Etiquetas que puede anadir",
+    "crmStages": "Etapas a las que puede mover",
+    "crmNoTags": "Aun no tienes etiquetas. Crea algunas en Contactos primero.",
+    "crmNoStages": "Aun no tienes etapas de pipeline.",
+    "crmLimit": "Hasta 10 de cada tipo. Si no marcas ninguna, la IA no cambia nada en el CRM."
   },
   "AiControlUi": {
     "title": "Control de la IA",
@@ -4268,7 +4275,9 @@
       "add_note": "Añadió una nota",
       "save_answer": "Guardó una respuesta",
       "ready_to_book": "Listo para reservar",
-      "book_appointment": "Reservó una cita"
+      "book_appointment": "Reservó una cita",
+      "tag": "Etiqueto un contacto",
+      "deal_move": "Movio una negociacion"
     }
   }
 }

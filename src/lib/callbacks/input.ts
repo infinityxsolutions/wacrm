@@ -1,10 +1,26 @@
 import { isValidTimeZone } from './hours'
+import { MAX_MENU_ITEMS } from '@/lib/agent/menu'
 import { CALLBACK_SOURCES, type CallbackSettings, type CallbackSource } from './settings'
 
 export type CallbackSettingsInput = { ok: true; value: CallbackSettings } | { ok: false }
 
 const int = (v: unknown, min: number, max: number): number | null =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : null
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A list of unique uuids, at most MAX_MENU_ITEMS. Anything else is rejected. */
+function uuidList(v: unknown): string[] | null {
+  if (v === undefined) return []
+  if (!Array.isArray(v) || v.length > MAX_MENU_ITEMS) return null
+  const out: string[] = []
+  for (const x of v) {
+    if (typeof x !== 'string' || !UUID.test(x)) return null
+    const id = x.toLowerCase()
+    if (!out.includes(id)) out.push(id)
+  }
+  return out
+}
 
 /** Validates the call-back settings form. Limits mirror the database CHECK constraints. */
 export function parseCallbackSettingsInput(input: unknown): CallbackSettingsInput {
@@ -40,6 +56,10 @@ export function parseCallbackSettingsInput(input: unknown): CallbackSettingsInpu
   const businessName = typeof o.businessName === 'string' ? o.businessName.trim() : ''
   if (businessName.length > 60 || /[\r\n<>]/.test(businessName)) return { ok: false }
 
+  const allowTagIds = uuidList(o.allowTagIds)
+  const allowStageIds = uuidList(o.allowStageIds)
+  if (allowTagIds === null || allowStageIds === null) return { ok: false }
+
   return {
     ok: true,
     value: {
@@ -54,6 +74,8 @@ export function parseCallbackSettingsInput(input: unknown): CallbackSettingsInpu
       noticeLanguage,
       sources,
       businessName,
+      allowTagIds,
+      allowStageIds,
     },
   }
 }

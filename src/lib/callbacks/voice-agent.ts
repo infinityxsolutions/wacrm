@@ -1,4 +1,4 @@
-import { matchByName } from '@/lib/agent/menu'
+import { EMPTY_MENU, matchByName, type AgentMenu } from '@/lib/agent/menu'
 import { extractAmounts } from '@/lib/instagram/price-guard'
 import { askAtRound, evaluateOffer, findFloorBreach, type PriceBand } from '@/lib/pricing/negotiate'
 import type { ChatMessage } from '@/lib/ai/types'
@@ -23,6 +23,7 @@ const MAX_NOTE = 200
 const MAX_REASON = 160
 const MAX_ACTIONS = 5
 const MAX_NOTES = 10
+const MAX_TAGS = 5
 
 export interface CallState {
   /** Concessions made so far, per service (lowercase name). */
@@ -30,12 +31,16 @@ export interface CallState {
   /** Agreed quotes in paise, per service (lowercase name). */
   quotes: Record<string, number>
   notes: string[]
+  /** Tag names the AI chose from the owner's menu; applied to the contact after the call. */
+  tags: string[]
+  /** The deal stage name it chose from the menu; applied to the contact's open deal after the call. */
+  stage: string | null
   handedOver: string | null
   optedOut: boolean
   turns: number
 }
 
-export const EMPTY_CALL_STATE: CallState = { rounds: {}, quotes: {}, notes: [], handedOver: null, optedOut: false, turns: 0 }
+export const EMPTY_CALL_STATE: CallState = { rounds: {}, quotes: {}, notes: [], tags: [], stage: null, handedOver: null, optedOut: false, turns: 0 }
 
 const key = (name: string) => name.trim().toLowerCase()
 
@@ -50,12 +55,14 @@ function numberMap(v: unknown): Record<string, number> {
 
 /** Reads the state saved on the call row. Anything unexpected falls back to an empty field. */
 export function parseCallState(raw: unknown): CallState {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...EMPTY_CALL_STATE, rounds: {}, quotes: {}, notes: [] }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...EMPTY_CALL_STATE, rounds: {}, quotes: {}, notes: [], tags: [] }
   const o = raw as Record<string, unknown>
   return {
     rounds: numberMap(o.rounds),
     quotes: numberMap(o.quotes),
     notes: Array.isArray(o.notes) ? o.notes.filter((n): n is string => typeof n === 'string').slice(0, MAX_NOTES) : [],
+    tags: Array.isArray(o.tags) ? o.tags.filter((n): n is string => typeof n === 'string' && n.length > 0).slice(0, MAX_TAGS) : [],
+    stage: typeof o.stage === 'string' && o.stage ? o.stage.slice(0, 80) : null,
     handedOver: typeof o.handedOver === 'string' && o.handedOver ? o.handedOver.slice(0, MAX_REASON) : null,
     optedOut: o.optedOut === true,
     turns: typeof o.turns === 'number' && Number.isFinite(o.turns) && o.turns >= 0 ? Math.floor(o.turns) : 0,
@@ -68,6 +75,8 @@ export type VoiceAction =
   | { type: 'customer_offer'; service: string; amountMinor: number }
   | { type: 'accept_quote'; service: string }
   | { type: 'add_note'; text: string }
+  | { type: 'tag_contact'; tag: string }
+  | { type: 'move_deal'; stage: string }
   | { type: 'handoff'; reason: string }
   | { type: 'opt_out' }
   | { type: 'end_call' }
@@ -93,7 +102,7 @@ function extractJson(raw: string): unknown | null {
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 /** Turns the model's raw output into a validated decision. Never throws. */
-export function parseVoiceDecision(raw: string, bands: readonly PriceBand[]): VoiceDecision {
+export function parseVoiceDecision(raw: string, bands: readonly PriceBand[], menu: AgentMenu = EMPTY_MENU): VoiceDecision {
   const decision: VoiceDecision = { say: '', actions: [], rejected: [] }
   const json = extractJson(raw)
   if (json === null) {
@@ -124,6 +133,14 @@ export function parseVoiceDecision(raw: string, bands: readonly PriceBand[]): Vo
       const text = str(a.text, MAX_NOTE)
       if (text) decision.actions.push({ type: 'add_note', text })
       else decision.rejected.push('add_note: empty note')
+    } else if (a.type === 'tag_contact') {
+      const tag = matchByName(menu.tags, a.tag)
+      if (tag) decision.actions.push({ type: 'tag_contact', tag: tag.name })
+      else decision.rejected.push(`tag_contact: "${str(a.tag, 40)}" is not a tag you may use`)
+    } else if (a.type === 'move_deal') {
+      const stage = matchByName(menu.stages, a.stage)
+      if (stage) decision.actions.push({ type: 'move_deal', stage: stage.name })
+      else decision.rejected.push(`move_deal: "${str(a.stage, 40)}" is not a stage you may use`)
     } else if (a.type === 'handoff') {
       decision.actions.push({ type: 'handoff', reason: str(a.reason, MAX_REASON) || 'The AI asked for a person to take over.' })
     } else if (a.type === 'opt_out') {
@@ -186,6 +203,8 @@ export function applyDecision(decision: VoiceDecision, previous: CallState, band
     rounds: { ...previous.rounds },
     quotes: { ...previous.quotes },
     notes: [...previous.notes],
+    tags: [...previous.tags],
+    stage: previous.stage,
     handedOver: previous.handedOver,
     optedOut: previous.optedOut,
     turns: previous.turns + 1,
@@ -212,6 +231,18 @@ export function applyDecision(decision: VoiceDecision, previous: CallState, band
     }
     if (a.type === 'end_call') {
       hangup = true
+      continue
+    }
+    if (a.type === 'tag_contact') {
+      if (!state.tags.includes(a.tag) && state.tags.length < MAX_TAGS) {
+        state.tags.push(a.tag)
+        log.push(`Tag chosen: ${a.tag}`)
+      }
+      continue
+    }
+    if (a.type === 'move_deal') {
+      state.stage = a.stage
+      log.push(`Deal stage chosen: ${a.stage}`)
       continue
     }
     const band = bands.find((b) => key(b.name) === key(a.service))
@@ -262,6 +293,7 @@ export function buildCallRules(a: {
   listing: readonly { name: string; details: string; maxMinor: number }[]
   bands: readonly PriceBand[]
   state: CallState
+  menu?: AgentMenu
 }): string {
   const priceLines = a.listing.length
     ? a.listing.map((i) => {
@@ -271,6 +303,8 @@ export function buildCallRules(a: {
         return `- ${i.name}${details}: list price ${rupeesSpoken(i.maxMinor)}; the price you may quote right now is ${rupeesSpoken(now)}`
       })
     : ['- (no prices are set: do not state any price, say the team will confirm it)']
+  const menu = a.menu ?? EMPTY_MENU
+  const names = (items: readonly { name: string }[]) => items.map((i) => `"${i.name}"`).join(', ')
   return [
     '',
     `You are the AI assistant of ${a.business}, on a live PHONE CALL with a person who left their number asking for information${a.service ? ` about ${a.service}` : ''}.`,
@@ -289,6 +323,8 @@ export function buildCallRules(a: {
     '- {"type":"accept_quote","service":"<name from the list>"}  when the caller agrees to the price you just quoted',
     '- {"type":"add_note","text":"<short fact worth saving, such as their car or timing>"}',
     '- {"type":"handoff","reason":"<why>"}  for complaints, refunds, damage, anything you are unsure about, or when they want a person',
+    ...(menu.tags.length > 0 ? [`- {"type":"tag_contact","tag":"<exactly one of: ${names(menu.tags)}>"}  only when what the caller said clearly fits that tag`] : []),
+    ...(menu.stages.length > 0 ? [`- {"type":"move_deal","stage":"<exactly one of: ${names(menu.stages)}>"}  only when the call has clearly reached that stage, for example they agree to come in`] : []),
     '- {"type":"opt_out"}  when they ask not to be called again',
     '- {"type":"end_call"}  when the conversation is finished',
   ].join('\n')
@@ -304,6 +340,7 @@ export async function computeTurn(a: {
   state: CallState
   transcript: readonly ChatMessage[]
   callerSpeech: string
+  menu?: AgentMenu
 }): Promise<TurnOutcome> {
   // An opt-out is honoured before the model sees the words, so it never depends on the model noticing.
   if (wantsNoCall(a.callerSpeech)) {
@@ -327,5 +364,5 @@ export async function computeTurn(a: {
     const reason = 'The AI could not answer, so a person should follow up.'
     return { speak: LINES.handoff, hangup: true, state: { ...a.state, handedOver: reason, turns: a.state.turns + 1 }, log: [reason] }
   }
-  return applyDecision(parseVoiceDecision(raw, a.bands), a.state, a.bands)
+  return applyDecision(parseVoiceDecision(raw, a.bands, a.menu ?? EMPTY_MENU), a.state, a.bands)
 }

@@ -21,6 +21,10 @@ export interface CallbackSettings {
   noticeLanguage: string
   sources: CallbackSource[]
   businessName: string
+  /** Tags the AI may put on a contact after a call (menu names only; ids are re-checked). */
+  allowTagIds: string[]
+  /** Pipeline stages the AI may move the contact's open deal to. */
+  allowStageIds: string[]
 }
 
 export const DEFAULT_CALLBACK_SETTINGS: CallbackSettings = {
@@ -35,10 +39,12 @@ export const DEFAULT_CALLBACK_SETTINGS: CallbackSettings = {
   noticeLanguage: 'en',
   sources: [...CALLBACK_SOURCES],
   businessName: '',
+  allowTagIds: [],
+  allowStageIds: [],
 }
 
 export const CALLBACK_COLUMNS =
-  'enabled, timezone, hours_start_min, hours_end_min, delay_minutes, max_attempts, retry_after_minutes, notice_template, notice_language, sources, business_name'
+  'enabled, timezone, hours_start_min, hours_end_min, delay_minutes, max_attempts, retry_after_minutes, notice_template, notice_language, sources, business_name, allow_tag_ids, allow_stage_ids'
 
 export interface CallbackSettingsRow {
   enabled: boolean
@@ -52,6 +58,8 @@ export interface CallbackSettingsRow {
   notice_language: string
   sources: string[] | null
   business_name: string
+  allow_tag_ids: string[] | null
+  allow_stage_ids: string[] | null
 }
 
 export function toCallbackSettings(row: CallbackSettingsRow | null): CallbackSettings {
@@ -69,6 +77,8 @@ export function toCallbackSettings(row: CallbackSettingsRow | null): CallbackSet
     noticeLanguage: row.notice_language,
     sources: (row.sources ?? []).filter((s): s is CallbackSource => known.has(s)),
     businessName: row.business_name ?? '',
+    allowTagIds: row.allow_tag_ids ?? [],
+    allowStageIds: row.allow_stage_ids ?? [],
   }
 }
 
@@ -85,6 +95,8 @@ export function toCallbackRow(s: CallbackSettings) {
     notice_language: s.noticeLanguage,
     sources: s.sources,
     business_name: s.businessName,
+    allow_tag_ids: s.allowTagIds,
+    allow_stage_ids: s.allowStageIds,
   }
 }
 
