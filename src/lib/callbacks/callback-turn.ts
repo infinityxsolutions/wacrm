@@ -5,6 +5,7 @@ import { generateReply } from '@/lib/ai/generate'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import type { ChatMessage } from '@/lib/ai/types'
 import { logAiUsage } from '@/lib/ai/usage'
+import { loadAgentMenu } from '@/lib/agent/menu'
 import { loadPrices } from '@/lib/pricing/store'
 import { loadCallbackSettings } from './settings'
 import { businessLabel, LINES, openingLine } from './script'
@@ -74,11 +75,13 @@ export async function handleCallbackTurn(args: {
     await saveState(db, call.id, call.ai_state, state, ['The AI agent is not set up, so the call was ended'])
     return { speak: LINES.noAi, hangup: true }
   }
-  const [prices, attempt, business, knowledge] = await Promise.all([
+  const settings = await loadCallbackSettings(db, call.account_id)
+  const [prices, attempt, business, knowledge, menu] = await Promise.all([
     loadPrices(db, call.account_id),
     loadAttempt(db, call.callback_attempt_id),
     loadBusiness(db, call.account_id),
     retrieveKnowledge(db, call.account_id, config, args.callerSpeech),
+    loadAgentMenu(db, call.account_id, settings.allowTagIds, settings.allowStageIds),
   ])
   const baseSystem = buildSystemPrompt({ userPrompt: config.systemPrompt, mode: 'draft', knowledge })
 
@@ -101,6 +104,7 @@ export async function handleCallbackTurn(args: {
     service: attempt.service,
     listing: prices.listing,
     bands: prices.bands,
+    menu,
     state,
     transcript: args.transcript,
     callerSpeech: args.callerSpeech,

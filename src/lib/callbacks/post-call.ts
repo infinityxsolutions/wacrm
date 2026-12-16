@@ -1,5 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ChatMessage } from '@/lib/ai/types'
+import { loadAgentMenu, matchByName } from '@/lib/agent/menu'
+import { moveDeal, tagContact } from '@/lib/agent/crm-actions'
+import { logAiActivity } from '@/lib/ai-controls/controls'
 import { loadCallbackSettings } from './settings'
 import { parseCallState, rupeesSpoken, type CallState } from './voice-agent'
 
@@ -139,6 +142,13 @@ export async function finalizeCallbackCall(deps: PostCallDeps, callId: string): 
     await db.from('contact_notes').insert({ account_id: attempt.account_id, contact_id: attempt.contact_id, user_id: ownerId, note_text: summary })
   }
 
+  // Tags and the deal stage the AI chose during the call. Both were validated against the owner's
+  // menu while the call ran and are checked against it again here, so a stale or foreign name does nothing.
+  const crmNotes = await applyCrmChoices(deps, { accountId: attempt.account_id, contactId: attempt.contact_id, state })
+  if (crmNotes.length > 0 && ownerId) {
+    await db.from('contact_notes').insert({ account_id: attempt.account_id, contact_id: attempt.contact_id, user_id: ownerId, note_text: `AI call-back CRM changes: ${crmNotes.join('; ')}`.slice(0, 780) })
+  }
+
   if (state.handedOver) {
     const { data: contact } = await db.from('contacts').select('name').eq('id', attempt.contact_id).maybeSingle()
     const name = (contact as { name?: string | null } | null)?.name ?? 'the lead'
@@ -173,4 +183,50 @@ export async function finalizeCallbackCall(deps: PostCallDeps, callId: string): 
     }
   }
   return 'completed'
+}
+
+/**
+ * Applies the tags and deal stage the AI picked on the call. Returns one line per change for the
+ * contact's notes. Each change is also written to the AI activity feed. Nothing here throws.
+ */
+async function applyCrmChoices(
+  deps: PostCallDeps,
+  a: { accountId: string; contactId: string; state: CallState },
+): Promise<string[]> {
+  const { db } = deps
+  const lines: string[] = []
+  if (a.state.tags.length === 0 && !a.state.stage) return lines
+  try {
+    const settings = await loadCallbackSettings(db, a.accountId)
+    const menu = await loadAgentMenu(db, a.accountId, settings.allowTagIds, settings.allowStageIds)
+
+    for (const name of a.state.tags) {
+      const tag = matchByName(menu.tags, name)
+      if (!tag) continue
+      const r = await tagContact(db, { accountId: a.accountId, contactId: a.contactId, tag })
+      lines.push(`tag ${r.detail}`)
+      await logAiActivity(db, { accountId: a.accountId, channel: 'call', kind: 'tag', detail: r.detail, contactId: a.contactId })
+    }
+
+    const stage = a.state.stage ? matchByName(menu.stages, a.state.stage) : null
+    if (stage) {
+      const { data: deal } = await db
+        .from('deals')
+        .select('id')
+        .eq('account_id', a.accountId)
+        .eq('contact_id', a.contactId)
+        .eq('status', 'open')
+        .eq('pipeline_id', stage.pipelineId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      const dealId = (deal as { id?: string } | null)?.id ?? null
+      const r = await moveDeal(db, { accountId: a.accountId, dealId, stage })
+      lines.push(`deal stage ${r.detail}`)
+      await logAiActivity(db, { accountId: a.accountId, channel: 'call', kind: 'deal_move', detail: r.detail, contactId: a.contactId })
+    }
+  } catch (err) {
+    console.error('[callbacks] applying CRM choices failed:', err instanceof Error ? err.message : err)
+  }
+  return lines
 }

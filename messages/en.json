@@ -4209,7 +4209,14 @@
       "failed": "Failed",
       "opted_out": "Opted out"
     },
-    "handedOver": "Needs a person"
+    "handedOver": "Needs a person",
+    "crmTitle": "CRM changes the AI may make",
+    "crmHint": "After a call the AI can put these tags on the contact and move their open deal to one of these stages. It can only choose from what you tick here.",
+    "crmTags": "Tags it may add",
+    "crmStages": "Deal stages it may move to",
+    "crmNoTags": "You have no tags yet. Create some in Contacts first.",
+    "crmNoStages": "You have no pipeline stages yet.",
+    "crmLimit": "Up to 10 of each. Leave all unticked and the AI changes nothing in the CRM."
   },
   "AiControlUi": {
     "title": "AI control",
@@ -4268,7 +4275,9 @@
       "add_note": "Added a note",
       "save_answer": "Saved an answer",
       "ready_to_book": "Ready to book",
-      "book_appointment": "Booked an appointment"
+      "book_appointment": "Booked an appointment",
+      "tag": "Tagged a contact",
+      "deal_move": "Moved a deal"
     }
   }
 }

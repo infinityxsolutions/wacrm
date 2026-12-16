@@ -18,7 +18,7 @@ interface Payload {
   feed: FeedItem[];
 }
 
-const KINDS = ['reply', 'handoff', 'blocked', 'paused', 'resumed', 'first_message', 'call_back', 'capture_phone', 'add_note', 'save_answer', 'ready_to_book', 'book_appointment'];
+const KINDS = ['reply', 'handoff', 'blocked', 'paused', 'resumed', 'first_message', 'call_back', 'capture_phone', 'add_note', 'save_answer', 'ready_to_book', 'book_appointment', 'tag', 'deal_move'];
 const CHANNELS = ['whatsapp', 'instagram', 'call', 'system'];
 
 export default function AiControlPage() {

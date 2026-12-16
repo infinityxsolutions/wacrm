@@ -12,6 +12,12 @@ import {
   type CallState,
 } from './voice-agent'
 import { LINES } from './script'
+import type { AgentMenu } from '@/lib/agent/menu'
+
+const MENU: AgentMenu = {
+  tags: [{ id: 'tag-hot', name: 'Hot lead' }, { id: 'tag-ppf', name: 'Wants PPF' }],
+  stages: [{ id: 'st-quoted', name: 'Quoted', pipelineId: 'pipe-1' }],
+}
 
 // Ceramic: list Rs 18,000, minimum Rs 15,000 -> asks 18,000 / 17,000 / 16,000 / 15,000.
 const BANDS: PriceBand[] = [
@@ -25,7 +31,7 @@ const json = (o: unknown) => JSON.stringify(o)
 describe('parseCallState', () => {
   it('reads a saved state', () => {
     const s = parseCallState({ rounds: { a: 2 }, quotes: { a: 1700000 }, notes: ['x'], handedOver: 'why', optedOut: true, turns: 3 })
-    expect(s).toEqual({ rounds: { a: 2 }, quotes: { a: 1700000 }, notes: ['x'], handedOver: 'why', optedOut: true, turns: 3 })
+    expect(s).toEqual({ rounds: { a: 2 }, quotes: { a: 1700000 }, notes: ['x'], handedOver: 'why', optedOut: true, turns: 3, tags: [], stage: null })
   })
   it.each([[null], [undefined], ['x'], [[]], [{ rounds: 'bad', quotes: [], notes: 5, turns: -1 }]])('falls back to empty for %j', (raw) => {
     const s = parseCallState(raw)
@@ -292,5 +298,48 @@ describe('rupeesSpoken', () => {
   it('groups digits the Indian way', () => {
     expect(rupeesSpoken(18_000_00)).toBe('18,000 rupees')
     expect(rupeesSpoken(1_25_000_00)).toBe('1,25,000 rupees')
+  })
+})
+
+describe('tags and deal stage on a call', () => {
+  it('reads tags and a stage back from a saved state', () => {
+    const s = parseCallState({ tags: ['Hot lead', 5, 'Wants PPF'], stage: 'Quoted' })
+    expect(s.tags).toEqual(['Hot lead', 'Wants PPF'])
+    expect(s.stage).toBe('Quoted')
+  })
+  it('accepts only names from the owner menu, in the menu spelling', () => {
+    const d = parseVoiceDecision(json({ say: 'ok', actions: [{ type: 'tag_contact', tag: 'hot  LEAD' }, { type: 'move_deal', stage: 'quoted' }] }), BANDS, MENU)
+    expect(d.actions).toEqual([{ type: 'tag_contact', tag: 'Hot lead' }, { type: 'move_deal', stage: 'Quoted' }])
+    expect(d.rejected).toEqual([])
+  })
+  it('rejects a name that is not on the menu, and everything when the menu is empty', () => {
+    const raw = json({ say: 'ok', actions: [{ type: 'tag_contact', tag: 'VIP' }, { type: 'move_deal', stage: 'Won' }] })
+    const withMenu = parseVoiceDecision(raw, BANDS, MENU)
+    expect(withMenu.actions).toEqual([])
+    expect(withMenu.rejected).toHaveLength(2)
+    const empty = parseVoiceDecision(json({ say: 'ok', actions: [{ type: 'tag_contact', tag: 'Hot lead' }] }), BANDS)
+    expect(empty.actions).toEqual([])
+    expect(empty.rejected).toHaveLength(1)
+  })
+  it('records the choice in the call state, once per tag and at most 5 tags', () => {
+    const decision = { say: 'ok', actions: [{ type: 'tag_contact' as const, tag: 'Hot lead' }, { type: 'tag_contact' as const, tag: 'Hot lead' }, { type: 'move_deal' as const, stage: 'Quoted' }], rejected: [] }
+    const out = applyDecision(decision, state(), BANDS)
+    expect(out.state.tags).toEqual(['Hot lead'])
+    expect(out.state.stage).toBe('Quoted')
+    const many = applyDecision(
+      { say: 'ok', actions: Array.from({ length: 8 }, (_, i) => ({ type: 'tag_contact' as const, tag: `T${i}` })), rejected: [] },
+      state(),
+      BANDS,
+    )
+    expect(many.state.tags).toHaveLength(5)
+  })
+  it('only mentions tags and stages in the rules when the owner allowed some', () => {
+    const base = { business: 'Gloss Garage', service: '', listing: LISTING, bands: BANDS, state: state() }
+    expect(buildCallRules(base)).not.toContain('tag_contact')
+    const rules = buildCallRules({ ...base, menu: MENU })
+    expect(rules).toContain('tag_contact')
+    expect(rules).toContain('Hot lead')
+    expect(rules).toContain('move_deal')
+    expect(rules).toContain('Quoted')
   })
 })

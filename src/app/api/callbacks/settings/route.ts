@@ -20,7 +20,7 @@ export async function GET() {
     if (error) throw error
     const settings = toCallbackSettings((row as CallbackSettingsRow | null) ?? null)
 
-    const [tmpl, plivo, ai, prices, recent] = await Promise.all([
+    const [tmpl, plivo, ai, prices, recent, tagRows, stageRows] = await Promise.all([
       supabase.from('message_templates').select('status').eq('account_id', accountId).eq('name', settings.noticeTemplate).limit(1).maybeSingle(),
       supabase.from('plivo_config').select('plivo_phone_number, is_active').eq('account_id', accountId).maybeSingle(),
       loadAiConfig(supabase, accountId).catch(() => null),
@@ -31,7 +31,14 @@ export async function GET() {
         .eq('account_id', accountId)
         .order('created_at', { ascending: false })
         .limit(20),
+      supabase.from('tags').select('id, name').eq('account_id', accountId).order('name').limit(200),
+      supabase.from('pipeline_stages').select('id, name, position, pipelines!inner(name, account_id)').eq('pipelines.account_id', accountId).order('position').limit(200),
     ])
+    const stages = ((stageRows.data ?? []) as unknown as { id: string; name: string; pipelines: { name: string } | { name: string }[] }[]).map((s) => ({
+      id: s.id,
+      name: s.name,
+      pipelineName: (Array.isArray(s.pipelines) ? s.pipelines[0]?.name : s.pipelines?.name) ?? '',
+    }))
     const plivoRow = plivo.data as { plivo_phone_number?: string | null; is_active?: boolean } | null
     return NextResponse.json({
       settings,
@@ -43,6 +50,7 @@ export async function GET() {
         hasPrices: Array.isArray(prices.data) && prices.data.length > 0,
       },
       recent: recent.data ?? [],
+      options: { tags: tagRows.data ?? [], stages },
     })
   } catch (err) {
     return toErrorResponse(err)

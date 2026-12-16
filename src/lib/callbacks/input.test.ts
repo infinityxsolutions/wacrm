@@ -25,6 +25,23 @@ describe('parseCallbackSettingsInput', () => {
       expect(r.value.businessName).toBe('Gloss Garage')
     }
   })
+  it('accepts tag and stage ids, lower-cases and de-duplicates them', () => {
+    const id = 'A1B2C3D4-0000-4000-8000-000000000001'
+    const r = parseCallbackSettingsInput({ ...valid, allowTagIds: [id, id.toLowerCase()], allowStageIds: ['a1b2c3d4-0000-4000-8000-000000000002'] })
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value.allowTagIds).toEqual([id.toLowerCase()])
+      expect(r.value.allowStageIds).toHaveLength(1)
+    }
+  })
+  it('treats missing lists as empty, and rejects bad ids or more than 10', () => {
+    const none = parseCallbackSettingsInput(valid)
+    expect(none.ok && none.value.allowTagIds).toEqual([])
+    expect(parseCallbackSettingsInput({ ...valid, allowTagIds: ['not-a-uuid'] }).ok).toBe(false)
+    expect(parseCallbackSettingsInput({ ...valid, allowStageIds: 'x' }).ok).toBe(false)
+    const eleven = Array.from({ length: 11 }, (_, i) => `a1b2c3d4-0000-4000-8000-${String(i).padStart(12, '0')}`)
+    expect(parseCallbackSettingsInput({ ...valid, allowTagIds: eleven }).ok).toBe(false)
+  })
   it('the defaults are themselves valid', () => {
     expect(parseCallbackSettingsInput({ ...DEFAULT_CALLBACK_SETTINGS }).ok).toBe(true)
   })

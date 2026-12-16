@@ -4209,7 +4209,14 @@
       "failed": "Falhou",
       "opted_out": "Não quer ligações"
     },
-    "handedOver": "Precisa de uma pessoa"
+    "handedOver": "Precisa de uma pessoa",
+    "crmTitle": "Alteracoes no CRM que a IA pode fazer",
+    "crmHint": "Depois de uma chamada a IA pode colocar estas etiquetas no contato e mover o negocio aberto dele para uma destas etapas. So pode escolher o que voce marcar aqui.",
+    "crmTags": "Etiquetas que pode adicionar",
+    "crmStages": "Etapas para as quais pode mover",
+    "crmNoTags": "Voce ainda nao tem etiquetas. Crie algumas em Contatos primeiro.",
+    "crmNoStages": "Voce ainda nao tem etapas de funil.",
+    "crmLimit": "Ate 10 de cada. Sem nada marcado, a IA nao altera nada no CRM."
   },
   "AiControlUi": {
     "title": "Controle da IA",
@@ -4268,7 +4275,9 @@
       "add_note": "Adicionou uma nota",
       "save_answer": "Salvou uma resposta",
       "ready_to_book": "Pronto para agendar",
-      "book_appointment": "Agendou um horário"
+      "book_appointment": "Agendou um horário",
+      "tag": "Etiquetou um contato",
+      "deal_move": "Moveu um negocio"
     }
   }
 }
