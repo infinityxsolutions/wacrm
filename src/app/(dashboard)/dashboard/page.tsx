@@ -24,6 +24,7 @@ import { ActivityFeed } from '@/components/dashboard/activity-feed'
 import { AttentionRow } from '@/components/dashboard/attention-row'
 import { CallsDueCard } from '@/components/dashboard/calls-due-card'
 import { CampaignsCard } from '@/components/dashboard/campaigns-card'
+import { ConversationsHero } from '@/components/dashboard/conversations-hero'
 import { KpiRow } from '@/components/dashboard/kpi-row'
 import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
 import { OverviewHeader } from '@/components/dashboard/overview-header'
@@ -157,6 +158,10 @@ function DashboardPageInner() {
         <SetupChecklist setup={data.setup} />
       ) : (
         <>
+          {/* Conversations started is the headline number — it leads
+              the page, above even the picture-first donuts below. */}
+          <ConversationsHero data={data} />
+
           {/* Pictures first: pipeline + message-mix donuts lead the page.
               Dense numeric rows (KPIs, tables) follow below — one scroll
               away, not the first thing a returning user sees. */}

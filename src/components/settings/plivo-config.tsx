@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Loader2, Phone } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Phone, MessageCircle, Headset, Sparkles } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,16 +13,25 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
 
+// Pulls in the Plivo Web SDK, so it's kept out of the main settings
+// bundle and only loaded once the agent actually opts in.
+const Softphone = dynamic(() => import('@/components/calls/softphone').then((m) => m.Softphone), {
+  ssr: false,
+});
+
 const MASKED_TOKEN = '••••••••••••••••';
+const SOFTPHONE_OPT_IN_KEY = 'wacrm:softphone-opted-in';
 
 interface PlivoConfigShape {
   authId: string;
   plivoPhoneNumber: string | null;
+  plivoWhatsappNumber: string | null;
   aiVoiceEnabled: boolean;
   isActive: boolean;
   webhookConfigured: boolean;
   answerUrl: string;
   hangupUrl: string;
+  whatsappAnswerUrl: string;
 }
 
 export function PlivoConfig() {
@@ -30,12 +40,18 @@ export function PlivoConfig() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<PlivoConfigShape | null>(null);
+  const [softphoneOn, setSoftphoneOn] = useState(false);
 
   const [authId, setAuthId] = useState('');
   const [authToken, setAuthToken] = useState('');
   const [showToken, setShowToken] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [whatsappNumber, setWhatsappNumber] = useState('');
   const [aiVoiceEnabled, setAiVoiceEnabled] = useState(false);
+
+  useEffect(() => {
+    setSoftphoneOn(typeof window !== 'undefined' && window.localStorage.getItem(SOFTPHONE_OPT_IN_KEY) === '1');
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +64,7 @@ export function PlivoConfig() {
           setConfig(data.config);
           setAuthId(data.config.authId);
           setPhoneNumber(data.config.plivoPhoneNumber ?? '');
+          setWhatsappNumber(data.config.plivoWhatsappNumber ?? '');
           setAiVoiceEnabled(data.config.aiVoiceEnabled);
         }
       } catch {
@@ -61,6 +78,11 @@ export function PlivoConfig() {
     };
   }, []);
 
+  const toggleSoftphone = (on: boolean) => {
+    setSoftphoneOn(on);
+    window.localStorage.setItem(SOFTPHONE_OPT_IN_KEY, on ? '1' : '0');
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -71,6 +93,7 @@ export function PlivoConfig() {
           authId,
           authToken: authToken || undefined,
           plivoPhoneNumber: phoneNumber || null,
+          plivoWhatsappNumber: whatsappNumber || null,
           aiVoiceEnabled,
         }),
       });
@@ -168,7 +191,7 @@ export function PlivoConfig() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="plivo-number">Plivo phone number</Label>
+            <Label htmlFor="plivo-number">Plivo phone number (PSTN)</Label>
             <Input
               id="plivo-number"
               value={phoneNumber}
@@ -176,6 +199,20 @@ export function PlivoConfig() {
               placeholder="+9180XXXXXXXX"
               disabled={!canEditSettings}
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="plivo-whatsapp-number">WhatsApp Business number (linked in Plivo)</Label>
+            <Input
+              id="plivo-whatsapp-number"
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value)}
+              placeholder="+9180XXXXXXXX"
+              disabled={!canEditSettings}
+            />
+            <p className="text-xs text-muted-foreground">
+              The same number connected under WhatsApp → Numbers in your Plivo console, once your WABA is
+              linked there and WhatsApp Calling is enabled on it.
+            </p>
           </div>
           <div className="flex items-center justify-between rounded-lg border p-3">
             <div>
@@ -219,9 +256,61 @@ export function PlivoConfig() {
             <p className="text-xs text-muted-foreground">
               Answer Method and Hangup Method should both be <code>POST</code>.
             </p>
+            <div className="space-y-1 border-t pt-3">
+              <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <MessageCircle className="size-3.5" />
+                WhatsApp Calling Answer URL
+              </Label>
+              <Input readOnly value={config.whatsappAnswerUrl} className="font-mono text-xs" />
+              <p className="text-xs text-muted-foreground">
+                Paste this under WhatsApp → Numbers → Configure Number → Answer URL, after toggling on
+                &quot;Enable WhatsApp Calling&quot;. This is separate from the Plivo Application above.
+              </p>
+            </div>
           </CardContent>
         </Card>
       )}
+
+      {config && (
+        <Card className="overflow-hidden border-border/60">
+          <div className="h-1 w-full bg-gradient-to-r from-teal-400 via-cyan-500 to-indigo-500" />
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Headset className="size-4 text-primary" />
+              Agent line
+            </CardTitle>
+            <CardDescription>
+              Go online to answer WhatsApp voice calls right here in your browser. When you&apos;re online,
+              an inbound call rings to you first; if you don&apos;t pick up in time, your AI assistant takes
+              over automatically — no call is ever left unanswered.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between rounded-xl border bg-gradient-to-br from-muted/40 to-transparent p-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`flex size-9 items-center justify-center rounded-full ${
+                    softphoneOn ? 'bg-emerald-500/15 text-emerald-600' : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  <Sparkles className="size-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium">{softphoneOn ? "You're online" : 'Go online for calls'}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {softphoneOn
+                      ? 'Keep this tab open — inbound WhatsApp calls will ring here.'
+                      : 'Your browser mic will be used only while you answer a call.'}
+                  </p>
+                </div>
+              </div>
+              <Switch checked={softphoneOn} onCheckedChange={toggleSoftphone} />
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {softphoneOn && <Softphone />}
     </div>
   );
 }

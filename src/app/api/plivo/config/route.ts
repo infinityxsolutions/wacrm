@@ -8,6 +8,7 @@ import { supabaseAdmin } from '@/lib/plivo/config'
 function toPublicShape(row: {
   auth_id: string
   plivo_phone_number: string | null
+  plivo_whatsapp_number: string | null
   ai_voice_enabled: boolean
   is_active: boolean
   webhook_configured: boolean
@@ -15,13 +16,16 @@ function toPublicShape(row: {
   return {
     authId: row.auth_id,
     plivoPhoneNumber: row.plivo_phone_number,
+    plivoWhatsappNumber: row.plivo_whatsapp_number,
     aiVoiceEnabled: row.ai_voice_enabled,
     isActive: row.is_active,
     webhookConfigured: row.webhook_configured,
     // So the settings UI can show the exact URLs to paste into Plivo's
-    // Application without re-deriving the host on the client.
+    // Application / WhatsApp number config without re-deriving the host
+    // on the client.
     answerUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/api/plivo/webhook`,
     hangupUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/api/plivo/webhook?event=hangup`,
+    whatsappAnswerUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/api/plivo/whatsapp-webhook`,
   }
 }
 
@@ -31,7 +35,7 @@ export async function GET() {
     const db = supabaseAdmin()
     const { data, error } = await db
       .from('plivo_config')
-      .select('auth_id, plivo_phone_number, ai_voice_enabled, is_active, webhook_configured')
+      .select('auth_id, plivo_phone_number, plivo_whatsapp_number, ai_voice_enabled, is_active, webhook_configured')
       .eq('account_id', accountId)
       .maybeSingle()
     if (error) throw error
@@ -53,6 +57,10 @@ export async function POST(req: Request) {
     const plivoPhoneNumber =
       typeof body.plivoPhoneNumber === 'string' && body.plivoPhoneNumber.trim()
         ? body.plivoPhoneNumber.trim()
+        : null
+    const plivoWhatsappNumber =
+      typeof body.plivoWhatsappNumber === 'string' && body.plivoWhatsappNumber.trim()
+        ? body.plivoWhatsappNumber.trim()
         : null
     const aiVoiceEnabled = Boolean(body.aiVoiceEnabled)
 
@@ -95,6 +103,7 @@ export async function POST(req: Request) {
         auth_id: authId,
         auth_token_encrypted: authTokenEncrypted,
         plivo_phone_number: plivoPhoneNumber,
+        plivo_whatsapp_number: plivoWhatsappNumber,
         ai_voice_enabled: aiVoiceEnabled,
         webhook_configured: true,
       },
@@ -104,7 +113,7 @@ export async function POST(req: Request) {
 
     const { data } = await db
       .from('plivo_config')
-      .select('auth_id, plivo_phone_number, ai_voice_enabled, is_active, webhook_configured')
+      .select('auth_id, plivo_phone_number, plivo_whatsapp_number, ai_voice_enabled, is_active, webhook_configured')
       .eq('account_id', accountId)
       .single()
 
