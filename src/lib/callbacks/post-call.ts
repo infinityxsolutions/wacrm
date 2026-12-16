@@ -43,6 +43,8 @@ interface AttemptRow {
 
 const DAY_MS = 24 * 60 * 60_000
 
+const didUpdate = (rows: unknown) => Array.isArray(rows) && rows.length > 0
+
 /** Whether the person actually spoke on the call (silence, voicemail and hang-ups do not count). */
 export function wasAnswered(transcript: unknown, durationSeconds: number): boolean {
   if (durationSeconds <= 0 || !Array.isArray(transcript)) return false
@@ -85,7 +87,7 @@ export async function finalizeCallbackCall(deps: PostCallDeps, callId: string): 
   if (!wasAnswered(call.ai_transcript, duration)) {
     const settings = await loadCallbackSettings(db, attempt.account_id)
     if (attempt.attempt_no < settings.maxAttempts) {
-      await db
+      const moved = await db
         .from('callback_attempts')
         .update({
           status: 'notice_sent',
@@ -94,15 +96,24 @@ export async function finalizeCallbackCall(deps: PostCallDeps, callId: string): 
           detail: 'No answer, will try again',
         })
         .eq('id', attempt.id)
-      return 'retry'
+        .eq('status', 'calling')
+        .select('id')
+      return didUpdate(moved.data) ? 'retry' : 'already_done'
     }
-    await db.from('callback_attempts').update({ status: 'no_answer', detail: 'No answer after the maximum attempts' }).eq('id', attempt.id)
-    return 'no_answer'
+    const ended = await db
+      .from('callback_attempts')
+      .update({ status: 'no_answer', detail: 'No answer after the maximum attempts' })
+      .eq('id', attempt.id)
+      .eq('status', 'calling')
+      .select('id')
+    return didUpdate(ended.data) ? 'no_answer' : 'already_done'
   }
 
   const summary = summarise(state, duration, attempt.service)
   const quote = Object.entries(state.quotes)[0]
-  await db
+  // Only the first wrap-up for a call counts. Plivo can deliver a hangup more than once, and a second
+  // pass must not add another note, task or retry.
+  const finished = await db
     .from('callback_attempts')
     .update({
       status: 'completed',
@@ -113,6 +124,9 @@ export async function finalizeCallbackCall(deps: PostCallDeps, callId: string): 
       quote_minor: quote ? Math.round(quote[1]) : null,
     })
     .eq('id', attempt.id)
+    .eq('status', 'calling')
+    .select('id')
+  if (!didUpdate(finished.data)) return 'already_done'
 
   const { data: account } = await db.from('accounts').select('owner_user_id').eq('id', attempt.account_id).maybeSingle()
   const ownerId = (account as { owner_user_id?: string } | null)?.owner_user_id ?? null

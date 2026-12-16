@@ -224,3 +224,33 @@ describe('runDueCallbacks while the AI is paused', () => {
     expect(dp.sendNotice).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('one outbound call per person per hour', () => {
+  const due = (over: Row = {}): Row => ({ id: 'a1', account_id: A, contact_id: C, source: 'website', status: 'notice_sent', attempt_no: 1, run_at: OPEN.toISOString(), ...over })
+  const call = (minutesAgo: number, over: Row = {}): Row => ({ id: `c${minutesAgo}`, contact_id: C, direction: 'outbound', status: 'completed', created_at: new Date(OPEN.getTime() - minutesAgo * 60_000).toISOString(), ...over })
+
+  it('does not ring someone who was called by anything in the last hour, and waits instead', async () => {
+    const d = db(seed({ callback_attempts: [due()], calls: [call(20)] }))
+    const dp = deps(d, OPEN)
+    const summary = await runDueCallbacks(dp)
+    expect(dp.placeCall).not.toHaveBeenCalled()
+    expect(summary.deferred).toBe(1)
+    expect(attempts(d)[0]).toMatchObject({ status: 'notice_sent', run_at: new Date(OPEN.getTime() + 60 * 60_000).toISOString() })
+  })
+
+  it('calls when the last outbound call was long ago, or was one that failed, or was inbound', async () => {
+    for (const calls of [[call(120)], [call(10, { status: 'failed' })], [call(10, { direction: 'inbound' })]]) {
+      const d = db(seed({ callback_attempts: [due()], calls }))
+      const dp = deps(d, OPEN)
+      await runDueCallbacks(dp)
+      expect(dp.placeCall).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it("is not blocked by someone else's call", async () => {
+    const d = db(seed({ callback_attempts: [due()], calls: [call(5, { contact_id: 'other' })] }))
+    const dp = deps(d, OPEN)
+    await runDueCallbacks(dp)
+    expect(dp.placeCall).toHaveBeenCalledTimes(1)
+  })
+})
