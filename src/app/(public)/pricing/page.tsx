@@ -5,7 +5,7 @@ import { COMPANY } from '@/lib/legal/company'
 
 export const metadata: Metadata = {
   title: `Pricing | ${COMPANY.product}`,
-  description: 'Simple monthly and yearly plans in Indian rupees, with a 14-day free trial.',
+  description: 'Simple monthly and yearly plans in Indian rupees, with a launch offer on Growth and Pro.',
 }
 
 // Plans are edited in the Admin console; refresh the page at most every 5 minutes.
@@ -50,8 +50,11 @@ export default async function PricingPage() {
       <div className="space-y-2 text-center">
         <h1 className="text-3xl font-bold">Simple pricing</h1>
         <p className="text-muted-foreground">
-          Every plan starts with a 14-day free trial. Pay monthly, or yearly and get two months free. Prices are in Indian
-          rupees; applicable taxes such as GST are charged as required by law.
+          Launch offer on Growth and Pro: <strong>Start</strong> with a one-time setup fee of ₹2,500 and your first 2
+          months are free, then pay monthly or yearly. Or take <strong>Best value</strong>: pay the annual price up front,
+          get setup free and 14 months for the price of 12. Go annual within 45 days of starting and the setup fee is
+          credited. Prices are in Indian rupees; applicable taxes such as GST are charged as required by law. To start, call
+          or WhatsApp +91 88865 54446.
         </p>
       </div>
 

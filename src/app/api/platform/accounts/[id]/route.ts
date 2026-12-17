@@ -7,6 +7,7 @@ import {
   requirePlatformAdmin,
   subscriptionPatch,
 } from '@/lib/platform/admin'
+import { planOffer } from '@/lib/billing/offers'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -28,6 +29,46 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (parsed.action === 'set_plan') {
       const { data: plan } = await db.from('plans').select('id').eq('id', parsed.planId).maybeSingle()
       if (!plan) return NextResponse.json({ error: 'Plan not found' }, { status: 400 })
+    }
+
+    if (parsed.action === 'record_offer') {
+      const [{ data: plan }, { data: existing, error: exErr }] = await Promise.all([
+        db.from('plans').select('id, price_inr_monthly, price_inr_yearly').eq('id', parsed.planId).maybeSingle(),
+        db.from('account_subscriptions').select('account_id, offer, offer_started_at').eq('account_id', id).maybeSingle(),
+      ])
+      if (exErr) throw exErr
+      if (!plan) return NextResponse.json({ error: 'Plan not found' }, { status: 400 })
+      const result = planOffer({ offer: parsed.offer, plan, existing })
+      if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
+
+      const { error: offerErr } = existing
+        ? await db.from('account_subscriptions').update(result.patch).eq('account_id', id)
+        : await db.from('account_subscriptions').insert({ account_id: id, ...result.patch })
+      if (offerErr) {
+        console.error('[platform/accounts/:id] offer save failed:', offerErr)
+        return NextResponse.json({ error: 'Could not update the subscription' }, { status: 500 })
+      }
+      // The payment record feeds the revenue history. A payment of ₹0 (a full credit) is not recorded.
+      if (result.amountInr > 0) {
+        const { error: payErr } = await db.from('billing_payments').insert({
+          account_id: id,
+          razorpay_payment_id: `offer_${parsed.offer}_${id}_${Date.now()}`,
+          plan_id: parsed.planId,
+          billing_interval: result.interval,
+          amount_paise: Math.round(result.amountInr * 100),
+          currency: 'INR',
+          status: 'captured',
+          method: 'offline',
+        })
+        if (payErr) console.error('[platform/accounts/:id] offer payment log failed:', payErr)
+      }
+      await auditPlatformAction(db, {
+        actorEmail: admin.email,
+        action: parsed.action,
+        accountId: id,
+        details: { ...parsed, amountInr: result.amountInr, before: existing ?? null },
+      })
+      return NextResponse.json({ success: true, amount_inr: result.amountInr, summary: result.summary })
     }
 
     const { data: current, error: curErr } = await db

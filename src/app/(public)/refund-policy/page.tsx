@@ -12,8 +12,12 @@ export default function RefundPolicyPage() {
     <LegalPage title="Refund & Cancellation Policy" updated={COMPANY.lastUpdated}>
       <p>This policy explains how to cancel {COMPANY.product} and when we refund payments.</p>
 
-      <h2>Free trial</h2>
-      <p>The 14-day trial is free and needs no payment, so there is nothing to refund.</p>
+      <h2>Setup fee and free months</h2>
+      <p>
+        There is no free trial. The launch offer is a one-time setup fee, after which the first two months of Growth or
+        Pro are free. The free months need no payment, so there is nothing to refund for them. For a question about the
+        setup fee or an annual payment, contact us before you cancel and we will look at it with you.
+      </p>
 
       <h2>Cancelling</h2>
       <ul>

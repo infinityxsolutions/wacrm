@@ -100,3 +100,14 @@ describe('plan and settings validation', () => {
     expect(normaliseAllowlistEmail(42)).toBeNull()
   })
 })
+
+describe('record_offer', () => {
+  it('parses a valid offer', () => {
+    expect(parseAccountAction({ action: 'record_offer', offer: 'start', plan_id: 'growth' })).toEqual({ action: 'record_offer', offer: 'start', planId: 'growth' })
+    expect(parseAccountAction({ action: 'record_offer', offer: 'upgrade', plan_id: 'pro' })).toEqual({ action: 'record_offer', offer: 'upgrade', planId: 'pro' })
+  })
+  it('rejects an unknown offer and any plan but growth and pro', () => {
+    expect('error' in parseAccountAction({ action: 'record_offer', offer: 'free', plan_id: 'growth' })).toBe(true)
+    expect('error' in parseAccountAction({ action: 'record_offer', offer: 'start', plan_id: 'starter' })).toBe(true)
+  })
+})

@@ -8,5 +8,5 @@ export const COMPANY = {
   address: '1B, Dhananjay Chambers, Opp: Maithrivanam Road, Srinivasa Nagar West, Madhura Nagar, Hyderabad, Telangana 500038, India',
   tagline: 'The CRM that runs itself',
   siteUrl: 'https://growthxai.adonaidigitals.com',
-  lastUpdated: '27 November 2026',
+  lastUpdated: '17 December 2026',
 } as const

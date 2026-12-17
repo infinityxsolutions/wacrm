@@ -3345,7 +3345,10 @@
     "deleteFailed": "Could not delete the business",
     "markPaidOffline": "Mark paid offline",
     "markPaidOfflinePrompt": "How many months did they pay for offline (bank transfer, UPI, cash)?",
-    "markPaidOfflineInvalid": "Enter a whole number of months from 1 to 120."
+    "markPaidOfflineInvalid": "Enter a whole number of months from 1 to 120.",
+    "recordOffer": "Record launch offer",
+    "recordOfferPrompt": "Which offer? Type: start growth, start pro, best growth, best pro, upgrade growth or upgrade pro. 'start' is the ₹2,500 setup fee (2 months free). 'best' is the annual price (14 months, setup free). 'upgrade' is a Start customer going annual within 45 days (setup fee credited).",
+    "recordOfferInvalid": "Type one of: start growth, start pro, best growth, best pro, upgrade growth, upgrade pro."
   },
   "Autopilot": {
     "title": "Business Autopilot",

@@ -30,7 +30,7 @@ export default function TermsPage() {
 
       <h2>Free trial, plans and payment</h2>
       <ul>
-        <li>New accounts get a 14-day free trial. No payment is needed to start it.</li>
+        <li>There is no free trial. The launch offer on the Growth and Pro plans is a one-time setup fee after which the first two months are free, or an annual payment up front that includes two extra months with setup free. The current offer is shown on the pricing page.</li>
         <li>Paid plans renew automatically each month or year until cancelled. Prices are in Indian rupees and are shown on the pricing page. Applicable taxes such as GST are charged as required by law.</li>
         <li>Payments are processed by Razorpay. You can cancel renewal at any time in Settings, Plan & billing; access continues until the end of the period you paid for.</li>
         <li>If a plan lapses or a payment fails, your account may become read-only after a short grace period. We do not delete your data because of non-payment. Refunds are covered in our Refund & Cancellation Policy.</li>

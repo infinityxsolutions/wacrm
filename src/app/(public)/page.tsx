@@ -36,11 +36,11 @@ export default async function HomePage() {
           their own, so more enquiries turn into customers without hiring anyone.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/signup" className="rounded-md bg-primary px-5 py-2.5 font-medium text-primary-foreground">
-            Start your 14-day free trial
+          <Link href="/pricing" className="rounded-md bg-primary px-5 py-2.5 font-medium text-primary-foreground">
+            Get set up from ₹2,500, first 2 months free
           </Link>
           <Link href="/pricing" className="rounded-md border px-5 py-2.5 font-medium">
-            See pricing
+            See pricing and the offer
           </Link>
         </div>
         <p className="text-sm text-muted-foreground">No card needed to start. Works with WhatsApp (official Business Platform) and email.</p>
