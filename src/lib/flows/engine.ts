@@ -93,6 +93,46 @@ export function matchReplyId(
 }
 
 /**
+ * Given a `send_buttons` / `send_list` node + a customer's typed TEXT
+ * reply, return the next_node_key if the text exactly matches an
+ * option's visible label, or `null` if nothing matches.
+ *
+ * Why this exists (#gloss-garage-dead-leads): a large share of real
+ * customers reply to an interactive WhatsApp message by typing the
+ * option's label ("PPF", "Ceramic Coating") instead of tapping the
+ * button — forwarded-from-ad text, copy/paste habits, or just not
+ * noticing the tappable buttons. Before this, `matchReplyId` only ever
+ * saw `interactive_reply` taps, so every one of those perfectly good
+ * answers fell through to the fallback policy (reprompt → handoff),
+ * silently stranding the lead until the 24h WhatsApp session window
+ * closed with no human watching the handoff queue. Case/whitespace
+ * insensitive, exact match only — a loose/partial match risks matching
+ * the wrong option on a short label like "PPF" appearing inside a
+ * longer sentence.
+ */
+export function matchReplyText(
+  node: { node_type: string; config: Record<string, unknown> },
+  text: string,
+): string | null {
+  const needle = text.trim().toLowerCase();
+  if (!needle) return null;
+  if (node.node_type === "send_buttons") {
+    const cfg = node.config as unknown as SendButtonsNodeConfig;
+    const hit = cfg.buttons?.find((b) => b.title?.trim().toLowerCase() === needle);
+    return hit?.next_node_key ?? null;
+  }
+  if (node.node_type === "send_list") {
+    const cfg = node.config as unknown as SendListNodeConfig;
+    for (const section of cfg.sections ?? []) {
+      const hit = section.rows?.find((r) => r.title?.trim().toLowerCase() === needle);
+      if (hit) return hit.next_node_key;
+    }
+    return null;
+  }
+  return null;
+}
+
+/**
  * Case-insensitive contains/exact match against a list of keywords.
  * Used by the trigger evaluator. Stable enough that the v3 builder
  * UI can preview matches by passing canned strings.
@@ -1088,9 +1128,11 @@ async function handleReplyForActiveRun(
 
   const currentNode = nodes.get(run.current_node_key!)!;
 
-  // Two ways a reply can advance:
+  // Three ways a reply can advance:
   //   1. Interactive button/list tap on a send_buttons/send_list node.
-  //   2. Text reply on a collect_input node — capture into vars.
+  //   2. Typed text that exactly matches a send_buttons/send_list
+  //      option's visible label (see matchReplyText).
+  //   3. Text reply on a collect_input node — capture into vars.
   //
   // Everything else falls through to the fallback policy below.
   let matched: string | null = null;
@@ -1100,6 +1142,14 @@ async function handleReplyForActiveRun(
       currentNode.node_type === "send_list")
   ) {
     matched = matchReplyId(currentNode, message.reply_id);
+  } else if (
+    message.kind === "text" &&
+    (currentNode.node_type === "send_buttons" ||
+      currentNode.node_type === "send_list")
+  ) {
+    // Typed the option instead of tapping it — see matchReplyText's
+    // own doc comment for why this matters.
+    matched = matchReplyText(currentNode, message.text);
   } else if (
     message.kind === "text" &&
     currentNode.node_type === "collect_input"

@@ -88,6 +88,7 @@ vi.mock("./meta-send", () => ({
 import {
   dispatchInboundToFlows,
   matchReplyId,
+  matchReplyText,
   matchesKeywordTrigger,
   isAutoAdvancing,
   isSuspending,
@@ -186,6 +187,65 @@ describe("matchReplyId", () => {
         "x",
       ),
     ).toBeNull();
+  });
+});
+
+describe("matchReplyText", () => {
+  it("matches a button's visible title, case/whitespace insensitive", () => {
+    const node = {
+      node_type: "send_buttons",
+      config: {
+        text: "Pick one",
+        buttons: [
+          { reply_id: "cc", title: "Ceramic Coating", next_node_key: "to_cc" },
+          { reply_id: "ppf", title: "PPF", next_node_key: "to_ppf" },
+        ],
+      },
+    };
+    expect(matchReplyText(node, "Ceramic Coating")).toBe("to_cc");
+    expect(matchReplyText(node, "ceramic coating")).toBe("to_cc");
+    expect(matchReplyText(node, "  PPF  ")).toBe("to_ppf");
+    expect(matchReplyText(node, "ppf")).toBe("to_ppf");
+  });
+
+  it("does not loosely/partially match a label", () => {
+    const node = {
+      node_type: "send_buttons",
+      config: {
+        text: "Pick one",
+        buttons: [{ reply_id: "ppf", title: "PPF", next_node_key: "to_ppf" }],
+      },
+    };
+    expect(matchReplyText(node, "I want PPF please")).toBeNull();
+    expect(matchReplyText(node, "")).toBeNull();
+    expect(matchReplyText(node, "   ")).toBeNull();
+  });
+
+  it("matches a row's title across sections in a send_list node", () => {
+    const node = {
+      node_type: "send_list",
+      config: {
+        text: "Pick an order",
+        button_label: "View",
+        sections: [
+          { title: "Recent", rows: [{ reply_id: "o1", title: "Order 1", next_node_key: "ord_1" }] },
+          {
+            title: "Older",
+            rows: [{ reply_id: "o2", title: "Order 2", next_node_key: "ord_2" }],
+          },
+        ],
+      },
+    };
+    expect(matchReplyText(node, "Order 2")).toBe("ord_2");
+    expect(matchReplyText(node, "order 1")).toBe("ord_1");
+    expect(matchReplyText(node, "Order 3")).toBeNull();
+  });
+
+  it("returns null for node types it doesn't apply to", () => {
+    expect(
+      matchReplyText({ node_type: "collect_input", config: {} }, "anything"),
+    ).toBeNull();
+    expect(matchReplyText({ node_type: "start", config: {} }, "x")).toBeNull();
   });
 });
 
