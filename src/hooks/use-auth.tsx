@@ -27,6 +27,8 @@ interface Profile {
   email: string;
   avatar_url: string | null;
   role: string | null;
+  /** Agent's own phone (E.164) for bridged manual calling — see 107_agent_bridge_phone.sql. */
+  bridge_phone_number: string | null;
   /**
    * Opted-in beta feature keys for this account. No current feature
    * reads this — Flows was the last user and went to soft-GA in PR
@@ -149,6 +151,7 @@ interface ProfileRow {
   email: string;
   avatar_url: string | null;
   role: string | null;
+  bridge_phone_number: string | null;
   beta_features: string[] | null;
   account_id: string | null;
   account_role: string | null;
@@ -192,7 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const result = await supabase
           .from("profiles")
           .select(
-            "id, full_name, email, avatar_url, role, beta_features, account_id, account_role",
+            "id, full_name, email, avatar_url, role, bridge_phone_number, beta_features, account_id, account_role",
           )
           .eq("user_id", userId)
           .maybeSingle();
@@ -273,6 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email: data.email,
           avatar_url: data.avatar_url,
           role: data.role,
+          bridge_phone_number: data.bridge_phone_number ?? null,
           // `beta_features` is `NOT NULL DEFAULT ARRAY[]` in the DB, but
           // narrow defensively in case the column hasn't been migrated yet
           // (older deployments running 011 lazily) — `null` reads as no

@@ -40,6 +40,7 @@ export function ProfileForm() {
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [bridgePhone, setBridgePhone] = useState('');
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -51,6 +52,7 @@ export function ProfileForm() {
     if (!profile) return;
     setFullName(profile.full_name ?? '');
     setEmail(profile.email ?? '');
+    setBridgePhone(profile.bridge_phone_number ?? '');
   }, [profile]);
 
   // Cleanup object URLs to avoid leaks.
@@ -112,6 +114,11 @@ export function ProfileForm() {
       toast.error(t('invalidEmail'));
       return;
     }
+    const trimmedBridgePhone = bridgePhone.trim();
+    if (trimmedBridgePhone && !/^\+?[1-9]\d{6,14}$/.test(trimmedBridgePhone)) {
+      toast.error(t('invalidBridgePhone'));
+      return;
+    }
 
     setSaving(true);
     try {
@@ -146,6 +153,7 @@ export function ProfileForm() {
         .update({
           full_name: trimmedName,
           avatar_url: nextAvatarUrl,
+          bridge_phone_number: trimmedBridgePhone || null,
         })
         .eq('user_id', user.id);
       if (updateError) {
@@ -196,6 +204,7 @@ export function ProfileForm() {
     !!profile &&
     (fullName.trim() !== (profile.full_name ?? '') ||
       email.trim().toLowerCase() !== (profile.email ?? '').toLowerCase() ||
+      bridgePhone.trim() !== (profile.bridge_phone_number ?? '') ||
       pendingAvatar !== null ||
       removeAvatar);
 
@@ -303,6 +312,22 @@ export function ProfileForm() {
                 </span>
               </p>
             )}
+          </div>
+
+          {/* Bridge phone — used for manual calling, see 107_agent_bridge_phone.sql */}
+          <div className="space-y-2">
+            <Label htmlFor="profile-bridge-phone" className="text-foreground">
+              {t('bridgePhone')}
+            </Label>
+            <Input
+              id="profile-bridge-phone"
+              type="tel"
+              value={bridgePhone}
+              onChange={(e) => setBridgePhone(e.target.value)}
+              placeholder={t('bridgePhonePlaceholder')}
+              disabled={saving}
+            />
+            <p className="text-xs text-muted-foreground">{t('bridgePhoneHint')}</p>
           </div>
 
           {/* Read-only block */}
