@@ -37,6 +37,7 @@ export interface RazorpayEvent {
   event: string
   payload?: {
     subscription?: { entity?: RzpSubscriptionEntity }
+    payment_link?: { entity?: { id: string; notes?: RzpSubscriptionEntity['notes']; amount_paid?: number } }
     payment?: { entity?: RzpPaymentEntity }
   }
 }

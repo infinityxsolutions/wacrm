@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { reduceRazorpayEvent, readNotes, type CurrentSubscription, type RazorpayEvent } from './events'
+import { applyOfferPayment } from './offer-payment'
 
 export type WebhookResult =
   | { status: 'processed' }
@@ -17,8 +18,9 @@ export async function processRazorpayEvent(
   event: RazorpayEvent,
   eventId: string,
 ): Promise<WebhookResult> {
+  const isOfferPayment = event.event === 'payment_link.paid'
   const subEntity = event.payload?.subscription?.entity
-  if (!subEntity?.id) return { status: 'ignored', reason: 'no subscription' }
+  if (!isOfferPayment && !subEntity?.id) return { status: 'ignored', reason: 'no subscription' }
 
   const { data: seen, error: seenErr } = await db
     .from('billing_events')
@@ -34,6 +36,13 @@ export async function processRazorpayEvent(
     // A concurrent delivery inserted it first: fine, we still process (idempotent).
     if (error && error.code !== '23505') throw error
   }
+
+  // A launch-offer payment link: a one-time payment, not a subscription event.
+  if (isOfferPayment) {
+    const out = await applyOfferPayment(db, event, eventId)
+    return out.status === 'processed' ? { status: 'processed' } : { status: 'ignored', reason: out.reason }
+  }
+  if (!subEntity?.id) return { status: 'ignored', reason: 'no subscription' }
 
   const columns =
     'account_id, plan_id, status, current_period_end, billing_interval, razorpay_subscription_id'
