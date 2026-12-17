@@ -18,6 +18,9 @@ import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { EMPTY_QUALIFICATION, loadLeadQualification, loadQualificationFields } from '@/lib/agent/qualification-store'
 import type { QualField } from '@/lib/agent/qualification'
 import { loadBookingContext } from '@/lib/appointments/context'
+import { findFloorBreach, formatRupees, renderPriceList } from '@/lib/pricing/negotiate'
+import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
+import { checkReplyPrices, describeUnlisted, extractAmounts } from '@/lib/instagram/price-guard'
 import { readAgenticReply, runQualificationActions, withQualification } from './agentic-reply'
 
 interface DispatchArgs {
@@ -161,11 +164,17 @@ export async function dispatchInboundToAiReply(
     const booking = await loadBookingContext(db, accountId, contactId).catch(() => null)
     const agentic = qualFields.length > 0 || booking !== null
 
+    // The owner's price list, read with the service-role client. Only the list prices reach
+    // the model; the private minimums stay in code and are used to check the reply below.
+    const prices = await loadPrices(db, accountId).catch(() => ({ bands: [], listing: [] }) as LoadedPrices)
+    const priceList = renderPriceList(prices.listing)
+
     let systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
       mode: 'auto_reply',
       knowledge,
     })
+    if (priceList) systemPrompt = `${systemPrompt}\n\n${priceList}`
     if (agentic) {
       const state = await loadLeadQualification(db, accountId, contactId).catch(() => EMPTY_QUALIFICATION)
       systemPrompt = withQualification(systemPrompt, qualFields, state, booking)
@@ -192,6 +201,35 @@ export async function dispatchInboundToAiReply(
         channel: 'whatsapp',
       })
       if (ran.replyOverride && !handoff) text = ran.replyOverride
+    }
+
+    // Price safety, only for accounts that keep a price list. A reply that names a priced item with
+    // an amount below its private minimum, or states a price the owner never wrote down, is not sent:
+    // the chat goes to a person instead. The customer's own numbers do not count as the owner's.
+    if (!handoff && text && prices.bands.length > 0) {
+      const floorBreach = findFloorBreach(text, prices.bands, extractAmounts(text).map((n) => n * 100))
+      if (floorBreach) {
+        handoff = true
+        void logAiActivity(db, {
+          accountId,
+          channel: 'whatsapp',
+          kind: 'blocked',
+          detail: `Reply held back: it quoted ${formatRupees(floorBreach.amountMinor)} for ${floorBreach.item}, below your minimum`.slice(0, 280),
+          contactId,
+        })
+      } else {
+        const check = checkReplyPrices(text, [config.systemPrompt, ...knowledge, priceList])
+        if (!check.ok) {
+          handoff = true
+          void logAiActivity(db, {
+            accountId,
+            channel: 'whatsapp',
+            kind: 'blocked',
+            detail: describeUnlisted(check.unlisted).slice(0, 280),
+            contactId,
+          })
+        }
+      }
     }
 
     // Record token spend on the account's BYO key. Fire-and-forget so it

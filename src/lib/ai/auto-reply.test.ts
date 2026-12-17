@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   markReadyToBook: vi.fn(),
   bookSlot: vi.fn(),
   loadBookingContext: vi.fn(),
+  loadPrices: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
@@ -52,6 +53,7 @@ vi.mock('@/lib/appointments/context', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/appointments/context')>()),
   loadBookingContext: h.loadBookingContext,
 }))
+vi.mock('@/lib/pricing/store', () => ({ loadPrices: h.loadPrices }))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
 vi.mock('./generate', () => ({ generateReply: h.generateReply }))
@@ -147,6 +149,7 @@ beforeEach(() => {
   h.isAiPaused.mockResolvedValue(false)
   h.logAiActivity.mockReset()
   h.loadBookingContext.mockResolvedValue(null)
+  h.loadPrices.mockResolvedValue({ bands: [], listing: [] })
   h.state.conv = {
     assigned_agent_id: null,
     ai_autoreply_disabled: false,
@@ -611,3 +614,49 @@ describe('dispatchInboundToAiReply — appointment booking', () => {
   })
 })
 
+describe('dispatchInboundToAiReply — price list and minimum price', () => {
+  const PRICES = {
+    bands: [{ name: 'Ceramic coating', maxMinor: 18_000_00, minMinor: 15_000_00 }],
+    listing: [{ name: 'Ceramic coating', details: '', maxMinor: 18_000_00 }],
+  }
+  const args = () => ({
+    accountId: 'acc-1',
+    conversationId: 'conv-1',
+    contactId: 'contact-1',
+    configOwnerUserId: 'owner-1',
+    inboundMessageId: 'wamid.inbound-1',
+  })
+
+  it('gives the model the list prices and never the minimum', async () => {
+    h.loadPrices.mockResolvedValue(PRICES)
+    h.generateReply.mockResolvedValue({ text: 'Ceramic coating is Rs 18,000.', handoff: false })
+    await dispatchInboundToAiReply(args() as never)
+    const prompt = h.generateReply.mock.calls[0]![0].systemPrompt as string
+    expect(prompt).toContain('18,000')
+    expect(prompt).not.toContain('15,000')
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+  })
+
+  it('never sends a reply below the private minimum, and hands the chat to a person', async () => {
+    h.loadPrices.mockResolvedValue(PRICES)
+    h.generateReply.mockResolvedValue({ text: 'Sure, ceramic coating for Rs 12,000 today only!', handoff: false })
+    await dispatchInboundToAiReply(args() as never)
+    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.logAiActivity).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ channel: 'whatsapp', kind: 'blocked' }))
+    expect(h.state.updates.some((u) => u.payload.ai_autoreply_disabled === true)).toBe(true)
+  })
+
+  it('holds a price the owner never wrote down', async () => {
+    h.loadPrices.mockResolvedValue(PRICES)
+    h.generateReply.mockResolvedValue({ text: 'Ceramic coating is Rs 17,500 this week.', handoff: false })
+    await dispatchInboundToAiReply(args() as never)
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('does nothing different for an account with no price list', async () => {
+    h.generateReply.mockResolvedValue({ text: 'It is Rs 12,000.', handoff: false })
+    await dispatchInboundToAiReply(args() as never)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.generateReply.mock.calls[0]![0].systemPrompt).not.toContain('price list')
+  })
+})
