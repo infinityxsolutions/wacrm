@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { trialDaysLeft, type Entitlements } from '@/lib/billing/entitlements';
+import { daysUntil, trialDaysLeft, type Entitlements } from '@/lib/billing/entitlements';
 import { formatInr } from '@/components/billing/use-billing';
 
 interface AccountRow {
@@ -192,7 +192,7 @@ function BusinessesTab({ plans }: { plans: PlanRow[] }) {
                   <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
                     {t('offerLine', {
                       offer: r.offer,
-                      days: Math.max(0, Math.ceil((new Date(e.current_period_end).getTime() - Date.now()) / 86_400_000)),
+                      days: Math.max(0, daysUntil(e.current_period_end)),
                       date: new Date(e.current_period_end).toLocaleDateString('en-IN'),
                       renew: r.has_paid_subscription ? t('offerAutoOn') : t('offerAutoOff'),
                     })}

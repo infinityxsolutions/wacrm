@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Clock, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { trialDaysLeft } from '@/lib/billing/entitlements';
+import { daysUntil, trialDaysLeft } from '@/lib/billing/entitlements';
 import { useBilling } from './use-billing';
 
 const WARN_DAYS = 3;
@@ -54,7 +54,7 @@ export function PlanBanner() {
   }
   // The launch offer's free or paid months are about to end and nothing is set up to continue.
   if (subscription?.launch_offer && !subscription.has_paid_subscription && entitlements.current_period_end) {
-    const left = Math.ceil((new Date(entitlements.current_period_end).getTime() - Date.now()) / 86_400_000);
+    const left = daysUntil(entitlements.current_period_end);
     if (left >= 0 && left <= OFFER_WARN_DAYS) {
       return (
         <Alert className="mb-4">

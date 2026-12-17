@@ -179,6 +179,11 @@ export function planErrorFromDb(err: { message?: string } | null | undefined): P
 }
 
 /** Days left in the trial (0 when ended or not trialing). */
+/** Whole days from now until an ISO date, rounded up; negative once it has passed. */
+export function daysUntil(iso: string, now: Date = new Date()): number {
+  return Math.ceil((new Date(iso).getTime() - now.getTime()) / 86_400_000)
+}
+
 export function trialDaysLeft(ent: Entitlements, now: Date = new Date()): number {
   if (ent.status !== 'trialing' || !ent.trial_ends_at) return 0
   const ms = new Date(ent.trial_ends_at).getTime() - now.getTime()
