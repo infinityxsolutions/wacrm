@@ -367,6 +367,25 @@
         "pipelineEmpty": "Nenhum negócio aberto",
         "pipelineEmptyHint": "Os negócios aparecem aqui ao serem adicionados a um pipeline.",
         "openValue": "valor aberto"
+      },
+      "reengage": {
+        "button": "Reengajar leads travados",
+        "dialogTitle": "Reengajar leads travados",
+        "dialogDescription": "Envie um modelo aprovado do WhatsApp para cada contato cuja sessão de 24 horas expirou, para que possam responder novamente.",
+        "countLine": "{count, plural, one {# conversa está} other {# conversas estão}} travadas (sessão expirada), a mais antiga desde {date}",
+        "noneStuck": "Nenhuma travada agora — todas as conversas abertas ainda estão dentro da janela de 24 horas.",
+        "templateLabel": "Modelo",
+        "templatePlaceholder": "Escolha um modelo aprovado…",
+        "noTemplates": "Ainda não há modelos aprovados — crie e envie um em Configurações → Modelos primeiro.",
+        "variableNote": "Este modelo inclui o nome do cliente — será preenchido automaticamente para cada contato.",
+        "tooManyVariables": "Este modelo precisa de mais de uma variável, que não pode ser preenchida com segurança por contato. Escolha um modelo mais simples ou envie uma transmissão normal.",
+        "send": "Enviar para {count}",
+        "sending": "Enviando…",
+        "cancel": "Cancelar",
+        "resultToast": "Enviado para {sent} de {total}{failedSuffix}",
+        "resultFailedSuffix": ", {failed} falharam",
+        "loadFailed": "Não foi possível carregar as conversas travadas",
+        "sendFailed": "Não foi possível enviar — {error}"
       }
     }
   },

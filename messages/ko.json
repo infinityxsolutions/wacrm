@@ -367,6 +367,25 @@
         "pipelineEmpty": "진행 중인 거래가 없습니다",
         "pipelineEmptyHint": "파이프라인에 거래를 추가하면 여기에 표시됩니다.",
         "openValue": "진행 중 가치"
+      },
+      "reengage": {
+        "button": "멈춘 리드 재참여시키기",
+        "dialogTitle": "멈춘 리드 재참여시키기",
+        "dialogDescription": "24시간 세션이 만료된 모든 연락처에게 승인된 WhatsApp 템플릿을 보내 다시 답장할 수 있게 합니다.",
+        "countLine": "{count}개의 대화가 멈춰 있습니다 (세션 만료), 가장 오래된 것은 {date}부터",
+        "noneStuck": "지금은 멈춘 대화가 없습니다 — 열려 있는 모든 대화가 아직 24시간 창 안에 있습니다.",
+        "templateLabel": "템플릿",
+        "templatePlaceholder": "승인된 템플릿을 선택하세요…",
+        "noTemplates": "아직 승인된 템플릿이 없습니다 — 설정 → 템플릿에서 먼저 만들고 제출하세요.",
+        "variableNote": "이 템플릿에는 고객 이름이 포함되어 있습니다 — 각 연락처에 대해 자동으로 채워집니다.",
+        "tooManyVariables": "이 템플릿은 변수가 두 개 이상 필요하여 연락처별로 안전하게 채울 수 없습니다. 더 단순한 템플릿을 선택하거나 일반 브로드캐스트를 보내세요.",
+        "send": "{count}명에게 보내기",
+        "sending": "보내는 중…",
+        "cancel": "취소",
+        "resultToast": "{total}명 중 {sent}명에게 전송됨{failedSuffix}",
+        "resultFailedSuffix": ", {failed}건 실패",
+        "loadFailed": "멈춘 대화를 불러오지 못했습니다",
+        "sendFailed": "보내지 못했습니다 — {error}"
       }
     }
   },
