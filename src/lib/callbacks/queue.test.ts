@@ -254,3 +254,56 @@ describe('one outbound call per person per hour', () => {
     expect(dp.placeCall).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('runDueCallbacks and the plan limits', () => {
+  const ent = (over: Row = {}) => ({
+    is_comped: false,
+    writable: true,
+    limits: { voice_minutes_monthly: 60 },
+    usage: { voice_minutes_monthly: 10 },
+    ...over,
+  })
+  const withPlan = (e: Row | null) => {
+    const d = db(
+      seed({
+        callback_attempts: [{ id: 'a1', account_id: A, contact_id: C, source: 'website', status: 'queued', attempt_no: 1, run_at: OPEN.toISOString() }],
+      }),
+    )
+    ;(d.db as unknown as { rpc: unknown }).rpc = vi.fn(async () => ({ data: e, error: null }))
+    return d
+  }
+
+  it('no message and no call once the month\'s voice minutes are used up', async () => {
+    const d = withPlan(ent({ usage: { voice_minutes_monthly: 60 } }))
+    const dp = deps(d, OPEN)
+    await runDueCallbacks(dp)
+    expect(dp.sendNotice).not.toHaveBeenCalled()
+    expect(dp.placeCall).not.toHaveBeenCalled()
+    expect(attempts(d)[0]).toMatchObject({ status: 'skipped' })
+    expect(String(attempts(d)[0]!.detail)).toMatch(/voice minutes/)
+  })
+
+  it('a read-only account is not messaged or called', async () => {
+    const d = withPlan(ent({ writable: false }))
+    const dp = deps(d, OPEN)
+    await runDueCallbacks(dp)
+    expect(dp.sendNotice).not.toHaveBeenCalled()
+    expect(attempts(d)[0]).toMatchObject({ status: 'skipped' })
+  })
+
+  it('carries on while minutes remain, and when the plan cannot be read', async () => {
+    for (const e of [ent(), null]) {
+      const d = withPlan(e)
+      const dp = deps(d, OPEN)
+      await runDueCallbacks(dp)
+      expect(dp.sendNotice).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('a complimentary account is never limited', async () => {
+    const d = withPlan(ent({ is_comped: true, usage: { voice_minutes_monthly: 999 } }))
+    const dp = deps(d, OPEN)
+    await runDueCallbacks(dp)
+    expect(dp.sendNotice).toHaveBeenCalledTimes(1)
+  })
+})

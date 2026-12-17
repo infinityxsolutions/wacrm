@@ -1,4 +1,5 @@
 import { isAiPaused } from '@/lib/ai-controls/controls'
+import { getEntitlements, remaining } from '@/lib/billing/entitlements'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { checkEligibility, describeSkip } from './eligibility'
 import { businessLabel, noticeParams } from './script'
@@ -175,6 +176,21 @@ async function processAttempt(deps: RunDeps, row: AttemptRow, settings: Callback
     await db
       .from('callback_attempts')
       .update({ status: verdict.reason === 'do_not_call' ? 'opted_out' : 'skipped', detail: describeSkip(verdict.reason) })
+      .eq('id', row.id)
+    return 'skipped'
+  }
+
+  // Plan limits. A read-only account (trial over, unpaid) or one with no voice
+  // minutes left is not messaged or called. If the plan cannot be read the
+  // attempt carries on, as everywhere else in billing.
+  const ent = await getEntitlements(db, row.account_id)
+  if (ent && (!ent.writable || remaining(ent, 'voice_minutes_monthly') < 1)) {
+    await db
+      .from('callback_attempts')
+      .update({
+        status: 'skipped',
+        detail: ent.writable ? 'This month\'s plan voice minutes are used up, so no call was made' : 'The account is read-only, so no call was made',
+      })
       .eq('id', row.id)
     return 'skipped'
   }
