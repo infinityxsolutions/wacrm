@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { ForbiddenError, UnauthorizedError, requireRole, toErrorResponse } from '@/lib/auth/account'
-import { loadDecryptedPlivoConfig, supabaseAdmin } from '@/lib/plivo/config'
+import { supabaseAdmin } from '@/lib/plivo/config'
+import { loadLiveCallLeg } from '@/lib/plivo/live-call'
 import { hangupCall, PlivoApiError } from '@/lib/plivo/client'
 
 /**
@@ -19,31 +20,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const { accountId } = await requireRole('agent')
     const { id: callId } = await params
 
-    const db = supabaseAdmin()
-    const { data: call, error } = await db
-      .from('calls')
-      .select('id, account_id, provider, status, plivo_call_uuid')
-      .eq('id', callId)
-      .maybeSingle()
-    if (error) throw error
-    if (!call || call.account_id !== accountId) {
-      return NextResponse.json({ error: 'Call not found' }, { status: 404 })
-    }
-    if (call.provider !== 'plivo' || !call.plivo_call_uuid) {
-      return NextResponse.json({ error: 'This call has no live leg to hang up' }, { status: 400 })
-    }
-    if (call.status === 'completed' || call.status === 'missed' || call.status === 'failed') {
-      // Already over — not an error, just nothing to do.
-      return NextResponse.json({ ok: true, alreadyEnded: true })
-    }
-
-    const config = await loadDecryptedPlivoConfig(accountId)
-    if (!config) {
-      return NextResponse.json({ error: 'Plivo is not configured for this account' }, { status: 400 })
+    const leg = await loadLiveCallLeg(accountId, callId)
+    if (!leg.ok) {
+      // Already-ended is not a failure from the agent's point of view.
+      if (leg.status === 409) return NextResponse.json({ ok: true, alreadyEnded: true })
+      return NextResponse.json({ error: leg.error }, { status: leg.status })
     }
 
     try {
-      await hangupCall(config.authId, config.authToken, call.plivo_call_uuid)
+      await hangupCall(leg.config.authId, leg.config.authToken, leg.plivoCallUuid)
     } catch (err) {
       // Plivo returns 404 for a leg that already ended on its side
       // (caller hung up a moment earlier) — not a real failure from
@@ -51,6 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (!(err instanceof PlivoApiError && err.status === 404)) throw err
     }
 
+    const db = supabaseAdmin()
     await db
       .from('calls')
       .update({ status: 'completed', ended_at: new Date().toISOString() })

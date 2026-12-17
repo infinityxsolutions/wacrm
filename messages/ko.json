@@ -398,7 +398,13 @@
     "statusFailed": "통화 실패",
     "endCall": "통화 종료",
     "endCallFailed": "통화를 종료할 수 없습니다.",
-    "scriptTitle": "통화 스크립트"
+    "scriptTitle": "통화 스크립트",
+    "pauseCall": "일시정지",
+    "resumeCall": "재개",
+    "recordingActionFailed": "통화를 업데이트할 수 없습니다.",
+    "recordingPausedNotice": "녹음이 일시정지되었습니다.",
+    "dialerToggle": "다이얼패드",
+    "dialerSendFailed": "숫자를 보낼 수 없습니다."
   },
   "Inbox": {
     "page": {

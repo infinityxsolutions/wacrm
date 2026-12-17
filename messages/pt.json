@@ -398,7 +398,13 @@
     "statusFailed": "Falha na chamada",
     "endCall": "Encerrar chamada",
     "endCallFailed": "Não foi possível encerrar a chamada.",
-    "scriptTitle": "Roteiro de chamada"
+    "scriptTitle": "Roteiro de chamada",
+    "pauseCall": "Pausar",
+    "resumeCall": "Retomar",
+    "recordingActionFailed": "Não foi possível atualizar a chamada.",
+    "recordingPausedNotice": "A gravação está pausada.",
+    "dialerToggle": "Teclado",
+    "dialerSendFailed": "Não foi possível enviar esse dígito."
   },
   "Inbox": {
     "page": {

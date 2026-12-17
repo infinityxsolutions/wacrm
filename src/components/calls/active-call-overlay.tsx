@@ -19,10 +19,17 @@
  * agent placing or taking this call manually — not the AI voice agent —
  * has a pitch to read from and the live transcript to watch and
  * respond to.
+ *
+ * "Pause"/"Resume" here pause/resume the live recording (Plivo's
+ * Record/Pause and Record/Resume), and the dialer pad sends DTMF tones
+ * into the live leg (Plivo's DTMF endpoint) — see src/lib/plivo/client.ts
+ * for why there is no true telephony "hold": this call flow answers the
+ * PSTN leg directly with Plivo's Speak/GetInput loop, there is no second,
+ * agent-side leg to park.
  */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { X, PhoneOff, Loader2, FileText } from "lucide-react";
+import { X, PhoneOff, Loader2, FileText, Pause, Play, Grid3x3 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
@@ -63,6 +70,11 @@ export function ActiveCallOverlay({
   const [endingCall, setEndingCall] = useState(false);
   const [script, setScript] = useState<CallScript | null>(null);
   const [scriptOpen, setScriptOpen] = useState(true);
+  const [recordingPaused, setRecordingPaused] = useState(false);
+  const [recordingBusy, setRecordingBusy] = useState(false);
+  const [dialerOpen, setDialerOpen] = useState(false);
+  const [dialed, setDialed] = useState("");
+  const [sendingDigit, setSendingDigit] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -128,6 +140,48 @@ export function ActiveCallOverlay({
       setEndingCall(false);
     }
   };
+
+  const toggleRecording = async () => {
+    if (recordingBusy) return;
+    setRecordingBusy(true);
+    const action = recordingPaused ? "resume" : "pause";
+    try {
+      const res = await fetch(`/api/plivo/call/${callId}/recording`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error || t("recordingActionFailed"));
+      setRecordingPaused(action === "pause");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("recordingActionFailed"));
+    } finally {
+      setRecordingBusy(false);
+    }
+  };
+
+  const pressDigit = async (digit: string) => {
+    setDialed((prev) => (prev + digit).slice(-20));
+    if (sendingDigit) return;
+    setSendingDigit(true);
+    try {
+      const res = await fetch(`/api/plivo/call/${callId}/dtmf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ digits: digit }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error || t("dialerSendFailed"));
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("dialerSendFailed"));
+    } finally {
+      setSendingDigit(false);
+    }
+  };
+
   const statusLabel =
     status === "ringing"
       ? t("statusRinging")
@@ -177,15 +231,67 @@ export function ActiveCallOverlay({
         </div>
 
         {isActive && (
-          <button
-            onClick={handleEndCall}
-            disabled={endingCall}
-            aria-label={t("endCall")}
-            className="flex items-center gap-2 rounded-full bg-destructive px-5 py-2.5 text-sm font-medium text-destructive-foreground shadow-lg transition-opacity hover:opacity-90 disabled:opacity-60"
-          >
-            {endingCall ? <Loader2 className="size-4 animate-spin" /> : <PhoneOff className="size-4" />}
-            {t("endCall")}
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={toggleRecording}
+              disabled={recordingBusy}
+              aria-label={recordingPaused ? t("resumeCall") : t("pauseCall")}
+              title={recordingPaused ? t("resumeCall") : t("pauseCall")}
+              className="flex size-11 items-center justify-center rounded-full border border-border bg-card text-foreground shadow transition-colors hover:bg-muted disabled:opacity-60"
+            >
+              {recordingBusy ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : recordingPaused ? (
+                <Play className="size-4" />
+              ) : (
+                <Pause className="size-4" />
+              )}
+            </button>
+
+            <button
+              onClick={handleEndCall}
+              disabled={endingCall}
+              aria-label={t("endCall")}
+              className="flex items-center gap-2 rounded-full bg-destructive px-5 py-2.5 text-sm font-medium text-destructive-foreground shadow-lg transition-opacity hover:opacity-90 disabled:opacity-60"
+            >
+              {endingCall ? <Loader2 className="size-4 animate-spin" /> : <PhoneOff className="size-4" />}
+              {t("endCall")}
+            </button>
+
+            <button
+              onClick={() => setDialerOpen((v) => !v)}
+              aria-label={t("dialerToggle")}
+              title={t("dialerToggle")}
+              className={`flex size-11 items-center justify-center rounded-full border border-border shadow transition-colors hover:bg-muted ${
+                dialerOpen ? "bg-muted text-primary" : "bg-card text-foreground"
+              }`}
+            >
+              <Grid3x3 className="size-4" />
+            </button>
+          </div>
+        )}
+
+        {isActive && recordingPaused && (
+          <p className="text-xs font-medium text-amber-600 dark:text-amber-400">{t("recordingPausedNotice")}</p>
+        )}
+
+        {isActive && dialerOpen && (
+          <div className="w-full max-w-xs rounded-xl border border-border bg-card p-3">
+            <p className="mb-2 min-h-[1.25rem] text-center font-mono text-sm tracking-widest text-foreground">
+              {dialed}
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"].map((key) => (
+                <button
+                  key={key}
+                  onClick={() => pressDigit(key)}
+                  className="flex h-10 items-center justify-center rounded-lg bg-muted text-base font-medium text-foreground hover:bg-muted/70 active:scale-95"
+                >
+                  {key}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
 
         {(script?.businessContext || (script?.scriptPassages?.length ?? 0) > 0) && (

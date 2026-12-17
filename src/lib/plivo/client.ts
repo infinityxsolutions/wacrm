@@ -124,3 +124,40 @@ export async function startCallRecording(args: {
     }),
   })
 }
+
+/**
+ * Pauses/resumes the in-progress recording on a live call leg — the
+ * closest Plivo equivalent to a "pause call" button. There is no
+ * telephony hold here: this call flow is Plivo's turn-based
+ * Speak/GetInput loop answering the PSTN leg directly, not a softphone
+ * bridging an agent's own audio, so there is no second leg to put on
+ * hold or mute — pausing/resuming the recording is the only thing this
+ * architecture can actually do mid-call. See
+ * https://www.plivo.com/docs/voice/api/call-recording/#pause-recording
+ */
+export async function pauseRecording(authId: string, authToken: string, callUuid: string): Promise<void> {
+  await plivoFetch(authId, authToken, `/Call/${callUuid}/Record/Pause/`, { method: 'POST' })
+}
+
+export async function resumeRecording(authId: string, authToken: string, callUuid: string): Promise<void> {
+  await plivoFetch(authId, authToken, `/Call/${callUuid}/Record/Resume/`, { method: 'POST' })
+}
+
+/**
+ * Sends DTMF tones into a live call leg — what a numeric dialer pad
+ * needs to work mid-call (entering an extension, navigating an IVR
+ * menu on an outbound call). `digits` accepts 0-9, *, #, and Plivo's
+ * comma for a pause between tones.
+ * https://www.plivo.com/docs/voice/api/call-feature/#send-digits
+ */
+export async function sendDigits(
+  authId: string,
+  authToken: string,
+  callUuid: string,
+  digits: string,
+): Promise<void> {
+  await plivoFetch(authId, authToken, `/Call/${callUuid}/DTMF/`, {
+    method: 'POST',
+    body: JSON.stringify({ digits }),
+  })
+}
