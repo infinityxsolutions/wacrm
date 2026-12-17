@@ -27,6 +27,12 @@ export async function GET() {
       : { data: [] }
     const ownerById = new Map((owners ?? []).map((o) => [o.user_id, o]))
 
+    const { data: subs } = await db
+      .from('account_subscriptions')
+      .select('account_id, offer, razorpay_subscription_id')
+      .in('account_id', (accounts ?? []).map((a) => a.id))
+    const subById = new Map((subs ?? []).map((s) => [s.account_id, s]))
+
     const rows = await Promise.all(
       (accounts ?? []).map(async (a) => {
         const { data: ent, error: entErr } = await db.rpc('get_account_entitlements', {
@@ -41,6 +47,8 @@ export async function GET() {
           owner_email: owner?.email ?? null,
           owner_name: owner?.full_name ?? null,
           entitlements: (ent as Entitlements | null) ?? null,
+          offer: subById.get(a.id)?.offer ?? null,
+          has_paid_subscription: !!subById.get(a.id)?.razorpay_subscription_id,
         }
       }),
     )

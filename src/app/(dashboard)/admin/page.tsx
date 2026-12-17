@@ -20,6 +20,8 @@ interface AccountRow {
   owner_email: string | null;
   owner_name: string | null;
   entitlements: Entitlements | null;
+  offer?: string | null;
+  has_paid_subscription?: boolean;
 }
 
 interface PlanRow {
@@ -186,6 +188,16 @@ function BusinessesTab({ plans }: { plans: PlanRow[] }) {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
+                {r.offer && e?.current_period_end && !e.is_comped && (
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    {t('offerLine', {
+                      offer: r.offer,
+                      days: Math.max(0, Math.ceil((new Date(e.current_period_end).getTime() - Date.now()) / 86_400_000)),
+                      date: new Date(e.current_period_end).toLocaleDateString('en-IN'),
+                      renew: r.has_paid_subscription ? t('offerAutoOn') : t('offerAutoOff'),
+                    })}
+                  </p>
+                )}
                 {e && (
                   <p className="text-xs text-muted-foreground">
                     {t('usageLine', {
