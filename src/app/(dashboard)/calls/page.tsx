@@ -49,6 +49,12 @@ function callIcon(call: RecentCall) {
   return call.direction === "outbound" ? PhoneOutgoing : PhoneIncoming;
 }
 
+/** mm:ss, or null for calls that never connected (missed/failed/ringing-only). */
+function formatDuration(seconds: number): string | null {
+  if (!seconds || seconds <= 0) return null;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 export default function CallsPage() {
   const t = useTranslations("Calls");
   const { accountId } = useAuth();
@@ -178,6 +184,7 @@ export default function CallsPage() {
                     <p className="truncate text-xs font-medium text-foreground">{label}</p>
                     <p className="truncate text-[11px] text-muted-foreground">
                       {new Date(call.created_at).toLocaleString()}
+                      {formatDuration(call.duration_seconds) && ` · ${formatDuration(call.duration_seconds)}`}
                     </p>
                   </div>
                 </button>

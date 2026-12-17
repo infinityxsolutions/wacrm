@@ -395,7 +395,10 @@
     "statusInProgress": "En llamada",
     "statusCompleted": "Llamada finalizada",
     "statusMissed": "Perdida",
-    "statusFailed": "Llamada fallida"
+    "statusFailed": "Llamada fallida",
+    "endCall": "Finalizar llamada",
+    "endCallFailed": "No se pudo finalizar la llamada.",
+    "scriptTitle": "Guion de llamada"
   },
   "Inbox": {
     "page": {

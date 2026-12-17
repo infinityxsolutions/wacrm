@@ -8,18 +8,31 @@
  * `calls` row so status/duration/transcript update live as Plivo's
  * webhook writes to it, with no polling.
  *
- * Purely a visual front for an existing PSTN call — there is nothing
- * to "hang up" from here (the call is on the phone network, not a
- * browser WebRTC session), so the only action is Close, which just
- * dismisses the overlay; the call keeps going on the phone itself.
+ * "End call" actually ends the live PSTN leg via POST
+ * /api/plivo/call/[id]/hangup (Plivo's DELETE /Call/{uuid}/ under the
+ * hood) — there used to be nothing to hang up from here because that
+ * route didn't exist; Close alone only ever dismissed the overlay
+ * while the call kept ringing/running on the phone itself.
+ *
+ * Also shows a "Call script" panel: the account's business context and
+ * closest knowledge-base passages (src/app/api/call-script), so an
+ * agent placing or taking this call manually — not the AI voice agent —
+ * has a pitch to read from and the live transcript to watch and
+ * respond to.
  */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "lucide-react";
+import { X, PhoneOff, Loader2, FileText } from "lucide-react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { uniqueChannelName } from "@/lib/supabase/realtime-channel";
 import { CallTranscriptBubbles } from "./call-transcript-bubbles";
 import type { ChatMessage } from "@/lib/ai/types";
+
+interface CallScript {
+  businessContext: string | null;
+  scriptPassages: string[];
+}
 
 interface CallRowState {
   status: string;
@@ -47,6 +60,25 @@ export function ActiveCallOverlay({
 }) {
   const t = useTranslations("Calls");
   const [call, setCall] = useState<CallRowState | null>(null);
+  const [endingCall, setEndingCall] = useState(false);
+  const [script, setScript] = useState<CallScript | null>(null);
+  const [scriptOpen, setScriptOpen] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/call-script")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setScript(data as CallScript);
+      })
+      .catch(() => {
+        // Best-effort: a missing/failed script fetch should never block
+        // the call itself from being placed/shown.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -78,6 +110,24 @@ export function ActiveCallOverlay({
 
   const status = call?.status ?? "ringing";
   const isActive = ACTIVE_STATUSES.has(status);
+
+  const handleEndCall = async () => {
+    if (endingCall) return;
+    setEndingCall(true);
+    try {
+      const res = await fetch(`/api/plivo/call/${callId}/hangup`, { method: "POST" });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error || t("endCallFailed"));
+      // Realtime subscription above will flip `status` to "completed"
+      // once Plivo's own hangup webhook lands a moment later; setting it
+      // here too makes the button/label feel instant either way.
+      setCall((prev) => (prev ? { ...prev, status: "completed" } : prev));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("endCallFailed"));
+    } finally {
+      setEndingCall(false);
+    }
+  };
   const statusLabel =
     status === "ringing"
       ? t("statusRinging")
@@ -125,6 +175,41 @@ export function ActiveCallOverlay({
             </p>
           )}
         </div>
+
+        {isActive && (
+          <button
+            onClick={handleEndCall}
+            disabled={endingCall}
+            aria-label={t("endCall")}
+            className="flex items-center gap-2 rounded-full bg-destructive px-5 py-2.5 text-sm font-medium text-destructive-foreground shadow-lg transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            {endingCall ? <Loader2 className="size-4 animate-spin" /> : <PhoneOff className="size-4" />}
+            {t("endCall")}
+          </button>
+        )}
+
+        {(script?.businessContext || (script?.scriptPassages?.length ?? 0) > 0) && (
+          <div className="w-full max-w-md rounded-xl border border-border bg-card">
+            <button
+              onClick={() => setScriptOpen((v) => !v)}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-foreground"
+            >
+              <FileText className="size-3.5 shrink-0" />
+              {t("scriptTitle")}
+              <span className="ml-auto text-muted-foreground">{scriptOpen ? "−" : "+"}</span>
+            </button>
+            {scriptOpen && (
+              <div className="max-h-[30vh] space-y-2 overflow-y-auto border-t border-border px-3 py-2 text-xs text-muted-foreground">
+                {script?.businessContext && <p className="whitespace-pre-wrap">{script.businessContext}</p>}
+                {script?.scriptPassages?.map((passage, i) => (
+                  <p key={i} className="whitespace-pre-wrap border-t border-border/60 pt-2 first:border-t-0 first:pt-0">
+                    {passage}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {call?.ai_transcript && call.ai_transcript.length > 0 && (
           <div className="w-full max-w-md max-h-[40vh] overflow-y-auto rounded-xl border border-border bg-card p-3">
