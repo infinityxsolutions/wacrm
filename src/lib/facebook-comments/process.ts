@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isAiPaused, logAiActivity } from '@/lib/ai-controls/controls'
+import { commentReplyCap } from '@/lib/billing/caps'
+import { getEntitlements } from '@/lib/billing/entitlements'
 import { checkPublicReply, parseFeedComment, type FeedValue } from './comment'
 
 // ============================================================
@@ -84,6 +86,29 @@ export async function processFeedComment(deps: CommentDeps, value: FeedValue): P
       await finish(deps, c.commentId, 'held', 'Hourly limit of public replies reached')
       await log('blocked', 'Comment held: hourly limit of public replies reached')
       return 'held'
+    }
+
+    // The plan: a read-only account answers nothing, and public replies have their own monthly cap.
+    const ent = await getEntitlements(deps.db, deps.accountId)
+    if (ent && !ent.writable) {
+      await finish(deps, c.commentId, 'skipped', 'The account is read-only')
+      return 'skipped'
+    }
+    const cap = commentReplyCap(ent)
+    if (Number.isFinite(cap)) {
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
+      const { data: monthly } = await deps.db
+        .from('facebook_comments')
+        .select('id')
+        .eq('account_id', deps.accountId)
+        .eq('status', 'replied')
+        .gte('created_at', monthStart)
+        .limit(cap + 1)
+      if (Array.isArray(monthly) && monthly.length >= cap) {
+        await finish(deps, c.commentId, 'held', "This month's public comment replies for the plan are used up")
+        await log('blocked', "Comment held: this month's comment-reply allowance is used up")
+        return 'held'
+      }
     }
 
     const ai = await deps.generate(c.message)

@@ -14,6 +14,7 @@ import { buildSystemPrompt, HANDOFF_SENTINEL } from '@/lib/ai/defaults'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import { generateReply } from '@/lib/ai/generate'
 import { logAiUsage } from '@/lib/ai/usage'
+import { getEntitlements, remaining } from '@/lib/billing/entitlements'
 import type { ChatMessage } from '@/lib/ai/types'
 
 const HISTORY_TURNS = 10
@@ -28,6 +29,12 @@ export async function maybeAutoReplyMessenger(args: {
 
   const config = await loadAiConfig(db, accountId)
   if (!config || !config.autoReplyEnabled) return null
+
+  // Plan limits, as on WhatsApp and Instagram: a read-only account is not answered, and replies
+  // made on GrowthXAi's own AI key count against the plan's monthly allowance.
+  const ent = await getEntitlements(db, accountId)
+  if (ent && !ent.writable) return null
+  if (config.keySource === 'platform' && ent && remaining(ent, 'ai_replies_monthly') < 1) return null
 
   const { data: convo } = await db
     .from('messenger_conversations')
