@@ -414,7 +414,10 @@
     "statusInProgress": "On call",
     "statusCompleted": "Call ended",
     "statusMissed": "Missed",
-    "statusFailed": "Call failed"
+    "statusFailed": "Call failed",
+    "endCall": "End call",
+    "endCallFailed": "Could not end the call.",
+    "scriptTitle": "Call script"
   },
   "Inbox": {
     "page": {

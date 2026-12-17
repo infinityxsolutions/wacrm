@@ -414,7 +414,10 @@
     "statusInProgress": "통화 중",
     "statusCompleted": "통화 종료",
     "statusMissed": "부재중",
-    "statusFailed": "통화 실패"
+    "statusFailed": "통화 실패",
+    "endCall": "통화 종료",
+    "endCallFailed": "통화를 종료할 수 없습니다.",
+    "scriptTitle": "통화 스크립트"
   },
   "Inbox": {
     "page": {

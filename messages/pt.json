@@ -414,7 +414,10 @@
     "statusInProgress": "Em chamada",
     "statusCompleted": "Chamada encerrada",
     "statusMissed": "Perdida",
-    "statusFailed": "Falha na chamada"
+    "statusFailed": "Falha na chamada",
+    "endCall": "Encerrar chamada",
+    "endCallFailed": "Não foi possível encerrar a chamada.",
+    "scriptTitle": "Roteiro de chamada"
   },
   "Inbox": {
     "page": {
