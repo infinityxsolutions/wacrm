@@ -3284,7 +3284,9 @@
     "offerBest": "Best value: pay {price}, 14 months",
     "offerNote": "Go annual within 45 days of starting and your ₹2,500 setup fee is credited. Payment is on a secure Razorpay page. After the free months you pay monthly or yearly.",
     "offerUpgrade": "Go annual for {price}. Your ₹2,500 setup fee is credited. Offer open until {date}.",
-    "offerUpgradeButton": "Go annual"
+    "offerUpgradeButton": "Go annual",
+    "offerEndingTitle": "{days, plural, =0 {Your launch offer ends today} =1 {Your launch offer ends tomorrow} other {Your launch offer ends in # days}}",
+    "offerEndingDesc": "Choose a plan and set up automatic renewal so your AI keeps replying without a break. Your first charge is on the day your paid months end."
   },
   "PlatformAdmin": {
     "loading": "Loading…",
@@ -3357,7 +3359,10 @@
     "markPaidOfflineInvalid": "Enter a whole number of months from 1 to 120.",
     "recordOffer": "Record launch offer",
     "recordOfferPrompt": "Which offer? Type: start growth, start pro, best growth, best pro, upgrade growth or upgrade pro. 'start' is the ₹2,500 setup fee (2 months free). 'best' is the annual price (14 months, setup free). 'upgrade' is a Start customer going annual within 45 days (setup fee credited).",
-    "recordOfferInvalid": "Type one of: start growth, start pro, best growth, best pro, upgrade growth, upgrade pro."
+    "recordOfferInvalid": "Type one of: start growth, start pro, best growth, best pro, upgrade growth, upgrade pro.",
+    "offerLine": "Launch offer: {offer} · ends in {days} days ({date}) · auto-renewal {renew}",
+    "offerAutoOn": "set up",
+    "offerAutoOff": "NOT set up"
   },
   "Autopilot": {
     "title": "Business Autopilot",
