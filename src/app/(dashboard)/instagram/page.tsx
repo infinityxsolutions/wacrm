@@ -17,6 +17,7 @@ import { AiPanel } from '@/components/instagram/ai-panel';
 import { AnalyticsPanel } from '@/components/instagram/analytics-panel';
 import { LeadsPanel } from '@/components/instagram/leads-panel';
 import { createClient } from '@/lib/supabase/client';
+import { ConversationsTabs } from '@/components/layout/conversations-tabs';
 
 interface Connection {
   username: string;
@@ -279,8 +280,13 @@ export default function InstagramPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      <div className="-m-4 sm:-m-6">
+        <div className="px-4 pt-2 sm:px-6">
+          <ConversationsTabs />
+        </div>
+        <div className="flex h-64 items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
       </div>
     );
   }
@@ -302,7 +308,13 @@ export default function InstagramPage() {
   const windowOpen = !!active?.last_inbound_at && Date.now() - new Date(active.last_inbound_at).getTime() < 24 * 60 * 60 * 1000;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
+    <div className="-m-4 sm:-m-6">
+      {/* Channels group — Inbox / Messenger / Instagram / Notifications kept
+          together and one tab-switch apart (see conversations-tabs.tsx). */}
+      <div className="px-4 pt-2 sm:px-6">
+        <ConversationsTabs />
+      </div>
+      <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold">
           <Camera className="h-6 w-6 text-primary" /> {t('title')}
@@ -646,6 +658,7 @@ export default function InstagramPage() {
           </TabsContent>
         </Tabs>
       )}
+    </div>
     </div>
   );
 }

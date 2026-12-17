@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { CaptureConfig } from '@/lib/lead-capture/store';
+import { LeadsTabs } from '@/components/layout/leads-tabs';
 
 interface Recent {
   id: string;
@@ -142,6 +143,7 @@ export default function LeadCapturePage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
+      <LeadsTabs />
       <div>
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
         <p className="text-sm text-muted-foreground">{t('subtitle')}</p>

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Loader2, Send, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ConversationsTabs } from '@/components/layout/conversations-tabs';
 
 interface ConversationRow {
   id: string;
@@ -85,14 +86,25 @@ export default function MessengerPage() {
 
   if (conversations === null) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      <div className="-m-4 sm:-m-6">
+        <div className="px-4 pt-2 sm:px-6">
+          <ConversationsTabs />
+        </div>
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100vh-4rem)]">
+    <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
+      {/* Channels group — Inbox / Messenger / Instagram / Notifications kept
+          together and one tab-switch apart (see conversations-tabs.tsx). */}
+      <div className="shrink-0 px-4 pt-2 sm:px-6">
+        <ConversationsTabs />
+      </div>
+      <div className="flex flex-1 overflow-hidden">
       <div className="w-80 shrink-0 overflow-y-auto border-r">
         <div className="flex items-center gap-2 border-b p-4">
           <MessageCircle className="h-4 w-4 text-blue-500" />
@@ -168,6 +180,7 @@ export default function MessengerPage() {
             </div>
           </>
         )}
+      </div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { FacebookLeadsConfig } from '@/components/settings/facebook-leads-config';
+import { LeadsTabs } from '@/components/layout/leads-tabs';
 
 // Promoted out of Settings into its own primary-nav destination — Meta
 // Ads lead capture is a day-to-day growth channel, not an occasional
@@ -14,6 +15,7 @@ import { FacebookLeadsConfig } from '@/components/settings/facebook-leads-config
 export default function MetaAdsLeadsPage() {
   return (
     <div className="space-y-6">
+      <LeadsTabs />
       <FacebookLeadsConfig />
     </div>
   );

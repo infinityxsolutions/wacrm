@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatCurrency } from '@/lib/currency';
 import type { FunnelGroup, FunnelReport, LostLead } from '@/lib/analytics/funnel';
+import { LeadsTabs } from '@/components/layout/leads-tabs';
 
 interface Payload {
   report: FunnelReport;
@@ -83,6 +84,7 @@ export default function FunnelPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+      <LeadsTabs />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">{t('title')}</h1>
