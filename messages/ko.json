@@ -4261,7 +4261,8 @@
       "whatsapp": "WhatsApp",
       "instagram": "Instagram",
       "call": "통화",
-      "system": "시스템"
+      "system": "시스템",
+      "facebook": "Facebook"
     },
     "kind": {
       "reply": "답장함",

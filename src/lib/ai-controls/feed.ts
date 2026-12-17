@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export interface FeedItem {
   id: string
   at: string
-  channel: 'whatsapp' | 'instagram' | 'call' | 'system'
+  channel: 'whatsapp' | 'instagram' | 'call' | 'system' | 'facebook'
   /** reply, handoff, blocked, paused, resumed, first_message, call_back, capture_phone, add_note ... */
   kind: string
   detail: string

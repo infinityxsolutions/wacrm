@@ -19,6 +19,7 @@ interface ConfigShape {
   isActive: boolean;
   messengerEnabled: boolean;
   messengerAiEnabled: boolean;
+  commentsAiEnabled: boolean;
   webhookUrl: string;
   messengerWebhookUrl: string;
 }
@@ -35,6 +36,7 @@ export function FacebookLeadsConfig() {
   const [showToken, setShowToken] = useState(false);
   const [messengerEnabled, setMessengerEnabled] = useState(false);
   const [messengerAiEnabled, setMessengerAiEnabled] = useState(false);
+  const [commentsAiEnabled, setCommentsAiEnabled] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +50,7 @@ export function FacebookLeadsConfig() {
           setPageId(data.config.pageId);
           setMessengerEnabled(data.config.messengerEnabled);
           setMessengerAiEnabled(data.config.messengerAiEnabled);
+          setCommentsAiEnabled(data.config.commentsAiEnabled ?? false);
         }
       } catch {
         // soft fail — form starts empty
@@ -71,6 +74,7 @@ export function FacebookLeadsConfig() {
           pageAccessToken: pageAccessToken || undefined,
           messengerEnabled,
           messengerAiEnabled,
+          commentsAiEnabled,
         }),
       });
       const data = await res.json();
@@ -190,6 +194,23 @@ export function FacebookLeadsConfig() {
             </div>
           )}
 
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <div>
+              <p className="text-sm font-medium">AI replies to comments on your Page posts</p>
+              <p className="text-xs text-muted-foreground">
+                The AI answers new comments in public with one or two friendly sentences and invites the
+                person to message you. It never writes a price, phone number or link in public, and hands
+                complaints to you. Needs the <code>pages_manage_engagement</code> permission on the Page
+                Access Token above and the <code>feed</code> webhook field. Stopped by the AI pause switch.
+              </p>
+            </div>
+            <Switch
+              checked={commentsAiEnabled}
+              onCheckedChange={setCommentsAiEnabled}
+              disabled={!canEditSettings}
+            />
+          </div>
+
           {canEditSettings && (
             <Button onClick={handleSave} disabled={saving}>
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -205,7 +226,7 @@ export function FacebookLeadsConfig() {
             <CardTitle>Meta webhook setup</CardTitle>
             <CardDescription>
               In developers.facebook.com → your app → Webhooks, subscribe the <strong>Page</strong>{' '}
-              product to the <code>leadgen</code> field with this callback URL. This is one
+              product to the <code>leadgen</code> field (and the <code>feed</code> field for AI comment replies) with this callback URL. This is one
               app-wide subscription — every connected Page&apos;s leads arrive here, routed to the
               right account by Page ID.
             </CardDescription>

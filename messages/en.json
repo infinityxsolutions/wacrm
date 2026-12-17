@@ -4261,7 +4261,8 @@
       "whatsapp": "WhatsApp",
       "instagram": "Instagram",
       "call": "Call",
-      "system": "System"
+      "system": "System",
+      "facebook": "Facebook"
     },
     "kind": {
       "reply": "Replied",

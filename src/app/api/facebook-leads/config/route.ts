@@ -9,12 +9,14 @@ function toPublicShape(row: {
   is_active: boolean
   messenger_enabled?: boolean
   messenger_ai_enabled?: boolean
+  comments_ai_enabled?: boolean
 }) {
   return {
     pageId: row.page_id,
     isActive: row.is_active,
     messengerEnabled: row.messenger_enabled ?? false,
     messengerAiEnabled: row.messenger_ai_enabled ?? false,
+    commentsAiEnabled: row.comments_ai_enabled ?? false,
     webhookUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/api/facebook-leads/webhook`,
     messengerWebhookUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/api/facebook-messenger/webhook`,
   }
@@ -26,7 +28,7 @@ export async function GET() {
     const db = supabaseAdmin()
     const { data, error } = await db
       .from('facebook_leads_config')
-      .select('page_id, is_active, messenger_enabled, messenger_ai_enabled')
+      .select('page_id, is_active, messenger_enabled, messenger_ai_enabled, comments_ai_enabled')
       .eq('account_id', accountId)
       .maybeSingle()
     if (error) throw error
@@ -47,6 +49,7 @@ export async function POST(req: Request) {
     const pageAccessToken = typeof body.pageAccessToken === 'string' ? body.pageAccessToken.trim() : ''
     const messengerEnabled = Boolean(body.messengerEnabled)
     const messengerAiEnabled = Boolean(body.messengerAiEnabled)
+    const commentsAiEnabled = Boolean(body.commentsAiEnabled)
 
     if (!pageId || !/^\d+$/.test(pageId)) {
       return NextResponse.json({ error: 'Enter a valid Facebook Page ID (numeric)' }, { status: 400 })
@@ -85,6 +88,7 @@ export async function POST(req: Request) {
         page_access_token_encrypted: tokenEncrypted,
         messenger_enabled: messengerEnabled,
         messenger_ai_enabled: messengerAiEnabled,
+        comments_ai_enabled: commentsAiEnabled,
       },
       { onConflict: 'account_id' },
     )
@@ -92,7 +96,7 @@ export async function POST(req: Request) {
 
     const { data } = await db
       .from('facebook_leads_config')
-      .select('page_id, is_active, messenger_enabled, messenger_ai_enabled')
+      .select('page_id, is_active, messenger_enabled, messenger_ai_enabled, comments_ai_enabled')
       .eq('account_id', accountId)
       .single()
     return NextResponse.json({ config: toPublicShape(data) })
