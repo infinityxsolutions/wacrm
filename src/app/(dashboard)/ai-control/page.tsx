@@ -19,7 +19,7 @@ interface Payload {
 }
 
 const KINDS = ['reply', 'handoff', 'blocked', 'paused', 'resumed', 'first_message', 'call_back', 'capture_phone', 'add_note', 'save_answer', 'ready_to_book', 'book_appointment', 'tag', 'deal_move'];
-const CHANNELS = ['whatsapp', 'instagram', 'call', 'system'];
+const CHANNELS = ['whatsapp', 'instagram', 'call', 'system', 'facebook'];
 
 export default function AiControlPage() {
   const t = useTranslations('AiControlUi');

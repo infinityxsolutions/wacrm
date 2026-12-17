@@ -8,6 +8,8 @@ import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { pickServiceFromFields } from '@/lib/first-touch/first-touch'
 import { onNewLead } from '@/lib/callbacks/new-lead'
+import { handleFeedChange } from '@/lib/facebook-comments/handle'
+import type { FeedValue } from '@/lib/facebook-comments/comment'
 
 /**
  * Meta's Page-level webhook verification handshake (same `hub.mode` /
@@ -40,7 +42,7 @@ interface LeadgenChange {
     page_id: string
     form_id?: string
     ad_id?: string
-  }
+  } & FeedValue
 }
 interface LeadgenEntry {
   id: string // page id
@@ -67,7 +69,17 @@ export async function POST(request: Request) {
   // never let a single bad lead block acknowledging the rest of the
   // batch or cause Meta to retry the whole payload.
   for (const entry of body.entry ?? []) {
-    for (const change of entry.changes) {
+    for (const change of entry.changes ?? []) {
+      // Comments on the Page's posts (the `feed` field). Handled only when the owner switched AI
+      // comment replies on for this Page; otherwise this does nothing.
+      if (change.field === 'feed') {
+        try {
+          await handleFeedChange(entry.id, change.value)
+        } catch (err) {
+          console.error('[facebook-leads/webhook] failed to process comment', err)
+        }
+        continue
+      }
       if (change.field !== 'leadgen') continue
       try {
         await handleLead(change.value)

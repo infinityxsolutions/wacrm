@@ -4,6 +4,9 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { findMessengerAccountByPageId, supabaseAdmin } from '@/lib/facebook-leads/config'
 import { sendMessengerText } from '@/lib/facebook-messenger/send'
 import { maybeAutoReplyMessenger } from '@/lib/facebook-messenger/ai-reply'
+import { isAiPaused } from '@/lib/ai-controls/controls'
+import { handleFeedChange } from '@/lib/facebook-comments/handle'
+import type { FeedValue } from '@/lib/facebook-comments/comment'
 
 /**
  * Same app-wide verification handshake as the Lead Ads webhook (one
@@ -36,6 +39,7 @@ interface MessagingEvent {
 interface MessengerEntry {
   id: string // page id
   messaging?: MessagingEvent[]
+  changes?: { field: string; value: FeedValue }[]
 }
 
 export async function POST(request: Request) {
@@ -55,6 +59,16 @@ export async function POST(request: Request) {
   }
 
   for (const entry of body.entry ?? []) {
+    // Page comments (`feed`). The same comment can also reach the Lead Ads webhook; its unique id
+    // makes the second delivery a no-op.
+    for (const change of entry.changes ?? []) {
+      if (change.field !== 'feed') continue
+      try {
+        await handleFeedChange(entry.id, change.value)
+      } catch (err) {
+        console.error('[facebook-messenger/webhook] failed to process comment', err)
+      }
+    }
     for (const event of entry.messaging ?? []) {
       // Echoes are Meta reflecting back a message we (or another admin
       // in Page Inbox) sent — not a new inbound message. Skip them;
@@ -129,6 +143,8 @@ async function handleInboundMessage(pageId: string, event: MessagingEvent): Prom
   })
 
   if (!lookup.aiEnabled) return
+  // The pause switch stops every autonomous reply, Messenger included.
+  if (await isAiPaused(db, lookup.accountId)) return
 
   const reply = await maybeAutoReplyMessenger({
     db,

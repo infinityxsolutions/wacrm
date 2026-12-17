@@ -12,6 +12,8 @@ const SENDERS: { file: string; why: string }[] = [
   { file: 'src/lib/callbacks/queue.ts', why: 'call-back notice and call' },
   { file: 'src/app/api/nurture/cron/route.ts', why: 'follow-ups' },
   { file: 'src/app/api/plivo/webhook/route.ts', why: 'AI voice calls' },
+  { file: 'src/app/api/facebook-messenger/webhook/route.ts', why: 'Messenger AI replies' },
+  { file: 'src/lib/facebook-comments/process.ts', why: 'public AI replies to Facebook comments' },
 ]
 
 describe('the AI pause switch covers every autonomous sender', () => {
