@@ -9,10 +9,22 @@ import { placeCall, PlivoApiError } from '@/lib/plivo/client'
  * 'ringing'), same pattern as outbound WhatsApp calls (074): the local
  * record exists before Plivo confirms, and the webhook (hangup_url)
  * fills in status/duration as the call progresses.
+ *
+ * This is a BRIDGED call, not the AI voice agent: Plivo rings the
+ * agent's own phone first (profiles.bridge_phone_number — see
+ * 107_agent_bridge_phone.sql), and only once the agent actually
+ * answers does src/app/api/plivo/bridge/[id]/route.ts dial the
+ * contact and bridge the two legs together. An agent pressing Call
+ * wants to talk to the customer themselves, not have the AI answer
+ * for them, and this also gets them real hold/mute/transfer for free
+ * from their own phone's call screen — see that route's doc comment
+ * for why that is the only way to get those without a WebRTC/SIP
+ * softphone. Automated AI calling (the callback queue, automations)
+ * calls placeCall() directly and is unaffected by this route.
  */
 export async function POST(req: Request) {
   try {
-    const { accountId, userId } = await requireRole('agent')
+    const { accountId, userId, supabase } = await requireRole('agent')
     const body = await req.json()
     const to = typeof body.to === 'string' ? body.to.trim() : ''
     const contactId = typeof body.contactId === 'string' ? body.contactId : null
@@ -26,6 +38,19 @@ export async function POST(req: Request) {
     if (!config || !config.plivoPhoneNumber) {
       return NextResponse.json(
         { error: 'Plivo is not configured for this account yet. Set it up in Settings → Voice calling.' },
+        { status: 400 },
+      )
+    }
+
+    const { data: callerProfile } = await supabase
+      .from('profiles')
+      .select('bridge_phone_number')
+      .eq('user_id', userId)
+      .maybeSingle()
+    const bridgePhone = (callerProfile?.bridge_phone_number as string | null)?.trim() || null
+    if (!bridgePhone) {
+      return NextResponse.json(
+        { error: 'Add your phone number in Settings → Profile to make calls — Plivo rings you first, then connects you to the contact.' },
         { status: 400 },
       )
     }
@@ -51,12 +76,15 @@ export async function POST(req: Request) {
     if (insertErr) throw insertErr
 
     try {
+      // Ring the agent, not the contact — answerUrl is the bridge
+      // route, which dials `to` only once this leg (the agent's phone)
+      // is answered.
       const { requestUuid } = await placeCall({
         authId: config.authId,
         authToken: config.authToken,
         from: config.plivoPhoneNumber,
-        to,
-        answerUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}`,
+        to: bridgePhone,
+        answerUrl: `${siteUrl}/api/plivo/bridge/${callRow.id}`,
         hangupUrl: `${siteUrl}/api/plivo/webhook?call=${callRow.id}&event=hangup`,
       })
       await db.from('calls').update({ plivo_call_uuid: requestUuid }).eq('id', callRow.id)
