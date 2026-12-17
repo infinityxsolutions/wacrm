@@ -154,20 +154,28 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    headingKey: "groupGrowth",
+    // Was one 13-item "Growth" group — split so each group reads as one
+    // place rather than an undifferentiated list (see groupLeadsBooking
+    // below for the other half).
+    headingKey: "groupMessagingContent",
     items: [
-      { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
-      { href: "/email", labelKey: "email", icon: Mail },
+      { href: "/messenger", labelKey: "messenger", icon: MessageCircle },
       { href: "/instagram", labelKey: "instagram", icon: Camera },
       { href: "/social", labelKey: "socialPosts", icon: ImagePlus },
-      { href: "/prices", labelKey: "priceList", icon: IndianRupee },
-      { href: "/qualification", labelKey: "leadQuestions", icon: ListChecks },
-      { href: "/appointments", labelKey: "appointments", icon: CalendarDays },
-      { href: "/funnel", labelKey: "funnel", icon: Filter },
-      { href: "/messenger", labelKey: "messenger", icon: MessageCircle },
+      { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
+      { href: "/email", labelKey: "email", icon: Mail },
+    ],
+  },
+  {
+    headingKey: "groupLeadsBooking",
+    items: [
       { href: "/leads/meta-ads", labelKey: "metaLeads", icon: Megaphone },
       { href: "/leads/capture", labelKey: "captureLeads", icon: Globe },
+      { href: "/funnel", labelKey: "funnel", icon: Filter },
+      { href: "/qualification", labelKey: "leadQuestions", icon: ListChecks },
+      { href: "/appointments", labelKey: "appointments", icon: CalendarDays },
       { href: "/callbacks", labelKey: "callbacks", icon: PhoneCall },
+      { href: "/prices", labelKey: "priceList", icon: IndianRupee },
       { href: "/ai-control", labelKey: "aiControl", icon: ShieldAlert },
     ],
   },
