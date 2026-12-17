@@ -90,7 +90,7 @@ function BusinessesTab({ plans }: { plans: PlanRow[] }) {
     const { ok, data } = await call(`/api/platform/accounts/${id}`, { method: 'POST', body: JSON.stringify(body) });
     setBusy(null);
     if (ok) {
-      toast.success(t('saved'));
+      toast.success(typeof data.summary === 'string' ? data.summary : t('saved'));
       await load();
     } else {
       toast.error((data.error as string) ?? t('saveFailed'));
@@ -232,6 +232,24 @@ function BusinessesTab({ plans }: { plans: PlanRow[] }) {
                     }}
                   >
                     {t('markPaidOffline')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy === r.id}
+                    onClick={() => {
+                      const raw = window.prompt(t('recordOfferPrompt'), 'start growth');
+                      if (raw === null) return;
+                      const [kind, planId] = raw.trim().toLowerCase().split(/\s+/);
+                      const offer = kind === 'best' ? 'best_value' : kind;
+                      if (!['start', 'best_value', 'upgrade'].includes(offer) || !['growth', 'pro'].includes(planId ?? '')) {
+                        toast.error(t('recordOfferInvalid'));
+                        return;
+                      }
+                      void act(r.id, { action: 'record_offer', offer, plan_id: planId });
+                    }}
+                  >
+                    {t('recordOffer')}
                   </Button>
                   {e?.status === 'suspended' ? (
                     <Button size="sm" disabled={busy === r.id} onClick={() => void act(r.id, { action: 'reactivate' })}>

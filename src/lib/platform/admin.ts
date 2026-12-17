@@ -14,6 +14,7 @@
 import { createClient as createServiceClient, type SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { ForbiddenError, UnauthorizedError } from '@/lib/auth/account'
+import { isOfferKind, isOfferPlanId, type OfferKind, type OfferPlanId } from '@/lib/billing/offers'
 
 /** Parse PLATFORM_ADMIN_EMAILS into a normalised set. */
 export function platformAdminEmails(raw: string | undefined = process.env.PLATFORM_ADMIN_EMAILS): Set<string> {
@@ -85,6 +86,7 @@ export type AccountAction =
   | { action: 'reactivate' }
   | { action: 'set_comped'; value: boolean }
   | { action: 'mark_paid_offline'; months: number }
+  | { action: 'record_offer'; offer: OfferKind; planId: OfferPlanId }
 
 export function parseAccountAction(body: unknown): AccountAction | { error: string } {
   if (!body || typeof body !== 'object') return { error: 'Invalid request body' }
@@ -118,6 +120,11 @@ export function parseAccountAction(body: unknown): AccountAction | { error: stri
         return { error: 'months must be a whole number from 1 to 120' }
       }
       return { action: 'mark_paid_offline', months }
+    }
+    case 'record_offer': {
+      if (!isOfferKind(b.offer)) return { error: 'offer must be start, best_value or upgrade' }
+      if (!isOfferPlanId(b.plan_id)) return { error: 'The launch offer is for the growth and pro plans only' }
+      return { action: 'record_offer', offer: b.offer, planId: b.plan_id }
     }
     default:
       return { error: 'Unknown action' }
@@ -157,6 +164,9 @@ export function subscriptionPatch(
       }
     case 'set_comped':
       return { is_comped: action.value }
+    case 'record_offer':
+      // Worked out from the plan and the account's offer history by the route (see planOffer).
+      return {}
     case 'mark_paid_offline': {
       // A client who paid you directly (bank transfer, UPI, cash) rather
       // than through self-serve Razorpay checkout. Not comped — they paid
