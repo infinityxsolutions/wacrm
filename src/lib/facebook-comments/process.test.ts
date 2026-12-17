@@ -100,4 +100,47 @@ describe('processFeedComment', () => {
     expect(await processFeedComment(deps, value())).toBe('failed')
     expect(rows(d, 'facebook_comments')[0]).toMatchObject({ status: 'failed' })
   })
+
+  describe('the plan', () => {
+    const plan = (over: Record<string, unknown> = {}) => ({
+      is_comped: false,
+      writable: true,
+      limits: { ai_replies_monthly: 40 },
+      usage: {},
+      ...over,
+    })
+    const withPlan = (e: unknown, seed: Record<string, Row[]> = {}) => {
+      const s = setup(seed)
+      ;(s.d.db as unknown as { rpc: unknown }).rpc = vi.fn(async () => ({ data: e, error: null }))
+      return s
+    }
+    const replied = (n: number): Row[] =>
+      Array.from({ length: n }, (_, i) => ({ id: `r${i}`, account_id: A, comment_id: `old${i}`, status: 'replied', created_at: '2026-12-02T06:00:00Z' }))
+
+    it('holds a comment once the month\'s comment replies are used up (a quarter of the plan)', async () => {
+      const { d, post, deps } = withPlan(plan(), { facebook_comments: replied(10) })
+      expect(await processFeedComment(deps, value())).toBe('held')
+      expect(post).not.toHaveBeenCalled()
+      expect(rows(d, 'facebook_comments').find((r) => r.comment_id === 'c1')).toMatchObject({ status: 'held' })
+    })
+    it('still replies one under the cap', async () => {
+      const { post, deps } = withPlan(plan(), { facebook_comments: replied(9) })
+      expect(await processFeedComment(deps, value())).toBe('replied')
+      expect(post).toHaveBeenCalledTimes(1)
+    })
+    it('does not count last month\'s replies', async () => {
+      const old = replied(10).map((r) => ({ ...r, created_at: '2026-11-20T06:00:00Z' }))
+      const { deps } = withPlan(plan(), { facebook_comments: old })
+      expect(await processFeedComment(deps, value())).toBe('replied')
+    })
+    it('answers nothing on a read-only account', async () => {
+      const { post, deps } = withPlan(plan({ writable: false }))
+      expect(await processFeedComment(deps, value())).toBe('skipped')
+      expect(post).not.toHaveBeenCalled()
+    })
+    it('a comped account is never capped', async () => {
+      const { deps } = withPlan(plan({ is_comped: true }), { facebook_comments: replied(500) })
+      expect(await processFeedComment(deps, value())).toBe('replied')
+    })
+  })
 })

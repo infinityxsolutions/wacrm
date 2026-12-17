@@ -1,5 +1,6 @@
 import { isAiPaused, logAiActivity } from '@/lib/ai-controls/controls'
 import { LINES } from '@/lib/callbacks/script'
+import { callTooLong, voiceAllowed } from '@/lib/billing/caps'
 import { NextResponse } from 'next/server'
 import { findAccountByPlivoNumber, loadDecryptedPlivoConfig, supabaseAdmin } from '@/lib/plivo/config'
 import { greetingForCall, handleVoiceTurn } from '@/lib/plivo/ai-voice'
@@ -206,6 +207,12 @@ export async function POST(req: Request) {
       return xmlResponse(buildUnavailableXml())
     }
 
+    // The plan's voice minutes: once they are used up, the AI no longer answers.
+    if (!(await voiceAllowed(db, lookup.accountId))) {
+      await logAiActivity(db, { accountId: lookup.accountId, channel: 'call', kind: 'blocked', detail: "An inbound call was not answered: this month's plan voice minutes are used up" })
+      return xmlResponse(buildUnavailableXml())
+    }
+
     const greeting = await greetingForCall(db, lookup.accountId, 'inbound')
     if (!greeting) {
       return xmlResponse(buildUnavailableXml())
@@ -244,7 +251,7 @@ export async function POST(req: Request) {
   const callerSpeech = fields.Speech ?? ''
   const { data: callRow } = await db
     .from('calls')
-    .select('id, account_id, contact_id, ai_transcript, callback_attempt_id, ai_state')
+    .select('id, account_id, contact_id, ai_transcript, callback_attempt_id, ai_state, started_at, created_at')
     .eq('id', existingCallId)
     .maybeSingle()
   if (!callRow) return xmlResponse(buildUnavailableXml())
@@ -311,6 +318,12 @@ export async function POST(req: Request) {
   if (await isAiPaused(db, callRow.account_id)) {
     await logAiActivity(db, { accountId: callRow.account_id, channel: 'call', kind: 'blocked', detail: 'A call was ended because the AI is paused', contactId: callRow.contact_id })
     return xmlResponse(buildHangupXml(LINES.noAi))
+  }
+
+  // One call never runs past the per-call limit.
+  if (callTooLong((callRow.started_at ?? callRow.created_at) as string | null)) {
+    await logAiActivity(db, { accountId: callRow.account_id, channel: 'call', kind: 'blocked', detail: 'A call was wrapped up at the per-call time limit', contactId: callRow.contact_id })
+    return xmlResponse(buildHangupXml("I'm sorry, I have to wrap up now. Our team will follow up with you shortly. Thank you!"))
   }
 
   const turn = callRow.callback_attempt_id
