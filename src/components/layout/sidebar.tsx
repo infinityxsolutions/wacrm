@@ -129,9 +129,16 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
+    // Every channel a customer actually messages on, grouped together —
+    // same "read and reply" job, just a different inbox. Messenger and
+    // Instagram used to sit in the unrelated Growth group even though
+    // they're conversations, not content tools; moved here to match the
+    // shared ConversationsTabs sub-nav now rendered on all four pages.
     headingKey: "groupConversations",
     items: [
       { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
+      { href: "/messenger", labelKey: "messenger", icon: MessageCircle },
+      { href: "/instagram", labelKey: "instagram", icon: Camera },
       { href: "/notifications", labelKey: "notifications", icon: Bell },
       { href: "/knowledge-gaps", labelKey: "knowledgeGaps", icon: HelpCircle },
     ],
@@ -158,15 +165,16 @@ const navGroups: NavGroup[] = [
     items: [
       { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
       { href: "/email", labelKey: "email", icon: Mail },
-      { href: "/instagram", labelKey: "instagram", icon: Camera },
       { href: "/social", labelKey: "socialPosts", icon: ImagePlus },
       { href: "/prices", labelKey: "priceList", icon: IndianRupee },
       { href: "/qualification", labelKey: "leadQuestions", icon: ListChecks },
       { href: "/appointments", labelKey: "appointments", icon: CalendarDays },
-      { href: "/funnel", labelKey: "funnel", icon: Filter },
-      { href: "/messenger", labelKey: "messenger", icon: MessageCircle },
+      // Meta Leads / Capture Leads / Funnel kept adjacent — they now
+      // share one LeadsTabs sub-nav (see leads-tabs.tsx), so grouping
+      // them here too means the nav reads the same as the pages do.
       { href: "/leads/meta-ads", labelKey: "metaLeads", icon: Megaphone },
       { href: "/leads/capture", labelKey: "captureLeads", icon: Globe },
+      { href: "/funnel", labelKey: "funnel", icon: Filter },
       { href: "/callbacks", labelKey: "callbacks", icon: PhoneCall },
       { href: "/ai-control", labelKey: "aiControl", icon: ShieldAlert },
     ],
