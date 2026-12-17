@@ -367,6 +367,25 @@
         "pipelineEmpty": "No hay negocios abiertos",
         "pipelineEmptyHint": "Los negocios aparecerán aquí al añadirlos a un pipeline.",
         "openValue": "valor abierto"
+      },
+      "reengage": {
+        "button": "Reactivar leads estancados",
+        "dialogTitle": "Reactivar leads estancados",
+        "dialogDescription": "Envía una plantilla aprobada de WhatsApp a cada contacto cuya sesión de 24 horas haya expirado, para que puedan responder de nuevo.",
+        "countLine": "{count, plural, one {# conversación está} other {# conversaciones están}} estancadas (sesión expirada), la más antigua desde {date}",
+        "noneStuck": "No hay ninguna estancada ahora mismo — todas las conversaciones abiertas siguen dentro de su ventana de 24 horas.",
+        "templateLabel": "Plantilla",
+        "templatePlaceholder": "Elige una plantilla aprobada…",
+        "noTemplates": "Aún no hay plantillas aprobadas — crea y envía una en Configuración → Plantillas primero.",
+        "variableNote": "Esta plantilla incluye el nombre del cliente — se completará automáticamente para cada contacto.",
+        "tooManyVariables": "Esta plantilla necesita más de una variable, que no se puede completar de forma segura por contacto. Elige una plantilla más simple o envía una difusión normal.",
+        "send": "Enviar a {count}",
+        "sending": "Enviando…",
+        "cancel": "Cancelar",
+        "resultToast": "Enviado a {sent} de {total}{failedSuffix}",
+        "resultFailedSuffix": ", {failed} fallaron",
+        "loadFailed": "No se pudieron cargar las conversaciones estancadas",
+        "sendFailed": "No se pudo enviar — {error}"
       }
     }
   },

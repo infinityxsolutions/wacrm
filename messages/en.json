@@ -367,6 +367,25 @@
         "pipelineEmpty": "No open deals",
         "pipelineEmptyHint": "Deals show up here once added to a pipeline.",
         "openValue": "open value"
+      },
+      "reengage": {
+        "button": "Re-engage stuck leads",
+        "dialogTitle": "Re-engage stuck leads",
+        "dialogDescription": "Send an approved WhatsApp template to every contact whose 24-hour session has expired, so they can reply again.",
+        "countLine": "{count, plural, one {# conversation is} other {# conversations are}} stuck (session expired), oldest from {date}",
+        "noneStuck": "Nothing stuck right now — every open conversation is still within its 24-hour window.",
+        "templateLabel": "Template",
+        "templatePlaceholder": "Choose an approved template…",
+        "noTemplates": "No approved templates yet — create and submit one under Settings → Templates first.",
+        "variableNote": "This template includes the customer's name — it'll be filled in automatically for each contact.",
+        "tooManyVariables": "This template needs more than one variable, which can't be filled in safely per contact. Pick a simpler template, or send a regular broadcast instead.",
+        "send": "Send to {count}",
+        "sending": "Sending…",
+        "cancel": "Cancel",
+        "resultToast": "Sent to {sent} of {total}{failedSuffix}",
+        "resultFailedSuffix": ", {failed} failed",
+        "loadFailed": "Couldn't load stuck conversations",
+        "sendFailed": "Couldn't send — {error}"
       }
     }
   },

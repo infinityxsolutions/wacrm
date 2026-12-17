@@ -23,6 +23,7 @@ import {
 import { cn } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { initialsOf } from './initials'
+import { ReengageStuckLeadsDialog } from './reengage-stuck-leads-dialog'
 import { Skeleton } from './skeleton'
 import { useFormatDuration } from './use-format-duration'
 
@@ -44,7 +45,8 @@ export function ReplyQueueCard({ data, now }: { data: DashboardOverview | null; 
       <CardHeader>
         <CardTitle>{t('title')}</CardTitle>
         <CardDescription>{t('description')}</CardDescription>
-        <CardAction>
+        <CardAction className="flex items-center gap-1">
+          <ReengageStuckLeadsDialog />
           <Link href="/inbox?filter=waiting" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
             {t('openInbox')}
           </Link>
