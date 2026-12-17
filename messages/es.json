@@ -417,7 +417,13 @@
     "statusFailed": "Llamada fallida",
     "endCall": "Finalizar llamada",
     "endCallFailed": "No se pudo finalizar la llamada.",
-    "scriptTitle": "Guion de llamada"
+    "scriptTitle": "Guion de llamada",
+    "pauseCall": "Pausar",
+    "resumeCall": "Reanudar",
+    "recordingActionFailed": "No se pudo actualizar la llamada.",
+    "recordingPausedNotice": "La grabación está en pausa.",
+    "dialerToggle": "Teclado",
+    "dialerSendFailed": "No se pudo enviar ese dígito."
   },
   "Inbox": {
     "page": {

@@ -417,7 +417,13 @@
     "statusFailed": "Call failed",
     "endCall": "End call",
     "endCallFailed": "Could not end the call.",
-    "scriptTitle": "Call script"
+    "scriptTitle": "Call script",
+    "pauseCall": "Pause",
+    "resumeCall": "Resume",
+    "recordingActionFailed": "Could not update the call.",
+    "recordingPausedNotice": "Recording is paused.",
+    "dialerToggle": "Dialer",
+    "dialerSendFailed": "Could not send that digit."
   },
   "Inbox": {
     "page": {
