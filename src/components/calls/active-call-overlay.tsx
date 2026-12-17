@@ -223,6 +223,9 @@ export function ActiveCallOverlay({
           <p className="text-lg font-semibold text-foreground">{contactName || phone}</p>
           {contactName && <p className="text-sm text-muted-foreground">{phone}</p>}
           <p className="mt-1 text-sm font-medium text-primary">{statusLabel}</p>
+          {status === "ringing" && (
+            <p className="mt-1 max-w-xs text-xs text-muted-foreground">{t("bridgeRingingNotice")}</p>
+          )}
           {status === "in_progress" && call && (
             <p className="text-xs text-muted-foreground">
               {Math.floor(call.duration_seconds / 60)}:{String(call.duration_seconds % 60).padStart(2, "0")}

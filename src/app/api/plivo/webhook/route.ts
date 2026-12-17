@@ -11,24 +11,7 @@ import type { ChatMessage } from '@/lib/ai/types'
 import { callbackOpening, handleCallbackTurn, type CallbackCallRow } from '@/lib/callbacks/callback-turn'
 import { buildPostCallDeps } from '@/lib/callbacks/deps'
 import { finalizeCallbackCall } from '@/lib/callbacks/post-call'
-
-function xmlResponse(xml: string) {
-  // Plivo's XML parser takes its charset from the HTTP header, not just
-  // the <?xml?> prolog; without an explicit charset here it has rejected
-  // UTF-8 bodies containing multi-byte punctuation (em dash, curly quotes
-  // from AI-generated text) as "Invalid Answer XML" and hung up on the
-  // caller with a busy tone.
-  return new NextResponse(xml, { headers: { 'Content-Type': 'text/xml; charset=UTF-8' } })
-}
-
-async function formFields(req: Request): Promise<Record<string, string>> {
-  // Plivo posts application/x-www-form-urlencoded for every callback
-  // (answer_url, GetInput action, hangup_url) — never JSON.
-  const form = await req.formData()
-  const out: Record<string, string> = {}
-  for (const [k, v] of form.entries()) out[k] = String(v)
-  return out
-}
+import { xmlResponse, formFields } from '@/lib/plivo/webhook-request'
 
 /** Appends one turn to calls.ai_transcript (JSONB array), capped so a long call can't grow it unbounded. */
 async function appendTranscript(
@@ -286,6 +269,18 @@ export async function POST(req: Request) {
       await appendTranscript(db, callRow.id, { role: 'assistant', content: greeting.speakText })
 
       const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
+      if (fields.CallUUID) {
+        // /api/plivo/call stores Plivo's request_uuid at placement time
+        // (the only id it has before the call is answered), which is a
+        // different value from the call's real CallUUID — the one
+        // Plivo's own per-call actions (hangup, DTMF, recording
+        // pause/resume) actually require. This is the first point an
+        // outbound leg's real CallUUID is known, so persist it now;
+        // without this the UI's End call / dialer / pause-recording
+        // buttons would be targeting the wrong id for every outbound
+        // AI call.
+        await db.from('calls').update({ plivo_call_uuid: fields.CallUUID }).eq('id', callRow.id)
+      }
       if (config && fields.CallUUID) {
         // Outbound calls skipped this entirely before — only the
         // inbound branch below ever started a recording.
