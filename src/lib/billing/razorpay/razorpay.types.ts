@@ -14,6 +14,27 @@ export interface RazorpaySubscriptionRequest {
   /** Number of billing cycles before Razorpay stops charging. */
   totalCount: number
   notes: Record<string, string>
+  /** Unix seconds. When set, the first charge waits until then (the customer still authorises now). */
+  startAt?: number
+}
+
+export interface RazorpayPaymentLinkRequest {
+  /** Paise. */
+  amountPaise: number
+  description: string
+  /** Our own reference, up to 40 characters. */
+  referenceId: string
+  notes: Record<string, string>
+  /** Where Razorpay sends the customer after paying. */
+  callbackUrl?: string
+  /** Unix seconds. The link stops working after this. */
+  expireBy?: number
+}
+
+export interface RazorpayPaymentLink {
+  id: string
+  /** Hosted page the customer pays on. */
+  shortUrl: string
 }
 
 export interface RazorpaySubscription {
@@ -31,6 +52,8 @@ export interface RazorpayClient {
   readonly testMode: boolean
   createPlan(req: RazorpayPlanRequest): Promise<{ id: string }>
   createSubscription(req: RazorpaySubscriptionRequest): Promise<RazorpaySubscription>
+  /** A one-time payment the customer makes on a hosted page. */
+  createPaymentLink(req: RazorpayPaymentLinkRequest): Promise<RazorpayPaymentLink>
   cancelSubscription(subscriptionId: string, atCycleEnd: boolean): Promise<{ status: string }>
 }
 

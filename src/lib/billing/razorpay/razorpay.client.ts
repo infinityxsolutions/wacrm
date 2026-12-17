@@ -1,5 +1,7 @@
 import {
   RazorpayApiError,
+  type RazorpayPaymentLink,
+  type RazorpayPaymentLinkRequest,
   type RazorpayClient,
   type RazorpayPlanRequest,
   type RazorpaySubscription,
@@ -58,9 +60,26 @@ export class HttpRazorpay implements RazorpayClient {
       total_count: req.totalCount,
       customer_notify: 1,
       notes: req.notes,
+      ...(req.startAt ? { start_at: req.startAt } : {}),
     })
     if (!data.short_url) throw new RazorpayApiError(502, 'Razorpay did not return a payment link')
     return { id: data.id, status: data.status, shortUrl: data.short_url }
+  }
+
+  async createPaymentLink(req: RazorpayPaymentLinkRequest): Promise<RazorpayPaymentLink> {
+    const data = await this.post<{ id: string; short_url?: string }>('/payment_links', {
+      amount: req.amountPaise,
+      currency: 'INR',
+      accept_partial: false,
+      description: req.description,
+      reference_id: req.referenceId,
+      reminder_enable: false,
+      notes: req.notes,
+      ...(req.callbackUrl ? { callback_url: req.callbackUrl, callback_method: 'get' } : {}),
+      ...(req.expireBy ? { expire_by: req.expireBy } : {}),
+    })
+    if (!data.short_url) throw new RazorpayApiError(502, 'Razorpay did not return a payment link')
+    return { id: data.id, shortUrl: data.short_url }
   }
 
   async cancelSubscription(subscriptionId: string, atCycleEnd: boolean): Promise<{ status: string }> {

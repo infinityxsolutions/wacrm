@@ -21,6 +21,9 @@ export interface PublicSubscription {
   billing_interval: 'monthly' | 'yearly' | null;
   cancel_at_period_end: boolean;
   has_paid_subscription: boolean;
+  /** The launch offer the account is on, and whether a Start customer can still upgrade with the credit. */
+  launch_offer?: { kind: string; upgrade_until: string | null; upgrade_amount_inr: number | null } | null;
+  current_period_end?: string | null;
 }
 
 export interface PaymentRow {

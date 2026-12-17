@@ -3109,7 +3109,8 @@
         "not_subscribed": "There is no active paid subscription to cancel.",
         "notConfigured": "Online payments are not switched on yet. Please contact support.",
         "providerFailed": "The payment provider could not start the checkout. Please try again.",
-        "invalidRequest": "Please choose a plan and billing period."
+        "invalidRequest": "Please choose a plan and billing period.",
+        "offer_unavailable": "This offer is not available for this account, or the 45-day window to go annual with the credit has passed. Please contact support."
       }
     },
     "email": {
@@ -3275,7 +3276,15 @@
     "colMethod": "Method",
     "colStatus": "Status",
     "compedNoPay": "This account is complimentary, so no payment is needed.",
-    "planEmails": "{n} emails / month"
+    "planEmails": "{n} emails / month",
+    "offerTitle": "Launch offer",
+    "offerIntro": "Start with a one-time ₹2,500 setup fee and your first 2 months are free. Or pay for the year up front and get 14 months with setup free.",
+    "offerOnIt": "You are on the launch offer. Your plan is paid through {date}. Choose a plan below to set up automatic renewal from that date.",
+    "offerStart": "Start: pay {price} setup, 2 months free",
+    "offerBest": "Best value: pay {price}, 14 months",
+    "offerNote": "Go annual within 45 days of starting and your ₹2,500 setup fee is credited. Payment is on a secure Razorpay page. After the free months you pay monthly or yearly.",
+    "offerUpgrade": "Go annual for {price}. Your ₹2,500 setup fee is credited. Offer open until {date}.",
+    "offerUpgradeButton": "Go annual"
   },
   "PlatformAdmin": {
     "loading": "Loading…",

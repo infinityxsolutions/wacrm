@@ -61,6 +61,27 @@ export function BillingPanel() {
     setBusy(null);
   };
 
+  const chooseOffer = async (planId: string, offer: 'start' | 'best_value' | 'upgrade') => {
+    setBusy(`${offer}:${planId}`);
+    try {
+      const res = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_id: planId, offer }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (res.ok && data.url) {
+        toast.message(t('redirecting'));
+        window.location.assign(data.url);
+        return;
+      }
+      toast.error(data.error ?? t('payFailed'));
+    } catch {
+      toast.error(t('payFailed'));
+    }
+    setBusy(null);
+  };
+
   const cancel = async () => {
     if (!window.confirm(t('cancelConfirm'))) return;
     setBusy('cancel');
@@ -145,6 +166,52 @@ export function BillingPanel() {
               )}
             </CardContent>
           </Card>
+
+          {paymentsEnabled && !e.is_comped && !subscription?.has_paid_subscription && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{t('offerTitle')}</CardTitle>
+                <CardDescription>
+                  {subscription?.launch_offer ? t('offerOnIt', { date: e.current_period_end ? new Date(e.current_period_end).toLocaleDateString('en-IN') : '' }) : t('offerIntro')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {subscription?.launch_offer?.upgrade_amount_inr != null && subscription.launch_offer.upgrade_until && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+                    <span>
+                      {t('offerUpgrade', {
+                        price: formatInr(subscription.launch_offer.upgrade_amount_inr),
+                        date: new Date(subscription.launch_offer.upgrade_until).toLocaleDateString('en-IN'),
+                      })}
+                    </span>
+                    <Button size="sm" disabled={busy !== null} onClick={() => void chooseOffer(e.plan.id, 'upgrade')}>
+                      {busy === `upgrade:${e.plan.id}` && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {t('offerUpgradeButton')}
+                    </Button>
+                  </div>
+                )}
+                {!subscription?.launch_offer &&
+                  plans
+                    .filter((p) => p.id === 'growth' || p.id === 'pro')
+                    .map((p) => (
+                      <div key={p.id} className="space-y-2 rounded-md border p-3">
+                        <p className="font-medium">{p.name}</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void chooseOffer(p.id, 'start')}>
+                            {busy === `start:${p.id}` && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {t('offerStart', { price: formatInr(2500) })}
+                          </Button>
+                          <Button size="sm" disabled={busy !== null} onClick={() => void chooseOffer(p.id, 'best_value')}>
+                            {busy === `best_value:${p.id}` && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {t('offerBest', { price: formatInr(intervalPrice(p, 'yearly')) })}
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                {!subscription?.launch_offer && <p className="text-xs text-muted-foreground">{t('offerNote')}</p>}
+              </CardContent>
+            </Card>
+          )}
 
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
