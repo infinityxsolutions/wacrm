@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { InstagramApi } from './instagram.types'
 import { fakeDb, UNIQUE, type Row } from './fake-db.test-util'
 import { processInstagramWebhook, DEFAULT_PUBLIC_REPLIES } from './processor'
+import { HOURLY_REPLY_CAP } from '@/lib/facebook-comments/process'
 import { getAccessToken } from './tokens'
 
 const crypto = { encrypt: (s: string) => `enc(${s})`, decrypt: (s: string) => s.replace(/^enc\((.*)\)$/, '$1') }
@@ -360,6 +361,11 @@ function aiWorld(reply: unknown, opts: { rules?: Row[]; settings?: Row | null; a
   return { ...f, a, agent, run: (body: unknown) => processInstagramWebhook(deps, body) }
 }
 
+/** The first model call for a comment is the short public line; later calls are the private answer. */
+function publicLine(t: { agent: { generate: ReturnType<typeof vi.fn> } }, text: string, handoff = false) {
+  t.agent.generate.mockImplementationOnce(async () => ({ text, handoff, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } }))
+}
+
 describe('ice breakers', () => {
   const ice = (over: Row = {}) => rule({ id: 'ib1', trigger_source: 'ice_breaker', trigger_type: 'any', trigger_value: 'Get a quote', dm_message: 'Sure! Which car do you have?', ...over })
   const tap = (payload: string, mid = 'pb1', via: 'postback' | 'quick' = 'postback') => ({
@@ -430,10 +436,81 @@ describe('AI agent', () => {
 
 it('answers a comment no rule matched with the AI, via a private reply to the comment', async () => {
       const t = aiWorld({ reply: 'Thanks for the kind words! Which service are you after?', actions: [] })
+      publicLine(t, 'Thank you! Check your DMs for details.')
       const s = await t.run(comment('cm1', 'nice car'))
       expect(s).toMatchObject({ aiReplies: 1, dmsSent: 1, failed: 0 })
       expect(t.a.sendDm).toHaveBeenCalledWith('tok', { commentId: 'cm1' }, 'Thanks for the kind words! Which service are you after?')
-      expect(t.agent.generate).toHaveBeenCalledTimes(1)
+      expect(t.agent.generate).toHaveBeenCalledTimes(2)
+})
+
+describe('AI public replies to comments', () => {
+  it('posts a short safe public reply, records it, logs it, then still sends the private answer', async () => {
+    const t = aiWorld({ reply: 'Happy to help! Which car do you have?', actions: [] }, { seed: { ai_activity: [] } })
+    publicLine(t, 'Thank you! Check your DMs for details.')
+    const s = await t.run(comment('cm1', 'how much for ceramic?'))
+    expect(t.a.replyToComment).toHaveBeenCalledWith('tok', 'cm1', 'Thank you! Check your DMs for details.')
+    expect(s).toMatchObject({ commentsReplied: 1, dmsSent: 1, failed: 0 })
+    const out = t.tables.instagram_messages!.filter((m) => m.direction === 'out')
+    expect(out[0]).toMatchObject({ source: 'ai', content: '↩ AI public reply: Thank you! Check your DMs for details.' })
+    expect(t.tables.ai_activity![0]).toMatchObject({ channel: 'instagram', kind: 'reply' })
+  })
+
+  it('never posts a price in public, but the private answer still goes out', async () => {
+    const t = aiWorld({ reply: 'Happy to help! Which car do you have?', actions: [] }, { seed: { ai_activity: [] } })
+    publicLine(t, 'Ceramic coating is only Rs 9,999 today!')
+    const s = await t.run(comment('cm1', 'how much?'))
+    expect(t.a.replyToComment).not.toHaveBeenCalled()
+    expect(s.dmsSent).toBe(1)
+    expect(t.tables.ai_activity![0]).toMatchObject({ kind: 'blocked' })
+  })
+
+  it('posts nothing in public when the AI leaves it for a person, and the private flow carries on', async () => {
+    const t = aiWorld({ reply: 'A teammate will message you shortly.', actions: [] })
+    publicLine(t, '', true)
+    const s = await t.run(comment('cm1', 'my car got scratched!'))
+    expect(t.a.replyToComment).not.toHaveBeenCalled()
+    expect(s.commentsReplied).toBe(0)
+  })
+
+  it('stops after the hourly cap but still answers privately', async () => {
+    const recent = Array.from({ length: HOURLY_REPLY_CAP }, (_, i) => ({ id: `p${i}`, account_id: 'A', conversation_id: 'c0', direction: 'out', source: 'ai', content: '↩ AI public reply: hi', created_at: '2026-12-01T09:30:00Z' }))
+    const t = aiWorld({ reply: 'Which service are you after?', actions: [] }, { seed: { instagram_messages: recent } })
+    publicLine(t, 'Thank you! Check your DMs.')
+    const s = await t.run(comment('cm1', 'price?'))
+    expect(t.a.replyToComment).not.toHaveBeenCalled()
+    expect(s.dmsSent).toBe(1)
+  })
+
+  it('keeps going when Instagram refuses the public reply', async () => {
+    const t = aiWorld({ reply: 'Which service are you after?', actions: [] })
+    t.a.replyToComment.mockResolvedValueOnce({ ok: false, failure: 'other', error: 'nope' })
+    publicLine(t, 'Thank you! Check your DMs.')
+    const s = await t.run(comment('cm1', 'price?'))
+    expect(s).toMatchObject({ failed: 1, dmsSent: 1 })
+  })
+
+  it('stops at once when the token is invalid, with no private message', async () => {
+    const t = aiWorld({ reply: 'Which service are you after?', actions: [] })
+    t.a.replyToComment.mockResolvedValueOnce({ ok: false, failure: 'token_invalid', error: 'expired' })
+    publicLine(t, 'Thank you! Check your DMs.')
+    const s = await t.run(comment('cm1', 'price?'))
+    expect(s.dmsSent).toBe(0)
+    expect(t.tables.instagram_connections![0]!.status).not.toBe('active')
+  })
+
+  it('does nothing public while the AI is paused', async () => {
+    const t = aiWorld({ reply: 'x', actions: [] }, { seed: { ai_controls: [{ account_id: 'A', paused: true }] } })
+    await t.run(comment('cm1', 'price?'))
+    expect(t.agent.generate).not.toHaveBeenCalled()
+    expect(t.a.replyToComment).not.toHaveBeenCalled()
+  })
+
+  it('leaves a rule-based public reply alone', async () => {
+    const t = aiWorld({ reply: 'x', actions: [] }, { rules: [rule({ id: 'c1', trigger_source: 'comment', trigger_value: 'link', reply_mode: 'public_only' })] })
+    await t.run(comment('cm1', 'link please'))
+    expect(t.a.replyToComment).toHaveBeenCalledTimes(1)
+    expect(t.agent.generate).not.toHaveBeenCalled()
+  })
 })
 
     it('still leaves a comment alone when the AI is off and no rule matches', async () => {

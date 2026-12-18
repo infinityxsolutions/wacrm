@@ -16,7 +16,7 @@
 //   * Never throws: Meta retries any non-200, and a retry storm helps nobody.
 // ============================================================
 
-import { isAiPaused } from '@/lib/ai-controls/controls'
+import { isAiPaused, logAiActivity } from '@/lib/ai-controls/controls'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiConfig, ChatMessage, GenerateResult, AiUsage } from '@/lib/ai/types'
 import { loadLeadQualification, loadQualificationFields, EMPTY_QUALIFICATION, type LeadQualification } from '@/lib/agent/qualification-store'
@@ -35,6 +35,7 @@ import { parseLeadPhone } from '@/lib/agent/lead-phone'
 import { captureLead, resolveOwnerUserId } from './leads'
 import { findIceBreaker, pickAutomation, type AutomationRule, type RuleSource } from './matching'
 import { getAccessToken } from './tokens'
+import { AI_PUBLIC_REPLY_PREFIX, draftPublicReply } from './public-reply'
 import { trackInbound } from '@/lib/nurture/track'
 
 /** The business's AI agent, injected so the processor stays testable. */
@@ -780,6 +781,41 @@ async function nudgeForPhone(
   }
 }
 
+/** Posts the AI's public reply under a comment. Returns true when the token turned out to be invalid. */
+async function publicAiReply(
+  deps: ProcessorDeps,
+  conn: ConnectionRow,
+  convo: ConvoState,
+  v: CommentValue,
+  token: string,
+  now: Date,
+  s: ProcessSummary,
+): Promise<boolean> {
+  if (!deps.ai || !v.id || !v.text) return false
+  try {
+    const draft = await draftPublicReply({ db: deps.db, ai: deps.ai, accountId: conn.account_id, comment: v.text, now })
+    if (!draft.ok) {
+      if (draft.blocked) await logAiActivity(deps.db, { accountId: conn.account_id, channel: 'instagram', kind: 'blocked', detail: `Public reply held back: ${draft.reason}` })
+      return false
+    }
+    const res = await deps.api.replyToComment(token, v.id, draft.text)
+    if (res.ok) {
+      s.commentsReplied++
+      await storeMessage(deps, conn, convo.id, { direction: 'out', source: 'ai', content: `${AI_PUBLIC_REPLY_PREFIX}${draft.text}` }, now)
+      await logAiActivity(deps.db, { accountId: conn.account_id, channel: 'instagram', kind: 'reply', detail: `Public reply: ${draft.text}` })
+      return false
+    }
+    s.failed++
+    if (res.failure === 'token_invalid') {
+      await markExpired(deps, conn)
+      return true
+    }
+  } catch (err) {
+    console.error('[instagram] public AI reply failed:', err instanceof Error ? err.message : err)
+  }
+  return false
+}
+
 async function handleComment(
   deps: ProcessorDeps,
   conn: ConnectionRow,
@@ -805,8 +841,12 @@ if (rule && (await inCooldown(deps, convo.id, rule.id, COMMENT_COOLDOWN_MS, now)
   }
 
   if (!rule) {
-      if (ai) await agentReply(deps, conn, ai, convo, commenterId, token, now, s, { commentId: v.id })
-      else s.skipped++
+      if (!ai) return void s.skipped++
+      // A short public line under the comment first (so the post shows the business answers), then the
+      // private AI answer. A public reply that cannot be written or posted never stops the private one.
+      const expired = await publicAiReply(deps, conn, convo, v, token, now, s)
+      if (expired) return
+      await agentReply(deps, conn, ai, convo, commenterId, token, now, s, { commentId: v.id })
       return
   }
 
