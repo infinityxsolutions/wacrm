@@ -8,7 +8,7 @@ const NOW = new Date('2026-12-17T06:00:00Z')
 const value = (over: Record<string, unknown> = {}) => ({ item: 'comment', verb: 'add', comment_id: 'c1', post_id: 'p1', parent_id: 'p1', message: 'Price for ceramic?', from: { id: 'u1', name: 'Ravi' }, ...over })
 
 function setup(seed: Record<string, Row[]> = {}, gen: CommentDeps['generate'] = async () => ({ text: 'Thanks for asking! Please message us for details.', handoff: false })) {
-  const d = fakeDb({ facebook_comments: [], ai_activity: [], ai_controls: [], ...seed }, { facebook_comments: ['comment_id'] })
+  const d = fakeDb({ facebook_comments: [], ai_activity: [], ai_controls: [], notifications: [], accounts: [{ id: A, owner_user_id: 'owner-1' }], ...seed }, { facebook_comments: ['comment_id'] })
   const post = vi.fn(async () => {})
   const deps: CommentDeps = { db: d.db, accountId: A, pageId: PAGE, now: () => NOW, generate: gen, post }
   return { d, post, deps }
@@ -60,6 +60,25 @@ describe('processFeedComment', () => {
     expect(await processFeedComment(deps, value({ message: 'My car got scratched, refund!' }))).toBe('held')
     expect(post).not.toHaveBeenCalled()
     expect(rows(d, 'ai_activity')[0]).toMatchObject({ kind: 'handoff' })
+    expect(rows(d, 'notifications')[0]).toMatchObject({ account_id: A, user_id: 'owner-1', type: 'comment_handoff' })
+    expect(String(rows(d, 'notifications')[0]!.body)).toContain('Ravi')
+  })
+
+  it('also alerts the owner when a reply is held back and nothing is posted', async () => {
+    const { d, deps } = setup({}, async () => ({ text: 'Ceramic coating is Rs 9,999 only!', handoff: false }))
+    await processFeedComment(deps, value())
+    expect(rows(d, 'notifications')).toHaveLength(1)
+  })
+
+  it('does not alert anyone when a reply is posted normally', async () => {
+    const { d, deps } = setup()
+    await processFeedComment(deps, value())
+    expect(rows(d, 'notifications')).toHaveLength(0)
+  })
+
+  it('still holds the comment if the alert cannot be written', async () => {
+    const { deps } = setup({ accounts: [] }, async () => ({ text: '', handoff: true }))
+    expect(await processFeedComment(deps, value())).toBe('held')
   })
 
   it('skips quietly when no AI agent is set up', async () => {

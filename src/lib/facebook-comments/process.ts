@@ -33,6 +33,31 @@ export interface CommentDeps {
   post: (commentId: string, text: string) => Promise<void>
 }
 
+/**
+ * Tells the account owner a public comment needs a person. A failure here is only logged: the comment
+ * is already recorded as held, and the AI control feed has the same entry.
+ */
+async function notifyOwner(deps: CommentDeps, commenterName: string | null, message: string, why: string): Promise<void> {
+  try {
+    const { data: account } = await deps.db.from('accounts').select('owner_user_id').eq('id', deps.accountId).maybeSingle()
+    const ownerId = (account as { owner_user_id?: string | null } | null)?.owner_user_id
+    if (!ownerId) return
+    const who = commenterName?.trim() || 'Someone'
+    const { error } = await deps.db.from('notifications').insert({
+      account_id: deps.accountId,
+      user_id: ownerId,
+      type: 'comment_handoff',
+      conversation_id: null,
+      contact_id: null,
+      title: 'A Facebook comment needs a person',
+      body: `${who} commented: "${message.slice(0, 200)}" - ${why}`.slice(0, 500),
+    })
+    if (error) console.error('[facebook-comments] could not notify the owner:', error.message)
+  } catch (err) {
+    console.error('[facebook-comments] could not notify the owner:', err instanceof Error ? err.message : err)
+  }
+}
+
 export type CommentOutcome = 'replied' | 'held' | 'skipped' | 'failed' | 'duplicate' | 'ignored'
 
 async function finish(deps: CommentDeps, commentId: string, status: 'replied' | 'held' | 'skipped' | 'failed', detail: string, replyText = ''): Promise<void> {
@@ -119,12 +144,14 @@ export async function processFeedComment(deps: CommentDeps, value: FeedValue): P
     if (ai.handoff) {
       await finish(deps, c.commentId, 'held', 'The AI handed this comment to a person')
       await log('handoff', `Comment needs a person: ${c.message}`.slice(0, 300))
+      await notifyOwner(deps, c.commenterName, c.message, 'the AI handed it to a person.')
       return 'held'
     }
     const safe = checkPublicReply(ai.text)
     if (!safe.ok) {
       await finish(deps, c.commentId, 'held', `Not posted: ${safe.reason}`)
       await log('blocked', `Reply held back: ${safe.reason}`)
+      await notifyOwner(deps, c.commenterName, c.message, `no public reply was posted (${safe.reason}).`)
       return 'held'
     }
 
