@@ -201,7 +201,7 @@ export interface Conversation {
 // Notifications (migration 027)
 // ============================================================
 
-export type NotificationType = 'conversation_assigned' | 'ai_knowledge_gap' | 'call_task_created';
+export type NotificationType = 'conversation_assigned' | 'ai_knowledge_gap' | 'call_task_created' | 'comment_handoff';
 
 // ============================================================
 // AI knowledge-gap Q&A loop (migration 073)
