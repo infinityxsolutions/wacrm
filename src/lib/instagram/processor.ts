@@ -790,8 +790,11 @@ async function publicAiReply(
   token: string,
   now: Date,
   s: ProcessSummary,
+  approveFirst: boolean,
 ): Promise<boolean> {
-  if (!deps.ai || !v.id || !v.text) return false
+  // A public reply is visible to everyone and cannot be recalled, so approve-first mode
+  // never posts one. The private answer still becomes a draft for a person to approve.
+  if (!deps.ai || approveFirst || !v.id || !v.text) return false
   try {
     const draft = await draftPublicReply({ db: deps.db, ai: deps.ai, accountId: conn.account_id, comment: v.text, now })
     if (!draft.ok) {
@@ -844,7 +847,7 @@ if (rule && (await inCooldown(deps, convo.id, rule.id, COMMENT_COOLDOWN_MS, now)
       if (!ai) return void s.skipped++
       // A short public line under the comment first (so the post shows the business answers), then the
       // private AI answer. A public reply that cannot be written or posted never stops the private one.
-      const expired = await publicAiReply(deps, conn, convo, v, token, now, s)
+      const expired = await publicAiReply(deps, conn, convo, v, token, now, s, ai.mode === 'approve')
       if (expired) return
       await agentReply(deps, conn, ai, convo, commenterId, token, now, s, { commentId: v.id })
       return

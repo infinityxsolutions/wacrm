@@ -505,6 +505,14 @@ describe('AI public replies to comments', () => {
     expect(t.a.replyToComment).not.toHaveBeenCalled()
   })
 
+  it('never posts a public reply in approve-first mode, but still drafts the private answer', async () => {
+    const t = aiWorld({ reply: 'Which service are you after?', actions: [] }, { settings: aiSettings({ mode: 'approve', max_replies: 5 }) })
+    await t.run(comment('cm1', 'price?'))
+    expect(t.a.replyToComment).not.toHaveBeenCalled()
+    expect(t.a.sendDm).not.toHaveBeenCalled()
+    expect(t.agent.generate).toHaveBeenCalledTimes(1)
+  })
+
   it('leaves a rule-based public reply alone', async () => {
     const t = aiWorld({ reply: 'x', actions: [] }, { rules: [rule({ id: 'c1', trigger_source: 'comment', trigger_value: 'link', reply_mode: 'public_only' })] })
     await t.run(comment('cm1', 'link please'))
