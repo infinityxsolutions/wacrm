@@ -3641,7 +3641,8 @@
       "hits": "{n} replies sent",
       "active": "Active",
       "delete": "Delete",
-      "collects": "collects phone numbers"
+      "collects": "collects phone numbers",
+      "followGate": "asks to follow first"
     },
     "inbox": {
       "empty": "No Instagram conversations yet.",
@@ -3657,6 +3658,12 @@
       "draftTitle": "A IA escreveu esta resposta. Edite se quiser e envie.",
       "draftSend": "Enviar",
       "draftDismiss": "Descartar"
+    },
+    "follow": {
+      "toggle": "Ask people to follow first",
+      "hint": "Someone who does not follow you yet is asked to follow, and gets your message as soon as they reply DONE. If Instagram cannot tell whether they follow, your message is sent anyway.",
+      "prompt": "Message for people who don't follow yet",
+      "promptPlaceholder": "Please follow us first, then reply DONE and I will send it right away."
     },
     "capture": {
       "toggle": "Turn people into leads",

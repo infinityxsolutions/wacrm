@@ -43,6 +43,8 @@ export interface InstagramApi {
   /** Replace the account's ice-breaker buttons (up to 4). An empty list clears them. */
   setIceBreakers(token: string, items: { question: string; payload: string }[]): Promise<boolean>
   getUsername(token: string, igScopedId: string): Promise<string | null>
+  /** Does this person follow the business? null when Instagram does not say (callers then do not gate). */
+  getFollowStatus(token: string, igScopedId: string): Promise<boolean | null>
   listMedia(token: string): Promise<IgMedia[]>
 }
 

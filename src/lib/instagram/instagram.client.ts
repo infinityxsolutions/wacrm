@@ -177,6 +177,19 @@ export class HttpInstagram implements InstagramApi {
     }
   }
 
+  async getFollowStatus(token: string, igScopedId: string): Promise<boolean | null> {
+    try {
+      const res = await this.fetchImpl(
+        `${GRAPH}/${encodeURIComponent(igScopedId)}?${new URLSearchParams({ fields: 'is_user_follow_business', access_token: token })}`,
+        { signal: AbortSignal.timeout(8000) },
+      )
+      const d = (await res.json().catch(() => ({}))) as { is_user_follow_business?: unknown }
+      return res.ok && typeof d.is_user_follow_business === 'boolean' ? d.is_user_follow_business : null
+    } catch {
+      return null
+    }
+  }
+
   async listMedia(token: string): Promise<IgMedia[]> {
     const res = await this.fetchImpl(
       `${GRAPH}/me/media?${new URLSearchParams({

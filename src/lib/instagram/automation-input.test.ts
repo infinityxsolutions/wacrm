@@ -9,7 +9,7 @@ describe('parseAutomationInput', () => {
     expect(r).toEqual({
       ok: true,
       value: { name: 'Price', trigger_source: 'dm', trigger_type: 'keyword', trigger_value: 'price,cost,rate', media_id: null, reply_mode: 'both', dm_message: 'Rs 499', public_replies: [],
-        capture_phone: false, capture_prompt: '', capture_thanks: '', lead_pipeline_id: null, lead_stage_id: null, lead_tag_id: null },
+        capture_phone: false, capture_prompt: '', capture_thanks: '', lead_pipeline_id: null, lead_stage_id: null, lead_tag_id: null, require_follow: false, follow_prompt: '' },
     })
   })
 
@@ -81,5 +81,32 @@ describe('lead capture settings', () => {
     expect(parseAutomationInput({ ...cap, lead_stage_id: null })).toEqual({ ok: false, error: 'pipeline_stage' })
     expect(parseAutomationInput({ ...cap, trigger_source: 'comment', reply_mode: 'public_only', dm_message: '' })).toEqual({ ok: false, error: 'capture_needs_dm' })
     expect(parseAutomationInput({ ...cap, dm_message: 'x'.repeat(990) })).toEqual({ ok: false, error: 'too_long' })
+  })
+  describe('follow gate', () => {
+    const base = { name: 'Link', trigger_source: 'comment', trigger_type: 'keyword', trigger_value: 'link', reply_mode: 'both', dm_message: 'Here it is' }
+
+    it('keeps the gate and a trimmed prompt when it is on', () => {
+      expect(parseAutomationInput({ ...base, require_follow: true, follow_prompt: '  Follow us first!  ' })).toMatchObject({
+        ok: true,
+        value: { require_follow: true, follow_prompt: 'Follow us first!' },
+      })
+    })
+
+    it('drops the prompt when the gate is off', () => {
+      expect(parseAutomationInput({ ...base, require_follow: false, follow_prompt: 'ignored' })).toMatchObject({
+        ok: true,
+        value: { require_follow: false, follow_prompt: '' },
+      })
+    })
+
+    it('only accepts a real true for the gate, and caps the prompt length', () => {
+      expect(parseAutomationInput({ ...base, require_follow: 'yes' })).toMatchObject({ ok: true, value: { require_follow: false } })
+      const r = parseAutomationInput({ ...base, require_follow: true, follow_prompt: 'x'.repeat(900) })
+      expect(r.ok && r.value.follow_prompt.length).toBe(500)
+    })
+
+    it('refuses a gate on a public-only rule, because the gate sends a DM', () => {
+      expect(parseAutomationInput({ ...base, reply_mode: 'public_only', require_follow: true })).toEqual({ ok: false, error: 'follow_needs_dm' })
+    })
   })
 })

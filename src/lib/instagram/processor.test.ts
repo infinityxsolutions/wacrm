@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import type { InstagramApi } from './instagram.types'
 import { fakeDb, UNIQUE, type Row } from './fake-db.test-util'
-import { processInstagramWebhook, DEFAULT_PUBLIC_REPLIES } from './processor'
+import { processInstagramWebhook, DEFAULT_PUBLIC_REPLIES, DEFAULT_FOLLOW_PROMPT, FOLLOW_STILL_MISSING, DEFAULT_CAPTURE_PROMPT } from './processor'
 import { HOURLY_REPLY_CAP } from '@/lib/facebook-comments/process'
 import { getAccessToken } from './tokens'
 
@@ -15,7 +15,7 @@ const conn = (over: Row = {}): Row => ({
 const rule = (over: Row = {}): Row => ({
   id: 'r1', connection_id: 'conn1', trigger_source: 'dm', trigger_type: 'keyword', trigger_value: 'price', media_id: null,
   reply_mode: 'both', dm_message: 'Prices start at Rs 499.', public_replies: [], is_active: true, hit_count: 0,
-  capture_phone: false, capture_prompt: '', capture_thanks: '', lead_pipeline_id: null, lead_stage_id: null, lead_tag_id: null, ...over,
+  capture_phone: false, capture_prompt: '', capture_thanks: '', lead_pipeline_id: null, lead_stage_id: null, lead_tag_id: null, require_follow: false, follow_prompt: '', ...over,
 })
 
 function api(over: Partial<Record<keyof InstagramApi, unknown>> = {}) {
@@ -24,9 +24,10 @@ function api(over: Partial<Record<keyof InstagramApi, unknown>> = {}) {
     sendDm: vi.fn(async () => ({ ok: true, id: 'out1' })),
     replyToComment: vi.fn(async () => ({ ok: true, id: 'rc1' })),
     getUsername: vi.fn(async () => 'asha_k'),
+    getFollowStatus: vi.fn(async () => true),
     refreshToken: vi.fn(),
     ...over,
-  } as unknown as InstagramApi & { sendDm: ReturnType<typeof vi.fn>; replyToComment: ReturnType<typeof vi.fn>; refreshToken: ReturnType<typeof vi.fn> }
+  } as unknown as InstagramApi & { sendDm: ReturnType<typeof vi.fn>; replyToComment: ReturnType<typeof vi.fn>; refreshToken: ReturnType<typeof vi.fn>; getFollowStatus: ReturnType<typeof vi.fn> }
 }
 
 const setup = (rules: Row[] = [rule()], conns: Row[] = [conn()], writable = true, a = api(), extra: Record<string, Row[]> = {}) => {
@@ -1001,3 +1002,110 @@ describe('appointment booking', () => {
   })
 })
 
+
+describe('follow gate', () => {
+  const gated = (over: Row = {}) => rule({ require_follow: true, ...over })
+  const followState = (t: ReturnType<typeof setup>) => t.tables.instagram_conversations![0]!
+
+  it('sends a non-follower the follow prompt instead of the message, and waits for the follow', async () => {
+    const a = api({ getFollowStatus: vi.fn(async () => false) })
+    const t = setup([gated()], [conn()], true, a)
+    const s = await t.run(dm('mid1', 'price please'))
+    expect(s).toMatchObject({ dmsSent: 1, failed: 0 })
+    expect(a.sendDm).toHaveBeenCalledTimes(1)
+    expect(a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, DEFAULT_FOLLOW_PROMPT)
+    expect(followState(t)).toMatchObject({ awaiting: 'follow', awaiting_automation_id: 'r1' })
+    expect(t.tables.instagram_automations![0]!.hit_count).toBe(1)
+  })
+
+  it('uses the rule\'s own follow prompt when it has one', async () => {
+    const a = api({ getFollowStatus: vi.fn(async () => false) })
+    const t = setup([gated({ follow_prompt: 'Follow @glossgarage first, then say DONE' })], [conn()], true, a)
+    await t.run(dm('mid1', 'price please'))
+    expect(a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Follow @glossgarage first, then say DONE')
+  })
+
+  it('sends the message straight away to someone who already follows', async () => {
+    const a = api({ getFollowStatus: vi.fn(async () => true) })
+    const t = setup([gated()], [conn()], true, a)
+    await t.run(dm('mid1', 'price please'))
+    expect(a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Prices start at Rs 499.')
+    expect(followState(t).awaiting ?? null).toBeNull()
+  })
+
+  it('does not block anyone when Instagram cannot say whether they follow', async () => {
+    const unknown = api({ getFollowStatus: vi.fn(async () => null) })
+    await setup([gated()], [conn()], true, unknown).run(dm('mid1', 'price please'))
+    expect(unknown.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Prices start at Rs 499.')
+
+    const failing = api({ getFollowStatus: vi.fn(async () => { throw new Error('boom') }) })
+    await setup([gated()], [conn()], true, failing).run(dm('mid1', 'price please'))
+    expect(failing.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Prices start at Rs 499.')
+  })
+
+  it('never asks Instagram about a rule that has no gate', async () => {
+    const a = api()
+    await setup([rule()], [conn()], true, a).run(dm('mid1', 'price please'))
+    expect(a.getFollowStatus).not.toHaveBeenCalled()
+  })
+
+  it('on a comment: still posts the public reply, and the one private reply carries the follow prompt', async () => {
+    const a = api({ getFollowStatus: vi.fn(async () => false) })
+    const t = setup([gated({ trigger_source: 'comment', trigger_value: 'link', public_replies: ['Check your DMs!'] })], [conn()], true, a)
+    const s = await t.run(comment('cm1', 'link please'))
+    expect(s).toMatchObject({ commentsReplied: 1, dmsSent: 1 })
+    expect(a.replyToComment).toHaveBeenCalledWith('tok', 'cm1', 'Check your DMs!')
+    expect(a.sendDm).toHaveBeenCalledWith('tok', { commentId: 'cm1' }, DEFAULT_FOLLOW_PROMPT)
+    expect(t.tables.instagram_conversations![0]).toMatchObject({ awaiting: 'follow', awaiting_automation_id: 'r1' })
+    expect(t.tables.instagram_automations![0]!.hit_count).toBe(1)
+  })
+
+  it('sends the held message when they reply after following, without counting a second hit', async () => {
+    const a = api()
+    a.getFollowStatus.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const t = setup([gated()], [conn()], true, a)
+    await t.run(dm('mid1', 'price please'))
+    const s = await t.run(dm('mid2', 'done'))
+    expect(s.dmsSent).toBe(1)
+    expect(a.sendDm).toHaveBeenLastCalledWith('tok', { id: 'U1' }, 'Prices start at Rs 499.')
+    expect(followState(t).awaiting ?? null).toBeNull()
+    expect(t.tables.instagram_automations![0]!.hit_count).toBe(1)
+  })
+
+  it('nudges once when they say done without following, then stops waiting', async () => {
+    const a = api({ getFollowStatus: vi.fn(async () => false) })
+    const t = setup([gated()], [conn()], true, a)
+    await t.run(dm('mid1', 'price please'))
+    await t.run(dm('mid2', 'done'))
+    expect(a.sendDm).toHaveBeenLastCalledWith('tok', { id: 'U1' }, FOLLOW_STILL_MISSING)
+    expect(followState(t)).toMatchObject({ awaiting: 'follow', awaiting_attempts: 1 })
+
+    const before = a.sendDm.mock.calls.length
+    await t.run(dm('mid3', 'done'))
+    expect(a.sendDm.mock.calls.length).toBe(before)
+    expect(followState(t).awaiting ?? null).toBeNull()
+  })
+
+  it('stops waiting after a day and handles the message normally', async () => {
+    const a = api({ getFollowStatus: vi.fn(async () => false) })
+    const old = new Date(NOW.getTime() - 25 * 60 * 60 * 1000).toISOString()
+    const t = setup([gated()], [conn()], true, a, {
+      instagram_conversations: [{ id: 'c1', account_id: 'A', connection_id: 'conn1', ig_sender_id: 'U1', awaiting: 'follow', awaiting_automation_id: 'r1', awaiting_attempts: 0, awaiting_since: old, last_message_at: old }],
+    })
+    await t.run(dm('mid1', 'hello'))
+    expect(a.sendDm).not.toHaveBeenCalled()
+    expect(followState(t).awaiting ?? null).toBeNull()
+  })
+
+  it('after the follow, a lead-collecting rule goes on to ask for the phone number', async () => {
+    const a = api()
+    a.getFollowStatus.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const t = setup([gated({ capture_phone: true })], [conn()], true, a)
+    await t.run(dm('mid1', 'price please'))
+    await t.run(dm('mid2', 'done'))
+    const sent = String(a.sendDm.mock.calls.at(-1)![2])
+    expect(sent).toContain('Prices start at Rs 499.')
+    expect(sent).toContain(DEFAULT_CAPTURE_PROMPT)
+    expect(followState(t)).toMatchObject({ awaiting: 'phone', awaiting_automation_id: 'r1' })
+  })
+})
