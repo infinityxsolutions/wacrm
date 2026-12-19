@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   dispatchInboundToAiReply: vi.fn(),
   dispatchWebhookEvent: vi.fn(),
   applyMessageStatus: vi.fn(),
+  onNewLead: vi.fn(),
   state: {
     // Result the message upsert's .select() resolves to. A genuine insert
     // returns the row; a replayed delivery conflicts and returns [].
@@ -276,6 +277,9 @@ vi.mock('@/lib/webhooks/deliver', () => ({
 vi.mock('@/lib/whatsapp/message-status-sync', () => ({
   applyMessageStatus: h.applyMessageStatus,
 }))
+vi.mock('@/lib/callbacks/new-lead', () => ({
+  onNewLead: h.onNewLead,
+}))
 
 import { POST } from './route'
 import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
@@ -381,6 +385,7 @@ beforeEach(() => {
   h.state.whatsappConfigLookups = []
   h.state.broadcastRecipient = null
   h.state.recipientUpdates = []
+  h.onNewLead.mockResolvedValue(undefined)
   mockFindExistingContact.mockResolvedValue({
     id: 'contact-1',
     name: 'Ada',
@@ -901,6 +906,88 @@ describe('inbound webhook: business-scoped user IDs (#519)', () => {
     expect(h.state.contactInserts).toHaveLength(0)
     expect(h.state.contactUpdates).toHaveLength(0)
     expect(h.state.upsertCalls).toHaveLength(1)
+  })
+})
+
+describe('inbound webhook: Click-to-WhatsApp ad referral triggers a call-back', () => {
+  const CTWA_MESSAGE = {
+    id: 'wamid.CTWA1',
+    from: '15551239999',
+    timestamp: '1700000000',
+    type: 'text',
+    text: { body: 'Hi, I saw your ad' },
+    referral: {
+      source_type: 'ad',
+      source_id: 'ad-123',
+      headline: 'Ceramic coating in Jaipur',
+      ctwa_clid: 'clid-abc',
+    },
+  }
+  const CTWA_CONTACTS = [{ wa_id: '15551239999', profile: { name: 'New Lead' } }]
+
+  it('queues a call-back for a brand-new contact whose first message came from a WhatsApp ad', async () => {
+    mockFindExistingContact.mockResolvedValue(null)
+
+    await runWebhook(CTWA_MESSAGE, CTWA_CONTACTS)
+
+    expect(h.state.contactInserts).toHaveLength(1)
+    expect(h.state.contactInserts[0]).toMatchObject({ source: 'whatsapp_ctwa' })
+    expect(h.onNewLead).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        accountId: 'acc-1',
+        contactId: 'contact-new',
+        source: 'whatsapp_ctwa',
+        service: 'Ceramic coating in Jaipur',
+      }),
+    )
+  })
+
+  it('does not trigger a call-back for a returning contact re-messaging via a WhatsApp ad', async () => {
+    // Already on file — findOrCreateContact won't create a new row,
+    // so this must not be treated as a fresh ad-driven lead again.
+    mockFindExistingContact.mockResolvedValue({
+      id: 'contact-1',
+      name: 'Returning Customer',
+      phone: '15551239999',
+    })
+
+    await runWebhook(CTWA_MESSAGE, CTWA_CONTACTS)
+
+    expect(h.state.contactInserts).toHaveLength(0)
+    expect(h.onNewLead).not.toHaveBeenCalled()
+  })
+
+  it('does not trigger a call-back for an organic message with no ad referral', async () => {
+    mockFindExistingContact.mockResolvedValue(null)
+
+    await runWebhook(TEXT_MESSAGE, LEGACY_CONTACTS)
+
+    expect(h.state.contactInserts).toHaveLength(1)
+    expect(h.state.contactInserts[0]).toMatchObject({ source: 'whatsapp' })
+    expect(h.onNewLead).not.toHaveBeenCalled()
+  })
+
+  it('does not trigger a call-back for a referral that is not ad-driven (e.g. a link or QR code)', async () => {
+    mockFindExistingContact.mockResolvedValue(null)
+
+    await runWebhook(
+      { ...CTWA_MESSAGE, id: 'wamid.CTWA2', referral: { source_type: 'post', headline: 'An organic post' } },
+      CTWA_CONTACTS,
+    )
+
+    expect(h.state.contactInserts[0]).toMatchObject({ source: 'whatsapp' })
+    expect(h.onNewLead).not.toHaveBeenCalled()
+  })
+
+  it('still saves the message even if the call-back trigger itself fails', async () => {
+    mockFindExistingContact.mockResolvedValue(null)
+    h.onNewLead.mockRejectedValue(new Error('plivo down'))
+
+    const res = await runWebhook(CTWA_MESSAGE, CTWA_CONTACTS)
+
+    expect(h.state.upsertCalls).toHaveLength(1)
+    expect((res as unknown as { init?: { status?: number } }).init?.status).toBe(200)
   })
 })
 

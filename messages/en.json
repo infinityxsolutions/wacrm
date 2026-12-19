@@ -4212,7 +4212,8 @@
       "facebook_lead_ad": "Facebook lead ads",
       "website": "Website form",
       "google_lead_form": "Google lead forms",
-      "instagram": "Instagram chats"
+      "instagram": "Instagram chats",
+      "whatsapp_ctwa": "Click-to-WhatsApp ads"
     },
     "hoursTitle": "Calling hours",
     "hoursHint": "Calls are only placed inside these hours. A lead outside them waits for the next morning.",
