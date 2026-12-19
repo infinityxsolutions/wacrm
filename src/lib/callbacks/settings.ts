@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 // because the runner re-reads the settings before each step.
 // ============================================================
 
-export const CALLBACK_SOURCES = ['facebook_lead_ad', 'website', 'google_lead_form', 'instagram'] as const
+export const CALLBACK_SOURCES = ['facebook_lead_ad', 'website', 'google_lead_form', 'instagram', 'flow_qualified'] as const
 export type CallbackSource = (typeof CALLBACK_SOURCES)[number]
 
 export interface CallbackSettings {

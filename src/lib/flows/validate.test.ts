@@ -668,3 +668,33 @@ describe("auto-advancing chain length", () => {
     ]);
   });
 });
+
+describe("validateFlowForActivation — trigger_callback", () => {
+  it("is a valid terminal node with no config required", () => {
+    const nodes = [
+      { node_key: "start", node_type: "start", config: { next_node_key: "cb" } },
+      { node_key: "cb", node_type: "trigger_callback", config: {} },
+    ];
+    expect(validateFlowForActivation({ ...validFlow, entry_node_id: "start" }, nodes)).toEqual(
+      [],
+    );
+  });
+
+  it("is a valid terminal node with an optional service_var set", () => {
+    const nodes = [
+      { node_key: "start", node_type: "start", config: { next_node_key: "cb" } },
+      { node_key: "cb", node_type: "trigger_callback", config: { service_var: "service" } },
+    ];
+    expect(validateFlowForActivation({ ...validFlow, entry_node_id: "start" }, nodes)).toEqual(
+      [],
+    );
+  });
+
+  it("counts as reachable from the entry, same as handoff/end", () => {
+    const nodes = [
+      { node_key: "start", node_type: "start", config: { next_node_key: "cb" } },
+      { node_key: "cb", node_type: "trigger_callback", config: {} },
+    ];
+    expect(reachableFromEntry("start", nodes)).toEqual(new Set(["start", "cb"]));
+  });
+});

@@ -1555,6 +1555,8 @@
         "varKeyHelp": "Interpólala en preguntas posteriores y notas de transferencia con",
         "advanceAfterCapture": "Después de capturar, avanzar a",
         "internalNote": "Nota interna (para el agente que la tome)",
+      "triggerCallbackServiceVar": "Variable de contexto (opcional)",
+      "triggerCallbackHelp": "Termina el flujo poniendo en cola, para este contacto, la devolución de llamada con IA de la cuenta (aviso por WhatsApp y luego una llamada) — llegar a este nodo ES el consentimiento, así que colócalo después de un nodo de botones Sí/No donde la persona aceptó que la llamen. Requiere activar \"Calificado por flujo\" en Configuración > Devoluciones de llamada.",
         "endNodeHelp": "Nodo terminal. Cuando el ejecutor llega a este nodo, la ejecución se marca como completada. No requiere configuración.",
         "bodyText": "Texto del cuerpo",
         "footerText": "Pie (opcional, 60 caracteres)",
@@ -1653,6 +1655,10 @@
           "label": "Transferir a agente",
           "blurb": "Pasa la conversación a una persona"
         },
+        "trigger_callback": {
+          "label": "Activar devolución de llamada con IA",
+          "blurb": "Envía el aviso de devolución de llamada por WhatsApp y luego una llamada de la IA"
+        },
         "end": {
           "label": "Fin",
           "blurb": "Termina el flujo"
@@ -1696,7 +1702,8 @@
       "modeAdd": "Agregar",
       "modeRemove": "Quitar",
       "tagPicked": "{mode} etiqueta {tag}…",
-      "tagNone": "{mode} etiqueta (ninguna elegida)"
+      "tagNone": "{mode} etiqueta (ninguna elegida)",
+      "callbackWithContext": "→ vars.{var} como contexto de la llamada"
     },
     "header": {
       "backToFlows": "Volver a flujos",
@@ -4212,7 +4219,8 @@
       "facebook_lead_ad": "Anuncios de clientes potenciales de Facebook",
       "website": "Formulario del sitio web",
       "google_lead_form": "Formularios de Google",
-      "instagram": "Chats de Instagram"
+      "instagram": "Chats de Instagram",
+      "flow_qualified": "Calificado por flujo"
     },
     "hoursTitle": "Horario de llamadas",
     "hoursHint": "Las llamadas solo se hacen dentro de este horario. Un contacto fuera de él espera a la mañana siguiente.",

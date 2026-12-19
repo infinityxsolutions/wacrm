@@ -108,6 +108,31 @@ export interface HandoffNodeConfig {
 }
 
 /**
+ * Terminal node: queues the AI call-back pipeline (WhatsApp notice,
+ * then an AI call after the account's configured delay) for the
+ * contact this run belongs to, tagged with the 'flow_qualified'
+ * call-back source — the whole point of reaching this node is that a
+ * prior part of the flow (typically a Yes/No buttons node) already
+ * got the person's explicit consent to be called, so unlike an
+ * automatic trigger (a lead form, an ad click) this one always fires
+ * when reached, gated only by the per-account on/off switch for
+ * 'flow_qualified' in Settings > Call-backs — same as every other
+ * source. When calling is off (or this source isn't enabled), the
+ * shared pipeline (onNewLead) falls back to the plain instant welcome
+ * message instead of silently doing nothing.
+ */
+export interface TriggerCallbackNodeConfig {
+  /**
+   * Optional `flow_runs.vars` key (from an earlier collect_input node)
+   * whose value is passed through as the call's "service" context —
+   * e.g. what they said they're interested in — so the AI call script
+   * can open with it instead of asking from scratch. Leave unset to
+   * pass no extra context.
+   */
+  service_var?: string;
+}
+
+/**
  * Captures the customer's next free-text reply into
  * `flow_runs.vars[var_key]`, then advances.
  *
@@ -194,6 +219,7 @@ export type FlowNodeConfig =
   | { node_type: "condition"; config: ConditionNodeConfig }
   | { node_type: "set_tag"; config: SetTagNodeConfig }
   | { node_type: "handoff"; config: HandoffNodeConfig }
+  | { node_type: "trigger_callback"; config: TriggerCallbackNodeConfig }
   | { node_type: "end"; config: EndNodeConfig };
 
 export type FlowNodeType = FlowNodeConfig["node_type"];

@@ -824,9 +824,13 @@ function validateNode(
     }
 
     case "handoff":
+    case "trigger_callback":
     case "end":
       // Terminal nodes have no outgoing edges; nothing to validate
-      // beyond their existence.
+      // beyond their existence. trigger_callback's one field
+      // (service_var) is optional and free-form (a var key the flow
+      // may not have collected yet is harmless — it's just treated as
+      // absent at run time), so there's nothing to check here either.
       break;
 
     default:
@@ -908,6 +912,7 @@ function outgoingEdges(node: NodeInput): string[] {
       return out;
     }
     case "handoff":
+    case "trigger_callback":
     case "end":
     default:
       return [];

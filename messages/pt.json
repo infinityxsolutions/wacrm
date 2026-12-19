@@ -1555,6 +1555,8 @@
         "varKeyHelp": "Use a variável nas perguntas seguintes e nas notas de transferência com",
         "advanceAfterCapture": "Após capturar, avançar para",
         "internalNote": "Nota interna (para o agente que assumir)",
+      "triggerCallbackServiceVar": "Variável de contexto (opcional)",
+      "triggerCallbackHelp": "Encerra o fluxo colocando na fila, para este contato, o pipeline de retorno de chamada da IA da conta (aviso pelo WhatsApp e depois uma ligação) — chegar a este nó É o consentimento, então coloque-o depois de um nó de botões Sim/Não em que a pessoa concordou em ser chamada. Requer ativar \"Qualificado pelo fluxo\" em Configurações > Retornos de chamada.",
         "endNodeHelp": "Nó terminal. Quando o executor chega a este nó, a execução é marcada como concluída. Nenhuma configuração necessária.",
         "bodyText": "Texto do corpo",
         "footerText": "Rodapé (opcional, 60 caracteres)",
@@ -1653,6 +1655,10 @@
           "label": "Transferir para agente",
           "blurb": "Transfere a conversa para um atendente"
         },
+        "trigger_callback": {
+          "label": "Acionar retorno de chamada com IA",
+          "blurb": "Envia o aviso de retorno de chamada pelo WhatsApp e depois uma ligação da IA"
+        },
         "end": {
           "label": "Fim",
           "blurb": "Encerra o fluxo"
@@ -1696,7 +1702,8 @@
       "modeAdd": "Adicionar",
       "modeRemove": "Remover",
       "tagPicked": "{mode} tag {tag}…",
-      "tagNone": "{mode} tag (nenhuma escolhida)"
+      "tagNone": "{mode} tag (nenhuma escolhida)",
+      "callbackWithContext": "→ vars.{var} como contexto da ligação"
     },
     "header": {
       "backToFlows": "Voltar aos fluxos",
@@ -4212,7 +4219,8 @@
       "facebook_lead_ad": "Anúncios de captação do Facebook",
       "website": "Formulário do site",
       "google_lead_form": "Formulários do Google",
-      "instagram": "Conversas do Instagram"
+      "instagram": "Conversas do Instagram",
+      "flow_qualified": "Qualificado pelo fluxo"
     },
     "hoursTitle": "Horário das chamadas",
     "hoursHint": "As chamadas só são feitas dentro deste horário. Um contato fora dele espera até a manhã seguinte.",
