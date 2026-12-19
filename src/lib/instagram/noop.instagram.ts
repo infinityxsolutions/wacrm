@@ -30,6 +30,9 @@ export class NoopInstagram implements InstagramApi {
   async getUsername(): Promise<never> {
     throw new InstagramNotConfiguredError()
   }
+  async getFollowStatus(): Promise<never> {
+    throw new InstagramNotConfiguredError()
+  }
   async listMedia(): Promise<never> {
     throw new InstagramNotConfiguredError()
   }

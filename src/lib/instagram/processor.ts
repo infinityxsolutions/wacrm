@@ -106,7 +106,7 @@ interface ConnectionRow {
 interface ConvoState {
   id: string
   hasUsername: boolean
-  awaiting: 'phone' | null
+  awaiting: 'phone' | 'follow' | null
   awaitingAutomationId: string | null
   awaitingAttempts: number
   awaitingSince: string | null
@@ -116,6 +116,8 @@ interface ConvoState {
 export const DEFAULT_PUBLIC_REPLIES = ['Check your DMs! 📥', 'Sent! 🔥', 'Check inbox! ✨']
 export const DEFAULT_CAPTURE_PROMPT = 'Could you share your WhatsApp number so we can send you the details?'
 export const DEFAULT_CAPTURE_THANKS = 'Thank you! We will message you on WhatsApp shortly.'
+export const DEFAULT_FOLLOW_PROMPT = 'Please follow us first 🙌 Then reply DONE and I will send it right away.'
+export const FOLLOW_STILL_MISSING = "I can't see the follow yet. Please tap Follow on our profile, then reply DONE."
 export const CAPTURE_RETRY = "Sorry, I couldn't read that number. Please send just your phone number, for example 9876543210."
 const DM_COOLDOWN_MS = 60 * 1000
 const COMMENT_COOLDOWN_MS = 24 * 60 * 60 * 1000
@@ -188,7 +190,7 @@ async function processEntry(deps: ProcessorDeps, entry: NonNullable<WebhookBody[
   const { data: ruleData, error: ruleErr } = await deps.db
     .from('instagram_automations')
     .select(
-      'id, trigger_source, trigger_type, trigger_value, media_id, reply_mode, dm_message, public_replies, is_active, capture_phone, capture_prompt, capture_thanks, lead_pipeline_id, lead_stage_id, lead_tag_id',
+      'id, trigger_source, trigger_type, trigger_value, media_id, reply_mode, dm_message, public_replies, is_active, capture_phone, capture_prompt, capture_thanks, lead_pipeline_id, lead_stage_id, lead_tag_id, require_follow, follow_prompt',
     )
     .eq('connection_id', conn.id)
     .eq('is_active', true)
@@ -249,7 +251,7 @@ async function upsertConversation(
   const existing = data as {
     id: string
     sender_username: string | null
-    awaiting: 'phone' | null
+    awaiting: 'phone' | 'follow' | null
     awaiting_automation_id: string | null
     awaiting_attempts: number
     awaiting_since: string | null
@@ -348,10 +350,10 @@ async function hasLead(deps: ProcessorDeps, conversationId: string): Promise<boo
   return !!data
 }
 
-async function setAwaiting(deps: ProcessorDeps, conversationId: string, ruleId: string, now: Date) {
+async function setAwaiting(deps: ProcessorDeps, conversationId: string, ruleId: string, now: Date, kind: 'phone' | 'follow' = 'phone') {
   await deps.db
     .from('instagram_conversations')
-    .update({ awaiting: 'phone', awaiting_automation_id: ruleId, awaiting_attempts: 0, awaiting_since: now.toISOString() })
+    .update({ awaiting: kind, awaiting_automation_id: ruleId, awaiting_attempts: 0, awaiting_since: now.toISOString() })
     .eq('id', conversationId)
 }
 
@@ -360,6 +362,17 @@ async function clearAwaiting(deps: ProcessorDeps, conversationId: string) {
     .from('instagram_conversations')
     .update({ awaiting: null, awaiting_automation_id: null, awaiting_attempts: 0, awaiting_since: null })
     .eq('id', conversationId)
+}
+
+/**
+ * The follow gate. A rule that requires a follow only sends its message to someone who follows the
+ * business. When Instagram cannot say (an error, or the field is not available), the gate stays open
+ * so a lead is never lost to a technical gap.
+ */
+async function isBlockedByFollowGate(deps: ProcessorDeps, rule: AutomationRule, token: string, userId: string): Promise<boolean> {
+  if (!rule.require_follow) return false
+  const follows = await deps.api.getFollowStatus(token, userId).catch(() => null)
+  return follows === false
 }
 
 /** The reply text, with the phone question added when this rule collects leads and none is pending. */
@@ -429,6 +442,36 @@ async function handleInbound(
 
   const rule = isIce ? iceRule : pickAutomation(rules, source, text, storyId)
 
+  // Did a follow-gated rule ask this person to follow first? Any reply ("DONE") re-checks.
+  const waitingFollow =
+    convo.awaiting === 'follow' &&
+    convo.awaitingSince !== null &&
+    now.getTime() - new Date(convo.awaitingSince).getTime() < AWAITING_TTL_MS
+  if (convo.awaiting === 'follow' && !waitingFollow) await clearAwaiting(deps, convo.id)
+  if (waitingFollow && text) {
+    const gated = rules.find((r) => r.id === convo.awaitingAutomationId && r.is_active) ?? null
+    if (gated) {
+      if (!(await isBlockedByFollowGate(deps, gated, token, senderId))) {
+        await clearAwaiting(deps, convo.id)
+        return void (await deliverRuleDm(deps, conn, gated, convo, { id: senderId }, token, now, s, false))
+      }
+      if (convo.awaitingAttempts < MAX_NUDGES) {
+        await deps.db.from('instagram_conversations').update({ awaiting_attempts: convo.awaitingAttempts + 1 }).eq('id', convo.id)
+        const sent = await deps.api.sendDm(token, { id: senderId }, FOLLOW_STILL_MISSING)
+        if (sent.ok) {
+          s.dmsSent++
+          await storeMessage(deps, conn, convo.id, { direction: 'out', source: 'automation', content: FOLLOW_STILL_MISSING, igMessageId: sent.id ?? null, automationId: gated.id }, now)
+        } else {
+          s.failed++
+          if (sent.failure === 'token_invalid') await markExpired(deps, conn)
+        }
+        return
+      }
+    }
+    // Still not following after a nudge, or the rule is gone: stop waiting and handle the message normally.
+    await clearAwaiting(deps, convo.id)
+  }
+
   if (waiting && text) {
     const phone = parseLeadPhone(text)
     if (phone) {
@@ -467,8 +510,26 @@ async function handleInbound(
   const cooldown = source === 'story_mention' ? COMMENT_COOLDOWN_MS : DM_COOLDOWN_MS
   if (await inCooldown(deps, convo.id, rule.id, cooldown, now)) return void s.skipped++
 
+  if (await isBlockedByFollowGate(deps, rule, token, senderId)) {
+    return void (await sendFollowPrompt(deps, conn, rule, convo, { id: senderId }, token, now, s))
+  }
+  await deliverRuleDm(deps, conn, rule, convo, { id: senderId }, token, now, s, true)
+}
+
+/** Send a rule's message (with the phone question when the rule collects leads) and record it. */
+async function deliverRuleDm(
+  deps: ProcessorDeps,
+  conn: ConnectionRow,
+  rule: AutomationRule,
+  convo: ConvoState,
+  recipient: { id: string } | { commentId: string },
+  token: string,
+  now: Date,
+  s: ProcessSummary,
+  bump: boolean,
+) {
   const { text: out, asks } = replyText(rule, convo, await hasLead(deps, convo.id))
-  const sent = await deps.api.sendDm(token, { id: senderId }, out)
+  const sent = await deps.api.sendDm(token, recipient, out)
   if (!sent.ok) {
     s.failed++
     if (sent.failure === 'token_invalid') await markExpired(deps, conn)
@@ -477,6 +538,30 @@ async function handleInbound(
   s.dmsSent++
   await storeMessage(deps, conn, convo.id, { direction: 'out', source: 'automation', content: out, igMessageId: sent.id ?? null, automationId: rule.id }, now)
   if (asks) await setAwaiting(deps, convo.id, rule.id, now)
+  if (bump) await deps.db.rpc('bump_instagram_automation', { p_id: rule.id })
+}
+
+/** A non-follower gets the rule's follow prompt instead of its message, and we wait for them to follow. */
+async function sendFollowPrompt(
+  deps: ProcessorDeps,
+  conn: ConnectionRow,
+  rule: AutomationRule,
+  convo: ConvoState,
+  recipient: { id: string } | { commentId: string },
+  token: string,
+  now: Date,
+  s: ProcessSummary,
+) {
+  const text = rule.follow_prompt.trim() || DEFAULT_FOLLOW_PROMPT
+  const sent = await deps.api.sendDm(token, recipient, text)
+  if (!sent.ok) {
+    s.failed++
+    if (sent.failure === 'token_invalid') await markExpired(deps, conn)
+    return
+  }
+  s.dmsSent++
+  await storeMessage(deps, conn, convo.id, { direction: 'out', source: 'automation', content: text, igMessageId: sent.id ?? null, automationId: rule.id }, now)
+  await setAwaiting(deps, convo.id, rule.id, now, 'follow')
   await deps.db.rpc('bump_instagram_automation', { p_id: rule.id })
 }
 
@@ -868,17 +953,12 @@ if (rule && (await inCooldown(deps, convo.id, rule.id, COMMENT_COOLDOWN_MS, now)
   }
 
   if (rule.reply_mode !== 'public_only' && rule.dm_message.trim()) {
-    // A private reply is allowed once per comment, so the phone question rides in the same message.
-    const { text: out, asks } = replyText(rule, convo, await hasLead(deps, convo.id))
-    const res = await deps.api.sendDm(token, { commentId: v.id }, out)
-    if (res.ok) {
-      s.dmsSent++
-      await storeMessage(deps, conn, convo.id, { direction: 'out', source: 'automation', content: out, igMessageId: res.id ?? null, automationId: rule.id }, now)
-      if (asks) await setAwaiting(deps, convo.id, rule.id, now)
-    } else {
-      s.failed++
-      if (res.failure === 'token_invalid') await markExpired(deps, conn)
+    if (await isBlockedByFollowGate(deps, rule, token, commenterId)) {
+      // The one private reply to this comment carries the follow prompt; the message follows once they reply.
+      return void (await sendFollowPrompt(deps, conn, rule, convo, { commentId: v.id }, token, now, s))
     }
+    // A private reply is allowed once per comment, so the phone question rides in the same message.
+    await deliverRuleDm(deps, conn, rule, convo, { commentId: v.id }, token, now, s, false)
   }
   await deps.db.rpc('bump_instagram_automation', { p_id: rule.id })
 }

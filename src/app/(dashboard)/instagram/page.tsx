@@ -47,6 +47,7 @@ interface Automation {
   is_active: boolean;
   hit_count: number;
   capture_phone: boolean;
+  require_follow: boolean;
 }
 interface Media {
   id: string;
@@ -92,6 +93,8 @@ const emptyForm = {
   reply_mode: 'both' as 'both' | 'dm_only' | 'public_only',
   dm_message: '',
   public_replies: '',
+  require_follow: false,
+  follow_prompt: '',
   capture_phone: false,
   capture_prompt: '',
   capture_thanks: '',
@@ -466,6 +469,21 @@ export default function InstagramPage() {
                 {hasDm && (
                   <div className="space-y-3 rounded-md border p-3">
                     <label className="flex items-center gap-2 text-sm font-medium">
+                      <Switch checked={form.require_follow} onCheckedChange={(on) => setForm({ ...form, require_follow: on })} />
+                      {t('follow.toggle')}
+                    </label>
+                    <p className="text-xs text-muted-foreground">{t('follow.hint')}</p>
+                    {form.require_follow && (
+                      <div className="space-y-1.5">
+                        <Label htmlFor="ig_follow">{t('follow.prompt')}</Label>
+                        <Input id="ig_follow" value={form.follow_prompt} maxLength={500} placeholder={t('follow.promptPlaceholder')} onChange={(e) => setForm({ ...form, follow_prompt: e.target.value })} />
+                      </div>
+                    )}
+                  </div>
+                )}
+                {hasDm && (
+                  <div className="space-y-3 rounded-md border p-3">
+                    <label className="flex items-center gap-2 text-sm font-medium">
                       <Switch checked={form.capture_phone} onCheckedChange={(on) => setForm({ ...form, capture_phone: on })} />
                       {t('capture.toggle')}
                     </label>
@@ -534,7 +552,7 @@ export default function InstagramPage() {
                         <div className="min-w-0">
                           <p className="truncate font-medium">{a.name}</p>
                           <p className="truncate text-xs text-muted-foreground">
-                            {t(`form.source.${a.trigger_source}`)} · {a.trigger_type === 'any' ? t('list.anyMessage') : a.trigger_value.split(',').join(', ')}{a.capture_phone ? ` · ${t('list.collects')}` : ''}
+                            {t(`form.source.${a.trigger_source}`)} · {a.trigger_type === 'any' ? t('list.anyMessage') : a.trigger_value.split(',').join(', ')}{a.require_follow ? ` · ${t('list.followGate')}` : ''}{a.capture_phone ? ` · ${t('list.collects')}` : ''}
                             {a.media_id ? ` · ${t('list.onePost')}` : ''} · {t('list.hits', { n: a.hit_count })}
                           </p>
                         </div>

@@ -10,7 +10,7 @@ import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
 const COLUMNS =
-  'id, name, trigger_source, trigger_type, trigger_value, media_id, reply_mode, dm_message, public_replies, is_active, hit_count, created_at, capture_phone, capture_prompt, capture_thanks, lead_pipeline_id, lead_stage_id, lead_tag_id'
+  'id, name, trigger_source, trigger_type, trigger_value, media_id, reply_mode, dm_message, public_replies, is_active, hit_count, created_at, capture_phone, capture_prompt, capture_thanks, lead_pipeline_id, lead_stage_id, lead_tag_id, require_follow, follow_prompt'
 
 /** GET /api/instagram/automations (any member). */
 export async function GET() {

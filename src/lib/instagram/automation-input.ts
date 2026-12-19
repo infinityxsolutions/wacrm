@@ -15,6 +15,8 @@ export type AutomationInput = Pick<
   | 'lead_pipeline_id'
   | 'lead_stage_id'
   | 'lead_tag_id'
+  | 'require_follow'
+  | 'follow_prompt'
 > & { name: string }
 
 export type ParseResult = { ok: true; value: AutomationInput } | { ok: false; error: string }
@@ -28,6 +30,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const MAX_DM_CHARS = 1000
 /** Used when a rule collects numbers but the owner wrote no question. */
 export const DEFAULT_PROMPT_LENGTH = 76
+/** Room for the follow prompt in a DM and the follow message a non-follower is sent. */
+export const MAX_FOLLOW_PROMPT_CHARS = 500
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 const uuidOrNull = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v : null)
@@ -81,6 +85,10 @@ export function parseAutomationInput(raw: unknown): ParseResult {
           .slice(0, 10)
       : []
 
+  // Follow gate: the message is held back until the person follows. It needs a DM to send.
+  const gate = b.require_follow === true
+  if (gate && mode === 'public_only') return { ok: false, error: 'follow_needs_dm' }
+
   // Lead capture: ask for a phone number after the reply, then create the prospect.
   const capture = b.capture_phone === true
   if (capture && mode === 'public_only') return { ok: false, error: 'capture_needs_dm' }
@@ -107,6 +115,8 @@ export function parseAutomationInput(raw: unknown): ParseResult {
       lead_pipeline_id: pipeline,
       lead_stage_id: stage,
       lead_tag_id: capture ? uuidOrNull(b.lead_tag_id) : null,
+      require_follow: gate,
+      follow_prompt: gate ? text(b.follow_prompt, MAX_FOLLOW_PROMPT_CHARS) : '',
     },
   }
 }

@@ -9,7 +9,7 @@ import crypto from 'node:crypto'
 const rule = (over: Partial<AutomationRule>): AutomationRule => ({
   id: 'r', trigger_source: 'dm', trigger_type: 'keyword', trigger_value: 'hello', media_id: null,
   reply_mode: 'both', dm_message: 'Hi!', public_replies: [], is_active: true,
-  capture_phone: false, capture_prompt: '', capture_thanks: '', lead_pipeline_id: null, lead_stage_id: null, lead_tag_id: null, ...over,
+  capture_phone: false, capture_prompt: '', capture_thanks: '', lead_pipeline_id: null, lead_stage_id: null, lead_tag_id: null, require_follow: false, follow_prompt: '', ...over,
 })
 
 describe('keywordMatches', () => {

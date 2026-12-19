@@ -16,6 +16,8 @@ export interface AutomationRule {
   lead_pipeline_id: string | null
   lead_stage_id: string | null
   lead_tag_id: string | null
+  require_follow: boolean
+  follow_prompt: string
 }
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
