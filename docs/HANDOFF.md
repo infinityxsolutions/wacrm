@@ -1,0 +1,51 @@
+# GrowthXAi: handoff for a new Claude session
+
+Paste this whole file as your first message in the new session, or save it in the repo as `docs/HANDOFF.md` and tell Claude to read it. It holds no passwords or keys. Never put those in chat or in the repo.
+
+## What this is
+GrowthXAi is a multi-tenant WhatsApp, Instagram and Facebook CRM with a controlled agentic AI that captures leads and converts them to sales. It is a fork of `infinityxsolutions/wacrm`. Live at https://growthxai.adonaidigitals.com (Railway). Stack: Next.js 16 (breaking changes: read `node_modules/next/dist/docs/` before writing code), Supabase (Postgres, RLS), Railway.
+
+- Main client account: **Gloss Garage** (car detailing, Facebook Page 1834543266795457). The user's own business is Adonai Digitals.
+- One Meta app (GrowthXAi, App ID 1194508892671090) serves all accounts. Meta app review is done.
+- Say "detailing studio", never "clinic", in anything user-facing.
+- Contact details used in sales material: shyam@adonaidigitals.com, +91 88865 54446.
+
+## How I (the user) want you to work
+- Commit and push only on development branches. **Ask before merging to `main`.** I reply "merge it". Do not open pull requests unless I ask.
+- After each merge, tell me: wait for Railway **Active**, run `git pull`, then `npx supabase db push --remote --yes`, and how to test it.
+- Be honest about what is tested and what is not. Say plainly when something has never run against the real Meta, Plivo or Razorpay.
+- Never ask me to paste secrets. Razorpay keys live in Railway only.
+- AI call rules I approved: message first with the reason and benefit; the call opens by saying it is an AI; call only people who gave a number; hours about 9am to 8pm; there is an opt-out; quote only from the price list and knowledge base; never go below the private minimum price.
+
+## Rules of the codebase
+- Migrations are additive and numbered. `main` has everything through **109**. The next free number is 110. Never edit a shipped migration.
+- **Every new table needs explicit GRANTs** (`GRANT ... TO authenticated` matching the policies, `GRANT ALL ... TO service_role`). This Supabase project does not auto-grant. Missing grants broke a whole page once.
+- Every new account-scoped table must also be added to `redeem_invitation` through a new migration. A test (`src/lib/auth/redeem-invitation-migration.test.ts`) enforces it.
+- Do not run the full `071_nurture.sql` again. Its second half overwrites `redeem_invitation` with an old version.
+- i18n: `messages/{en,es,pt,ko}.json` must keep identical keys.
+- AI pattern: the model proposes JSON, code validates every action (`src/lib/agent/*`). The pause switch is enforced in every autonomous sender (`src/lib/ai-controls/coverage.test.ts` lists them).
+- Checks: `npx tsc --noEmit`, `npm run lint` (3 old errors in `src/app/(dashboard)/calls/page.tsx`, not ours), `npx vitest run` (241 files, about 2,700 tests), and the build with dummy env: `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy SUPABASE_SERVICE_ROLE_KEY=dummy NEXT_PUBLIC_SITE_URL=https://example.com npm run build`.
+- Local DB tests: `pg_ctlcluster 16 main start`, then `su postgres -c "psql ..."`.
+
+## Offer and plans (final)
+Plans: Starter 999, Growth 2,499, Pro 4,999 rupees a month. Launch offer, Growth and Pro only: **Start** = 2,500 setup fee, first 2 months free, then monthly or yearly. **Best value** = yearly up front (24,990 or 49,990), setup free, 14 months. A Start customer going annual within 45 days gets the 2,500 credited. No free trial. Admin has "Record launch offer" (`start growth`, `best pro`, `upgrade growth`, and so on). Razorpay checkout uses payment links and the `payment_link.paid` webhook. It has never run against real Razorpay.
+
+## What is built (all on main)
+Facebook lead ads to contacts; Instagram DMs, comments, story replies, ice-breakers, AI DM agent, AI public comment replies (never in approve-first mode), follow-gate rules; Facebook Page comment replies (off by default, toggle in Facebook Leads settings); WhatsApp inbox and flows; lead qualification questions and score; appointments; first-touch message and nurture follow-ups; funnel analytics; website and Google lead capture; AI call-backs (message, then Plivo call, negotiating between list price and private minimum); price list; plan caps (AI replies, comments, voice minutes); AI control page with a pause-all switch; platform admin; launch offer and Razorpay.
+
+## State of production
+- Migrations 088 to 106 applied by `db push`. 071/072 nurture tables, the 107 grants and the 108 constraint were applied by hand in the SQL Editor. **109 (Instagram follow-gate) may still need `db push --remote --yes`.**
+- AI is paused nowhere. Facebook comments toggle was `false` for Gloss Garage. Two Instagram connections are active, one in `auto`, one in `approve` mode.
+
+## What is still open
+1. My own go-live steps (Claude cannot do these): Railway payment method (credit was nearly gone), Price list services, "Business name the AI uses" = Gloss Garage, four WhatsApp templates approved in Meta (`callback_notice`, `lead_welcome`, `lead_follow_up`, `appointment_reminder`), cron-job.org job calling `GET /api/nurture/cron` every 5 minutes with header `x-cron-secret`.
+2. Test the follow-gate on Instagram with a second account. Meta's follow-status field is unverified.
+3. Test one real AI call on my own number. Confirm Plivo is approved for outbound calls in India.
+4. Razorpay: keys in Railway, `payment_link.paid` event on the webhook, one test payment.
+5. Facebook comment replies: Page `feed` subscription, `pages_manage_engagement` on the token, switch the toggle on.
+6. Not built: Instagram buttons and multi-step flows, window-aware sequences, reminder email before free months end, a WhatsApp action log, deal moves from rules.
+7. Repeated calls to one lead were reported. Two guards were added, but the cause is unconfirmed. Keep Call attempts at 1 while testing.
+8. Legal copy: the setup-fee refund wording in Terms and Refund pages was written by Claude. I must review it.
+
+## Things that live outside the repo
+The pitch deck (a Claude artifact), the ad creatives, the Meta ads plan and the checklists were made in the old session. Copy them out before it is archived.
