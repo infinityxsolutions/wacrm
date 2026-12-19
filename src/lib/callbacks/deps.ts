@@ -18,7 +18,14 @@ export function buildRunDeps(db: SupabaseClient): RunDeps {
   return {
     db,
     sendNotice: async (a) => {
-      const { conversationId } = await resolveConversationByPhone(db, a.accountId, digits(a.phone), a.name)
+      // resolveConversationByPhone requires a leading `+` (it rejects anything
+      // without one, so a bare national number is never silently misrouted to
+      // the wrong country) — this was stripping it along with the rest of the
+      // formatting noise, so every notice failed with "must be an
+      // international phone number with a leading +" and, by the "no message,
+      // no call" rule, no call was ever placed either. placeCall below already
+      // re-adds the `+`; this now does the same.
+      const { conversationId } = await resolveConversationByPhone(db, a.accountId, `+${digits(a.phone)}`, a.name)
       await sendMessageToConversation(db, a.accountId, {
         conversationId,
         messageType: 'template',
@@ -51,7 +58,10 @@ export function buildRunDeps(db: SupabaseClient): RunDeps {
       const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
       if (!siteUrl) throw new Error('NEXT_PUBLIC_SITE_URL is not set')
       const to = `+${digits(a.phone)}`
-      const { conversationId } = await resolveConversationByPhone(db, a.accountId, digits(a.phone), null)
+      // Same requirement as sendNotice above: resolveConversationByPhone needs the
+      // leading `+`. `to` already has it — reuse it here instead of passing the
+      // bare digits a second time.
+      const { conversationId } = await resolveConversationByPhone(db, a.accountId, to, null)
 
       const { data: callRow, error } = await db
         .from('calls')
