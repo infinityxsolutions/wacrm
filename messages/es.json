@@ -4212,7 +4212,8 @@
       "facebook_lead_ad": "Anuncios de clientes potenciales de Facebook",
       "website": "Formulario del sitio web",
       "google_lead_form": "Formularios de Google",
-      "instagram": "Chats de Instagram"
+      "instagram": "Chats de Instagram",
+      "whatsapp_ctwa": "Anuncios de clic para WhatsApp"
     },
     "hoursTitle": "Horario de llamadas",
     "hoursHint": "Las llamadas solo se hacen dentro de este horario. Un contacto fuera de él espera a la mañana siguiente.",
