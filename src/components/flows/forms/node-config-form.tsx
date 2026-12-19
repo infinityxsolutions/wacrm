@@ -206,6 +206,20 @@ export function NodeConfigForm({
         />
       );
 
+    case "trigger_callback":
+      return (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">
+            {t("triggerCallbackHelp")}
+          </p>
+          <TextRow
+            label={t("triggerCallbackServiceVar")}
+            value={(cfg as { service_var?: string }).service_var ?? ""}
+            onChange={(v) => onUpdateConfig({ service_var: v })}
+          />
+        </div>
+      );
+
     case "end":
       return (
         <p className="text-xs text-muted-foreground">

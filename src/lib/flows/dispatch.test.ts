@@ -82,6 +82,12 @@ vi.mock("./admin-client", () => {
 });
 
 const engineSendText = vi.fn(async () => ({ whatsapp_message_id: "wamid.1" }));
+const mockOnNewLead = vi.fn(async () => {});
+
+vi.mock("@/lib/callbacks/new-lead", () => ({
+  onNewLead: (...a: unknown[]) =>
+    (mockOnNewLead as unknown as (...x: unknown[]) => unknown)(...a),
+}));
 
 vi.mock("./meta-send", () => ({
   engineSendText: (...a: unknown[]) =>
@@ -158,6 +164,7 @@ beforeEach(() => {
   h.state.insertedRun = null;
   h.state.rpcCalls = [];
   engineSendText.mockClear();
+  mockOnNewLead.mockClear();
 });
 
 describe("entryTriggerTexts", () => {
@@ -315,5 +322,161 @@ describe("dispatchInboundToFlows — entry triggers (#490)", () => {
     expect(result.consumed).toBe(true);
     expect(result.flow_run_id).toBe("run-1");
     expect(startedRuns()).toHaveLength(1);
+  });
+});
+
+// ============================================================
+// trigger_callback node — reaching it IS the person's explicit
+// consent (a prior Yes/No buttons/collect_input node, in a real
+// flow), so it always queues the account's AI call-back pipeline for
+// the run's contact, tagged with the 'flow_qualified' source.
+// ============================================================
+
+const CALLBACK_FLOW = {
+  id: "flow-2",
+  account_id: "acct-1",
+  user_id: "u-1",
+  status: "active",
+  trigger_type: "keyword",
+  trigger_config: { keywords: ["call me"] },
+  entry_node_id: "start",
+  created_at: "2026-01-01T00:00:00Z",
+};
+
+const CALLBACK_NODES = [
+  {
+    id: "cn1",
+    flow_id: "flow-2",
+    node_key: "start",
+    node_type: "start",
+    config: { next_node_key: "ask" },
+  },
+  {
+    id: "cn2",
+    flow_id: "flow-2",
+    node_key: "ask",
+    node_type: "collect_input",
+    config: {
+      prompt_text: "What service are you after?",
+      var_key: "service",
+      next_node_key: "callback",
+    },
+  },
+  {
+    id: "cn3",
+    flow_id: "flow-2",
+    node_key: "callback",
+    node_type: "trigger_callback",
+    config: { service_var: "service" },
+  },
+];
+
+describe("dispatchInboundToFlows — trigger_callback node", () => {
+  it("queues the AI call-back, tagged 'flow_qualified', once the flow reaches the node", async () => {
+    h.state.flows = [CALLBACK_FLOW];
+    h.state.nodes = CALLBACK_NODES;
+    // An active run already suspended at the collect_input node,
+    // waiting on the customer's answer to "What service are you
+    // after?" — this reply is what advances it into trigger_callback.
+    h.state.activeRuns = [
+      {
+        id: "run-1",
+        flow_id: "flow-2",
+        account_id: "acct-1",
+        user_id: "u-1",
+        contact_id: "ct-1",
+        conversation_id: "cv-1",
+        status: "active",
+        current_node_key: "ask",
+        transition_seq: 1,
+        last_prompt_message_id: "m0",
+        vars: {},
+      },
+    ];
+
+    const result = await dispatch({
+      kind: "text",
+      text: "Ceramic coating",
+      meta_message_id: "m1",
+    });
+
+    expect(result.consumed).toBe(true);
+    expect(mockOnNewLead).toHaveBeenCalledTimes(1);
+    expect(mockOnNewLead).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        accountId: "acct-1",
+        contactId: "ct-1",
+        source: "flow_qualified",
+        service: "Ceramic coating",
+      }),
+    );
+  });
+
+  it("still completes the run even if the call-back pipeline throws", async () => {
+    h.state.flows = [CALLBACK_FLOW];
+    h.state.nodes = CALLBACK_NODES;
+    h.state.activeRuns = [
+      {
+        id: "run-1",
+        flow_id: "flow-2",
+        account_id: "acct-1",
+        user_id: "u-1",
+        contact_id: "ct-1",
+        conversation_id: "cv-1",
+        status: "active",
+        current_node_key: "ask",
+        transition_seq: 1,
+        last_prompt_message_id: "m0",
+        vars: {},
+      },
+    ];
+    mockOnNewLead.mockRejectedValueOnce(new Error("callback pipeline down"));
+
+    const result = await dispatch({
+      kind: "text",
+      text: "Detailing",
+      meta_message_id: "m1",
+    });
+
+    // Best-effort: a failed call-back trigger must never surface as a
+    // failed message/run.
+    expect(result.consumed).toBe(true);
+    expect(mockOnNewLead).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes no service context when service_var is unset", async () => {
+    h.state.flows = [CALLBACK_FLOW];
+    h.state.nodes = [
+      CALLBACK_NODES[0],
+      CALLBACK_NODES[1],
+      { ...CALLBACK_NODES[2], config: {} },
+    ];
+    h.state.activeRuns = [
+      {
+        id: "run-1",
+        flow_id: "flow-2",
+        account_id: "acct-1",
+        user_id: "u-1",
+        contact_id: "ct-1",
+        conversation_id: "cv-1",
+        status: "active",
+        current_node_key: "ask",
+        transition_seq: 1,
+        last_prompt_message_id: "m0",
+        vars: {},
+      },
+    ];
+
+    await dispatch({
+      kind: "text",
+      text: "Whatever",
+      meta_message_id: "m1",
+    });
+
+    expect(mockOnNewLead).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ service: null }),
+    );
   });
 });

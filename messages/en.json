@@ -1555,6 +1555,8 @@
         "varKeyHelp": "Interpolate in downstream prompts and handoff notes with",
         "advanceAfterCapture": "After capturing, advance to",
         "internalNote": "Internal note (for the agent picking up)",
+      "triggerCallbackServiceVar": "Context variable (optional)",
+      "triggerCallbackHelp": "Ends the flow by queuing the account's AI call-back pipeline (WhatsApp notice, then a call) for this contact — reaching this node IS the consent, so put it after a Yes/No buttons node where the person agreed to be called. Needs 'Qualified via flow' switched on in Settings > Call-backs.",
         "endNodeHelp": "Terminal node. When the runner reaches this node the run is marked complete. No config needed.",
         "bodyText": "Body text",
         "footerText": "Footer (optional, 60 chars)",
@@ -1653,6 +1655,10 @@
           "label": "Handoff to agent",
           "blurb": "Hands the conversation to a human"
         },
+        "trigger_callback": {
+          "label": "Trigger AI call-back",
+          "blurb": "Sends the call-back WhatsApp notice, then an AI call"
+        },
         "end": {
           "label": "End",
           "blurb": "Ends the flow"
@@ -1696,7 +1702,8 @@
       "modeAdd": "Add",
       "modeRemove": "Remove",
       "tagPicked": "{mode} tag {tag}…",
-      "tagNone": "{mode} tag (none picked)"
+      "tagNone": "{mode} tag (none picked)",
+      "callbackWithContext": "→ vars.{var} as call context"
     },
     "header": {
       "backToFlows": "Back to Flows",
@@ -4212,7 +4219,8 @@
       "facebook_lead_ad": "Facebook lead ads",
       "website": "Website form",
       "google_lead_form": "Google lead forms",
-      "instagram": "Instagram chats"
+      "instagram": "Instagram chats",
+      "flow_qualified": "Qualified via flow"
     },
     "hoursTitle": "Calling hours",
     "hoursHint": "Calls are only placed inside these hours. A lead outside them waits for the next morning.",

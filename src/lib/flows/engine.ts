@@ -43,6 +43,7 @@ import { decideFallback, resolveFallbackPolicy } from "./fallback";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
+import { onNewLead } from "@/lib/callbacks/new-lead";
 import {
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
@@ -58,6 +59,7 @@ import {
   type SendMessageNodeConfig,
   type SetTagNodeConfig,
   type StartNodeConfig,
+  type TriggerCallbackNodeConfig,
   type KeywordTriggerConfig,
   AUTO_ADVANCING_NODE_TYPES,
   MAX_NODES_PER_ADVANCE,
@@ -221,7 +223,7 @@ export function isSuspending(node_type: string): boolean {
 
 /** Nodes that end the run. */
 export function isTerminal(node_type: string): boolean {
-  return node_type === "handoff" || node_type === "end";
+  return node_type === "handoff" || node_type === "trigger_callback" || node_type === "end";
 }
 
 /**
@@ -554,6 +556,47 @@ async function executeHandoff(
     assigned_to: cfg.assign_to ?? null,
   });
   await endRun(db, run.id, "handed_off", "handoff_node");
+}
+
+/**
+ * Queues the AI call-back for this run's contact — the flow having
+ * reached this node IS the signal that the person explicitly
+ * consented (a prior Yes/No buttons node, typically), so this always
+ * calls onNewLead; the per-account 'flow_qualified' on/off switch and
+ * fallback-to-plain-welcome-message behaviour live inside onNewLead
+ * itself, same as every other call-back trigger site in the app.
+ * Best-effort: a failure here must never prevent the run from ending
+ * cleanly.
+ */
+async function executeTriggerCallback(
+  db: AdminClient,
+  run: FlowRunRow,
+  node: FlowNodeRow,
+): Promise<void> {
+  const cfg = node.config as unknown as TriggerCallbackNodeConfig;
+  const serviceValue = cfg.service_var ? run.vars[cfg.service_var] : undefined;
+  const service = typeof serviceValue === "string" ? serviceValue : null;
+
+  if (run.contact_id) {
+    try {
+      await onNewLead(db, {
+        accountId: run.account_id,
+        contactId: run.contact_id,
+        source: "flow_qualified",
+        service,
+      });
+    } catch (err) {
+      console.error(
+        "[flows] trigger_callback node failed:",
+        err instanceof Error ? err.message : err,
+      );
+    }
+  }
+  await logEvent(db, run.id, "completed", node.node_key, {
+    reason: "trigger_callback_node",
+    service,
+  });
+  await endRun(db, run.id, "completed", "trigger_callback_node");
 }
 
 /**
@@ -913,6 +956,10 @@ async function advanceFromNodeKey(
     if (node.node_type === "handoff") {
       await executeHandoff(db, run, node);
       return { outcome: "handed_off" };
+    }
+    if (node.node_type === "trigger_callback") {
+      await executeTriggerCallback(db, run, node);
+      return { outcome: "completed" };
     }
     if (node.node_type === "end") {
       await logEvent(db, run.id, "completed", node.node_key);
