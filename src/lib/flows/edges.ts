@@ -140,6 +140,7 @@ export function deriveCanvasEdges(nodes: BuilderNode[]): CanvasEdge[] {
 
       case "handoff":
       case "end":
+      case "trigger_callback":
         // Terminal nodes — no outgoing edges.
         break;
     }
@@ -228,6 +229,7 @@ export function outgoingSlots(node: BuilderNode): OutgoingSlot[] {
 
     case "handoff":
     case "end":
+    case "trigger_callback":
       return [];
   }
 }
@@ -312,6 +314,7 @@ export function applyEdgeConnection(
 
     case "handoff":
     case "end":
+    case "trigger_callback":
       return null;
   }
 }
@@ -406,6 +409,7 @@ function patchedConfigWithoutKey(
 
     case "handoff":
     case "end":
+    case "trigger_callback":
       return null;
   }
 }
