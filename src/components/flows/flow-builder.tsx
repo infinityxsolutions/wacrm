@@ -590,6 +590,7 @@ function AddNodeButton({ onAdd, t }: { onAdd: (type: NodeType) => void; t: Retur
     'condition',
     'set_tag',
     'handoff',
+    'trigger_callback',
     'end',
   ];
   return (
