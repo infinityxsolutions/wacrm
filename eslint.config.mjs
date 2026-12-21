@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Vendored minified opus-recorder encoder worker (served statically).
     "public/opus/**",
+    // Marketing material (ad creatives and their Playwright screenshot
+    // helper), not app code.
+    "docs/growth/**",
   ]),
 ]);
 
