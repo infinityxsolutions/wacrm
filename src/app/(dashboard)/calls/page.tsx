@@ -55,74 +55,91 @@ export default function CallsPage() {
 
   const [dialNumber, setDialNumber] = useState("");
   const [search, setSearch] = useState("");
-  const [contacts, setContacts] = useState<Contact[]>([]);
-  const [loadingContacts, setLoadingContacts] = useState(false);
-  const [tasks, setTasks] = useState<CallTask[]>([]);
-  const [loadingTasks, setLoadingTasks] = useState(true);
   const [completingId, setCompletingId] = useState<string | null>(null);
 
   const [recentCalls, setRecentCalls] = useState<RecentCall[]>([]);
   const [selectedCallId, setSelectedCallId] = useState<string | null>(null);
 
-  const loadRecentCalls = useCallback(async () => {
+  // Fetched results remember which account / query they belong to, so the
+  // loading flags are derived during render instead of being set
+  // synchronously inside the effects (react-hooks/set-state-in-effect).
+  // `undefined` = nothing fetched yet, so the reminders list starts loading.
+  const [taskResult, setTaskResult] = useState<{ accountId: string | undefined; rows: CallTask[] }>({
+    accountId: undefined,
+    rows: [],
+  });
+  const [contactResult, setContactResult] = useState<{ query: string; rows: Contact[] }>({
+    query: "",
+    rows: [],
+  });
+
+  useEffect(() => {
     if (!accountId) return;
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("calls")
-      .select(
-        "id, direction, status, created_at, duration_seconds, ai_transcript, pstn_number, contact:contacts(id, name, phone)",
-      )
-      .eq("account_id", accountId)
-      .order("created_at", { ascending: false })
-      .limit(30);
-    setRecentCalls((data as unknown as RecentCall[]) ?? []);
+    let cancelled = false;
+    (async () => {
+      const supabase = createClient();
+      const { data } = await supabase
+        .from("calls")
+        .select(
+          "id, direction, status, created_at, duration_seconds, ai_transcript, pstn_number, contact:contacts(id, name, phone)",
+        )
+        .eq("account_id", accountId)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (!cancelled) setRecentCalls((data as unknown as RecentCall[]) ?? []);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [accountId]);
 
   useEffect(() => {
-    loadRecentCalls();
-  }, [loadRecentCalls]);
-
-  const loadTasks = useCallback(async () => {
     if (!accountId) return;
-    setLoadingTasks(true);
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("tasks")
-      .select("id, title, description, due_at, contact_id, contact:contacts(id, name, phone)")
-      .eq("account_id", accountId)
-      .eq("status", "open")
-      .in("source", ["call_missed", "call_callback_request"])
-      .order("due_at", { ascending: true, nullsFirst: true })
-      .limit(50);
-    setTasks((data as unknown as CallTask[]) ?? []);
-    setLoadingTasks(false);
+    let cancelled = false;
+    (async () => {
+      const supabase = createClient();
+      const { data } = await supabase
+        .from("tasks")
+        .select("id, title, description, due_at, contact_id, contact:contacts(id, name, phone)")
+        .eq("account_id", accountId)
+        .eq("status", "open")
+        .in("source", ["call_missed", "call_callback_request"])
+        .order("due_at", { ascending: true, nullsFirst: true })
+        .limit(50);
+      if (!cancelled) setTaskResult({ accountId, rows: (data as unknown as CallTask[]) ?? [] });
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [accountId]);
 
-  useEffect(() => {
-    loadTasks();
-  }, [loadTasks]);
+  const tasks = taskResult.rows;
+  const loadingTasks = taskResult.accountId !== accountId;
+
+  const query = search.trim();
+  const searchActive = Boolean(accountId) && query.length >= 2;
 
   useEffect(() => {
-    if (!accountId) return;
-    const q = search.trim();
-    if (q.length < 2) {
-      setContacts([]);
-      return;
-    }
-    setLoadingContacts(true);
-    const supabase = createClient();
+    if (!accountId || query.length < 2) return;
+    let cancelled = false;
     const handle = setTimeout(async () => {
+      const supabase = createClient();
       const { data } = await supabase
         .from("contacts")
         .select("*")
         .eq("account_id", accountId)
-        .or(`name.ilike.%${q}%,phone.ilike.%${q}%`)
+        .or(`name.ilike.%${query}%,phone.ilike.%${query}%`)
         .limit(20);
-      setContacts((data as Contact[]) ?? []);
-      setLoadingContacts(false);
+      if (!cancelled) setContactResult({ query, rows: (data as Contact[]) ?? [] });
     }, 300);
-    return () => clearTimeout(handle);
-  }, [search, accountId]);
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+    };
+  }, [query, accountId]);
+
+  const contacts = searchActive && contactResult.query === query ? contactResult.rows : [];
+  const loadingContacts = searchActive && contactResult.query !== query;
 
   const markDone = useCallback(
     async (taskId: string) => {
@@ -135,7 +152,7 @@ export default function CallsPage() {
       if (error) {
         toast.error(t("markDoneFailed"));
       } else {
-        setTasks((prev) => prev.filter((task) => task.id !== taskId));
+        setTaskResult((prev) => ({ ...prev, rows: prev.rows.filter((task) => task.id !== taskId) }));
       }
       setCompletingId(null);
     },
