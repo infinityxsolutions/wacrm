@@ -12,7 +12,7 @@ import { placeCall, PlivoApiError } from '@/lib/plivo/client'
  *
  * This is a BRIDGED call, not the AI voice agent: Plivo rings the
  * agent's own phone first (profiles.bridge_phone_number — see
- * 107_agent_bridge_phone.sql), and only once the agent actually
+ * 111_agent_bridge_phone.sql), and only once the agent actually
  * answers does src/app/api/plivo/bridge/[id]/route.ts dial the
  * contact and bridge the two legs together. An agent pressing Call
  * wants to talk to the customer themselves, not have the AI answer

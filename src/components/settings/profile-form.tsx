@@ -314,7 +314,7 @@ export function ProfileForm() {
             )}
           </div>
 
-          {/* Bridge phone — used for manual calling, see 107_agent_bridge_phone.sql */}
+          {/* Bridge phone — used for manual calling, see 111_agent_bridge_phone.sql */}
           <div className="space-y-2">
             <Label htmlFor="profile-bridge-phone" className="text-foreground">
               {t('bridgePhone')}

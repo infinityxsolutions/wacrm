@@ -27,7 +27,7 @@ interface Profile {
   email: string;
   avatar_url: string | null;
   role: string | null;
-  /** Agent's own phone (E.164) for bridged manual calling — see 107_agent_bridge_phone.sql. */
+  /** Agent's own phone (E.164) for bridged manual calling — see 111_agent_bridge_phone.sql. */
   bridge_phone_number: string | null;
   /**
    * Opted-in beta feature keys for this account. No current feature
