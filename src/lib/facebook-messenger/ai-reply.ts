@@ -16,6 +16,7 @@ import { generateReply } from '@/lib/ai/generate'
 import { logAiUsage } from '@/lib/ai/usage'
 import { getEntitlements, remaining } from '@/lib/billing/entitlements'
 import type { ChatMessage } from '@/lib/ai/types'
+import { MESSENGER_ASK_PHONE } from './lead'
 
 const HISTORY_TURNS = 10
 
@@ -38,7 +39,7 @@ export async function maybeAutoReplyMessenger(args: {
 
   const { data: convo } = await db
     .from('messenger_conversations')
-    .select('ai_autoreply_disabled')
+    .select('ai_autoreply_disabled, contact_id')
     .eq('id', conversationId)
     .maybeSingle()
   if (convo?.ai_autoreply_disabled) return null
@@ -61,7 +62,8 @@ export async function maybeAutoReplyMessenger(args: {
   const knowledge = await retrieveKnowledge(db, accountId, config, customerText)
   const systemPrompt =
     buildSystemPrompt({ userPrompt: config.systemPrompt, mode: 'auto_reply', knowledge }) +
-    '\n\nThis conversation is a Facebook Messenger DM, not WhatsApp — keep the same tone and length guidance.'
+    '\n\nThis conversation is a Facebook Messenger DM, not WhatsApp — keep the same tone and length guidance.' +
+    (convo?.contact_id ? '' : `\n${MESSENGER_ASK_PHONE}`)
 
   const { text, handoff, knowledgeGap, usage } = await generateReply({ config, systemPrompt, messages })
 

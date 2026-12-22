@@ -2407,6 +2407,22 @@
       "textPlaceholder": "삽입할 메시지 텍스트",
       "cancel": "취소",
       "save": "저장"
+    },
+    "leadPipeline": {
+      "title": "파이프라인으로 들어오는 리드",
+      "description": "새 리드마다 거래를 열고, 대화가 진행되면 AI가 단계를 옮기게 합니다.",
+      "facebookLabel": "Facebook 리드가 거래를 여는 위치",
+      "facebookHint": "리드 광고, 전화번호를 공유한 Messenger 대화, 페이지 댓글(AI가 댓글 작성자를 Messenger로 안내)에 사용됩니다.",
+      "facebookNotConnected": "먼저 통합에서 Facebook 페이지를 연결하세요.",
+      "noDeal": "거래를 열지 않음",
+      "aiLabel": "WhatsApp 및 Messenger AI가 거래를 옮길 수 있는 단계",
+      "aiHint": "예약된 상담처럼 AI가 대화로 판단할 수 있는 단계만 선택하세요. 나머지는 팀에 맡기세요.",
+      "aiNotConfigured": "먼저 AI 에이전트를 설정하세요.",
+      "instagramNote": "Instagram 리드는 Instagram AI 페이지에서 설정한 파이프라인을 사용합니다. 새 WhatsApp 대화는 자동화로 거래를 엽니다.",
+      "save": "저장",
+      "saving": "저장 중...",
+      "saved": "리드 파이프라인을 저장했습니다",
+      "saveFailed": "리드 파이프라인을 저장하지 못했습니다"
     }
   },
   "SignupPage": {

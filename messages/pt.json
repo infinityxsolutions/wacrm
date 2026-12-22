@@ -2407,6 +2407,22 @@
       "textPlaceholder": "O texto da mensagem a inserir",
       "cancel": "Cancelar",
       "save": "Salvar"
+    },
+    "leadPipeline": {
+      "title": "Leads no seu funil",
+      "description": "Abra um negócio para cada novo lead e deixe a IA movê-lo conforme a conversa avança.",
+      "facebookLabel": "Leads do Facebook abrem um negócio em",
+      "facebookHint": "Usado para anúncios de cadastro, chats do Messenger depois que a pessoa compartilha o telefone e comentários da página (a IA convida quem comenta para o Messenger).",
+      "facebookNotConnected": "Primeiro conecte uma página do Facebook em Integrações.",
+      "noDeal": "Não abrir negócio",
+      "aiLabel": "Etapas para as quais a IA do WhatsApp e do Messenger pode mover um negócio",
+      "aiHint": "Marque só etapas que a IA consegue avaliar por um chat, como uma consulta agendada. Deixe o resto para a sua equipe.",
+      "aiNotConfigured": "Primeiro configure o agente de IA.",
+      "instagramNote": "Leads do Instagram usam o funil definido na página de IA do Instagram. Novos chats do WhatsApp abrem um negócio por uma automação.",
+      "save": "Salvar",
+      "saving": "Salvando...",
+      "saved": "Funil salvo",
+      "saveFailed": "Não foi possível salvar o funil"
     }
   },
   "SignupPage": {

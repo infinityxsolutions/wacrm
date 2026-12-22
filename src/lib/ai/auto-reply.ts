@@ -21,7 +21,8 @@ import { loadBookingContext } from '@/lib/appointments/context'
 import { findFloorBreach, formatRupees, renderPriceList } from '@/lib/pricing/negotiate'
 import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
 import { checkReplyPrices, describeUnlisted, extractAmounts } from '@/lib/instagram/price-guard'
-import { readAgenticReply, runQualificationActions, withQualification } from './agentic-reply'
+import { loadAllowedStages, readAgenticReply, runQualificationActions, withQualification } from './agentic-reply'
+import { EMPTY_MENU } from '@/lib/agent/menu'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -162,7 +163,9 @@ export async function dispatchInboundToAiReply(
     // below differs from the plain-text path.
     const qualFields = await loadQualificationFields(db, accountId).catch(() => [] as QualField[])
     const booking = await loadBookingContext(db, accountId, contactId).catch(() => null)
-    const agentic = qualFields.length > 0 || booking !== null
+    // Stages the owner lets the AI move this lead's deal into (Settings → Deals).
+    const menu = await loadAllowedStages(db, accountId).catch(() => EMPTY_MENU)
+    const agentic = qualFields.length > 0 || booking !== null || menu.stages.length > 0
 
     // The owner's price list, read with the service-role client. Only the list prices reach
     // the model; the private minimums stay in code and are used to check the reply below.
@@ -177,7 +180,7 @@ export async function dispatchInboundToAiReply(
     if (priceList) systemPrompt = `${systemPrompt}\n\n${priceList}`
     if (agentic) {
       const state = await loadLeadQualification(db, accountId, contactId).catch(() => EMPTY_QUALIFICATION)
-      systemPrompt = withQualification(systemPrompt, qualFields, state, booking)
+      systemPrompt = withQualification(systemPrompt, qualFields, state, booking, menu)
     }
 
     const generated = await generateReply({
@@ -189,7 +192,7 @@ export async function dispatchInboundToAiReply(
     let text = generated.text
     let handoff = generated.handoff
     if (agentic) {
-      const outcome = readAgenticReply(generated.text, generated.handoff, qualFields, booking)
+      const outcome = readAgenticReply(generated.text, generated.handoff, qualFields, booking, menu)
       text = outcome.text
       handoff = outcome.handoff
       const ran = await runQualificationActions(db, {

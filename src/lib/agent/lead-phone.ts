@@ -32,3 +32,21 @@ export function leadNameFrom(username: string | null): string | null {
   const cleaned = username.replace(/[._]+/g, ' ').replace(/\d+/g, ' ').trim()
   return cleaned ? cleaned.slice(0, 100) : null
 }
+
+/**
+ * Find one phone number inside a longer message ("my number is 98765 43210, call after 6").
+ * Each digit run that looks like a phone is read with parseLeadPhone; the result is returned
+ * only when the message holds exactly one distinct number, so a price, a date or two numbers
+ * never become a contact by mistake.
+ */
+export function findPhoneInMessage(raw: string, defaultCountryCode = '91'): string | null {
+  if (!raw) return null
+  const whole = parseLeadPhone(raw, defaultCountryCode)
+  if (whole) return whole
+  const found = new Set<string>()
+  for (const m of raw.matchAll(/\+?\d[\d\s().-]{6,18}\d/g)) {
+    const p = parseLeadPhone(m[0], defaultCountryCode)
+    if (p) found.add(p)
+  }
+  return found.size === 1 ? [...found][0] : null
+}
