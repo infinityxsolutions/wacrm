@@ -4,6 +4,7 @@ import {
   parseCarDetailingAnswers,
 } from './car-detailing'
 import { buildNicheSetup, parseNicheAnswers, type NichePack } from './niche-pack'
+import { dentalClinicPack } from './packs/dental-clinic'
 import { retailPack } from './packs/retail'
 import type { AutopilotSetup, ValidationResult } from './types'
 
@@ -13,7 +14,7 @@ import type { AutopilotSetup, ValidationResult } from './types'
 // ============================================================
 
 /** The niche packs built on the shared engine (car detailing keeps its own form). */
-export const NICHE_PACKS: NichePack[] = [retailPack]
+export const NICHE_PACKS: NichePack[] = [retailPack, dentalClinicPack]
 
 export const DEFAULT_PACK = CAR_DETAILING_PACK
 
