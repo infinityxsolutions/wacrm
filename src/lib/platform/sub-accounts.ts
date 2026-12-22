@@ -1,7 +1,7 @@
 // ============================================================
 // Sub-accounts: a business the platform owner creates under their own
 // login (no separate sign-up), optionally copying another business's
-// setup. The database function `create_sub_account` (migration 111) does
+// setup. The database function `create_sub_account` (migration 112) does
 // the work in one transaction; this module validates the request so the
 // route stays thin and the rules are unit-testable.
 // ============================================================
