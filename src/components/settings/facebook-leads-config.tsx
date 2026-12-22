@@ -84,7 +84,17 @@ export function FacebookLeadsConfig() {
       }
       setConfig(data.config);
       setPageAccessToken('');
-      toast.success('Leads from Meta Ads settings saved');
+      const sub = data.subscription as { ok: boolean; fields: string[]; error?: string } | undefined;
+      if (sub && !sub.ok) {
+        toast.warning(
+          `Settings saved, but Meta did not subscribe this Page to ${sub.fields.join(', ')}: ${sub.error}. Leads, messages and comments will not arrive until this works. Check that the token has pages_manage_metadata, then save again.`,
+          { duration: 15000 },
+        );
+      } else if (sub) {
+        toast.success(`Settings saved. Page subscribed to ${sub.fields.join(', ')}.`);
+      } else {
+        toast.success('Leads from Meta Ads settings saved');
+      }
     } catch {
       toast.error('Failed to save settings');
     } finally {
@@ -109,12 +119,13 @@ export function FacebookLeadsConfig() {
 
       <Alert>
         <Megaphone className="h-4 w-4" />
-        <AlertTitle>Meta App Review required</AlertTitle>
+        <AlertTitle>Page Access Token</AlertTitle>
         <AlertDescription>
-          The Page Access Token needs the <code>leads_retrieval</code> permission, which needs Meta
-          App Review approval on a live app — this is a step only you can complete in Meta Business
-          Suite / developers.facebook.com. Once approved, generate a long-lived Page Access Token for
-          the connected Page and paste it below.
+          Use a Page token that never expires (from a system user token with expiry Never). It needs{' '}
+          <code>pages_manage_metadata</code>, <code>pages_read_engagement</code> and{' '}
+          <code>leads_retrieval</code>, plus <code>pages_messaging</code> for Messenger and{' '}
+          <code>pages_manage_engagement</code> for comment replies. Saving subscribes the Page to the
+          webhooks it needs automatically.
         </AlertDescription>
       </Alert>
 

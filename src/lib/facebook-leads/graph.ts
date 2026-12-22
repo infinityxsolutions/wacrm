@@ -33,6 +33,45 @@ async function graphFetch(path: string, accessToken: string): Promise<unknown> {
   return body
 }
 
+/**
+ * Which Page webhook fields GrowthXAi needs, from the features switched on.
+ * Lead Ads is always on for a connected Page.
+ */
+export function pageWebhookFields(opts: { messengerEnabled: boolean; commentsAiEnabled: boolean }): string[] {
+  const fields = ['leadgen']
+  if (opts.messengerEnabled) fields.push('messages', 'messaging_postbacks')
+  if (opts.commentsAiEnabled) fields.push('feed')
+  return fields
+}
+
+export type PageSubscriptionResult = { ok: true; fields: string[] } | { ok: false; fields: string[]; error: string }
+
+/**
+ * Subscribe the GrowthXAi app to a Page's webhooks
+ * (POST /{page-id}/subscribed_apps). Without this, Meta never sends the
+ * Page's leads, messages or comments, even with a valid token. Needs
+ * pages_manage_metadata on the Page token. Never throws: the caller saves
+ * the settings either way and shows the result.
+ */
+export async function subscribePageWebhooks(
+  pageId: string,
+  accessToken: string,
+  fields: string[],
+): Promise<PageSubscriptionResult> {
+  try {
+    const url = `${GRAPH_BASE}/${pageId}/subscribed_apps?${new URLSearchParams({
+      subscribed_fields: fields.join(','),
+      access_token: accessToken,
+    })}`
+    const res = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(15000) })
+    const body = (await res.json().catch(() => ({}))) as { success?: boolean; error?: { message?: string } }
+    if (res.ok && body.success === true) return { ok: true, fields }
+    return { ok: false, fields, error: body.error?.message ?? `Meta returned ${res.status}` }
+  } catch {
+    return { ok: false, fields, error: 'Could not reach Meta' }
+  }
+}
+
 /** Used by the Settings "Test connection" button. */
 export async function verifyPageAccessToken(pageId: string, accessToken: string): Promise<{ name: string }> {
   const data = (await graphFetch(`/${pageId}?fields=name`, accessToken)) as { name?: string }

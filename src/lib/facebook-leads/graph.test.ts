@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchLead, GraphApiError } from './graph'
+import { fetchLead, GraphApiError, pageWebhookFields, subscribePageWebhooks } from './graph'
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body })
 const fail = (status: number, message: string) => ({ ok: false, status, json: async () => ({ error: { message } }) })
@@ -59,5 +59,41 @@ describe('fetchLead', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ id: 'L4', campaign_name: 'x'.repeat(500) })))
     const lead = await fetchLead('L4', 'tok')
     expect(lead.campaignName).toHaveLength(300)
+  })
+})
+
+describe('pageWebhookFields', () => {
+  it('always includes leadgen and adds fields for the features switched on', () => {
+    expect(pageWebhookFields({ messengerEnabled: false, commentsAiEnabled: false })).toEqual(['leadgen'])
+    expect(pageWebhookFields({ messengerEnabled: true, commentsAiEnabled: true })).toEqual([
+      'leadgen',
+      'messages',
+      'messaging_postbacks',
+      'feed',
+    ])
+  })
+})
+
+describe('subscribePageWebhooks', () => {
+  it('posts the fields to the Page and reports success', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok({ success: true }))
+    vi.stubGlobal('fetch', fetchMock)
+    const r = await subscribePageWebhooks('123', 'tok', ['leadgen', 'feed'])
+    expect(r).toEqual({ ok: true, fields: ['leadgen', 'feed'] })
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toContain('/123/subscribed_apps')
+    expect(decodeURIComponent(url)).toContain('subscribed_fields=leadgen,feed')
+    expect(init.method).toBe('POST')
+  })
+
+  it("returns Meta's error instead of throwing", async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail(403, '(#200) Requires pages_manage_metadata permission')))
+    const r = await subscribePageWebhooks('123', 'tok', ['leadgen'])
+    expect(r).toEqual({ ok: false, fields: ['leadgen'], error: '(#200) Requires pages_manage_metadata permission' })
+  })
+
+  it('survives a network failure', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    expect(await subscribePageWebhooks('123', 'tok', ['leadgen'])).toMatchObject({ ok: false, error: 'Could not reach Meta' })
   })
 })

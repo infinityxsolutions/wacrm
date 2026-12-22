@@ -10,6 +10,7 @@ import { pickServiceFromFields } from '@/lib/first-touch/first-touch'
 import { onNewLead } from '@/lib/callbacks/new-lead'
 import { handleFeedChange } from '@/lib/facebook-comments/handle'
 import type { FeedValue } from '@/lib/facebook-comments/comment'
+import { handleMessagingEvents, type MessagingEvent } from '@/lib/facebook-messenger/inbound'
 
 /**
  * Meta's Page-level webhook verification handshake (same `hub.mode` /
@@ -46,7 +47,9 @@ interface LeadgenChange {
 }
 interface LeadgenEntry {
   id: string // page id
-  changes: LeadgenChange[]
+  changes?: LeadgenChange[]
+  /** Messenger messages: Meta sends every Page event to this one callback URL. */
+  messaging?: MessagingEvent[]
 }
 
 export async function POST(request: Request) {
@@ -87,6 +90,9 @@ export async function POST(request: Request) {
         console.error('[facebook-leads/webhook] failed to process lead', change.value?.leadgen_id, err)
       }
     }
+    // Messenger messages arrive here too (this is the app's one Page callback URL).
+    // Handled only when Messenger is switched on for this Page.
+    await handleMessagingEvents(entry.id, entry.messaging, 'facebook-leads/webhook')
   }
 
   return NextResponse.json({ status: 'ok' })
