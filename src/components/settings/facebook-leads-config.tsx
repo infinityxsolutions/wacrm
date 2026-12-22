@@ -121,7 +121,7 @@ export function FacebookLeadsConfig() {
         <Megaphone className="h-4 w-4" />
         <AlertTitle>Page Access Token</AlertTitle>
         <AlertDescription>
-          Use a Page token that never expires (from a system user token with expiry Never). It needs{' '}
+          Paste a system user token (expiry Never) or the Page&apos;s own token: on Save, GrowthXAi fetches the Page token from Meta and stores that. It needs{' '}
           <code>pages_manage_metadata</code>, <code>pages_read_engagement</code> and{' '}
           <code>leads_retrieval</code>, plus <code>pages_messaging</code> for Messenger and{' '}
           <code>pages_manage_engagement</code> for comment replies. Saving subscribes the Page to the
@@ -237,9 +237,10 @@ export function FacebookLeadsConfig() {
             <CardTitle>Meta webhook setup</CardTitle>
             <CardDescription>
               In developers.facebook.com → your app → Webhooks, subscribe the <strong>Page</strong>{' '}
-              product to the <code>leadgen</code> field (and the <code>feed</code> field for AI comment replies) with this callback URL. This is one
-              app-wide subscription — every connected Page&apos;s leads arrive here, routed to the
-              right account by Page ID.
+              product to <code>leadgen</code>, <code>messages</code>, <code>messaging_postbacks</code>{' '}
+              and <code>feed</code> with this one callback URL. Meta allows a single Page callback URL
+              per app, so leads, Messenger messages and comments for every connected Page all arrive
+              here and are routed to the right account by Page ID.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -251,15 +252,6 @@ export function FacebookLeadsConfig() {
               Verify Token: whatever is set as <code>FACEBOOK_LEADS_VERIFY_TOKEN</code> on the
               server (ask whoever deployed this for the value, or set your own and redeploy).
             </p>
-            {messengerEnabled && (
-              <div className="space-y-1 border-t pt-3">
-                <Label className="text-xs text-muted-foreground">
-                  Messenger callback URL — subscribe the Page product&apos;s <code>messages</code>{' '}
-                  field to this one too (same verify token)
-                </Label>
-                <Input readOnly value={config.messengerWebhookUrl} className="font-mono text-xs" />
-              </div>
-            )}
           </CardContent>
         </Card>
       )}
