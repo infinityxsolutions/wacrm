@@ -7,7 +7,7 @@ GrowthXAi is a multi-tenant WhatsApp, Instagram and Facebook CRM with a controll
 
 - Main client account: **Gloss Garage** (car detailing, Facebook Page 1834543266795457). The user's own business is Adonai Digitals.
 - One Meta app (GrowthXAi, App ID 1194508892671090) serves all accounts. Meta app review is done.
-- Say "detailing studio", never "clinic", in anything user-facing.
+- For Gloss Garage, say "detailing studio", never "clinic", in anything user-facing. (Dentix, a dental clinic, is a separate sub-account where "clinic" is correct.)
 - Contact details used in sales material: shyam@adonaidigitals.com, +91 88865 54446.
 
 ## How I (the user) want you to work
@@ -18,7 +18,7 @@ GrowthXAi is a multi-tenant WhatsApp, Instagram and Facebook CRM with a controll
 - AI call rules I approved: message first with the reason and benefit; the call opens by saying it is an AI; call only people who gave a number; hours about 9am to 8pm; there is an opt-out; quote only from the price list and knowledge base; never go below the private minimum price.
 
 ## Rules of the codebase
-- Migrations are additive and numbered. `main` has everything through **109**. The next free number is 110. Never edit a shipped migration.
+- Migrations are additive and numbered. `main` has everything through **112** (112 = sub-accounts). The next free number is 113. Check `ls supabase/migrations` before picking a number: another branch may have taken it. Never edit a shipped migration.
 - **Every new table needs explicit GRANTs** (`GRANT ... TO authenticated` matching the policies, `GRANT ALL ... TO service_role`). This Supabase project does not auto-grant. Missing grants broke a whole page once.
 - Every new account-scoped table must also be added to `redeem_invitation` through a new migration. A test (`src/lib/auth/redeem-invitation-migration.test.ts`) enforces it.
 - Do not run the full `071_nurture.sql` again. Its second half overwrites `redeem_invitation` with an old version.
@@ -31,6 +31,7 @@ GrowthXAi is a multi-tenant WhatsApp, Instagram and Facebook CRM with a controll
 Plans: Starter 999, Growth 2,499, Pro 4,999 rupees a month. Launch offer, Growth and Pro only: **Start** = 2,500 setup fee, first 2 months free, then monthly or yearly. **Best value** = yearly up front (24,990 or 49,990), setup free, 14 months. A Start customer going annual within 45 days gets the 2,500 credited. No free trial. Admin has "Record launch offer" (`start growth`, `best pro`, `upgrade growth`, and so on). Razorpay checkout uses payment links and the `payment_link.paid` webhook. It has never run against real Razorpay.
 
 ## What is built (all on main)
+Sub-accounts: Admin console → Add sub-account creates a business under the platform owner's login (no sign-up), optionally copying another business's setup (automations off, flows draft, never keys, contacts or templates); migration 112. Autopilot packs: car detailing, retail, dental clinic.
 Facebook lead ads to contacts; Instagram DMs, comments, story replies, ice-breakers, AI DM agent, AI public comment replies (never in approve-first mode), follow-gate rules; Facebook Page comment replies (off by default, toggle in Facebook Leads settings); WhatsApp inbox and flows; lead qualification questions and score; appointments; first-touch message and nurture follow-ups; funnel analytics; website and Google lead capture; AI call-backs (message, then Plivo call, negotiating between list price and private minimum); price list; plan caps (AI replies, comments, voice minutes); AI control page with a pause-all switch; platform admin; launch offer and Razorpay.
 
 ## State of production

@@ -26,6 +26,7 @@ describe('registry', () => {
   it('knows car detailing and every niche pack', () => {
     expect(PACK_IDS).toContain('car_detailing')
     expect(PACK_IDS).toContain('retail')
+    expect(PACK_IDS).toContain('dental_clinic')
     expect(new Set(PACK_IDS).size).toBe(PACK_IDS.length)
   })
 
@@ -63,7 +64,12 @@ describe.each(NICHE_PACKS.map((p) => [p.id, p] as const))('%s pack', (id, pack) 
     expect(r.value.businessName).toBe('Style Hub')
     expect(r.value.languages).toEqual(['English', 'Telugu'])
     expect(r.value.offerings.map((o) => o.name)).toEqual(['Cotton kurtis', 'Sarees'])
-    expect(r.value.extras).toEqual({ storeType: 'fashion boutique', delivery: 'Across Hyderabad' })
+    // Only this pack's own extra fields are kept, and blanks are dropped.
+    const keys = new Set(pack.extraFields.map((f) => f.key))
+    const expected = Object.fromEntries(
+      Object.entries(base.extras).filter(([k, v]) => keys.has(k) && v !== ''),
+    )
+    expect(r.value.extras).toEqual(expected)
   })
 
   it('grounds the setup in the answers only', () => {
@@ -115,5 +121,45 @@ describe('retail pack rules', () => {
     expect(p).toMatch(/discount/i)
     expect(p).toMatch(/return, exchange or refund/i)
     expect(p).toContain('a fashion boutique')
+  })
+})
+
+describe('dental clinic pack rules', () => {
+  const dental = {
+    ...base,
+    businessName: 'Dentix - The Dental Lounge',
+    offerings: [
+      { name: 'Root canal treatment', price: '₹5,000 – ₹15,000' },
+      { name: 'Dental implants', price: 'from ₹35,000' },
+    ],
+    extras: { consultation: '₹500', emergency: 'By prior phone call', storeType: 'ignored' },
+  }
+
+  it('never lets the assistant act as a dentist', () => {
+    const r = buildPackSetup('dental_clinic', dental)
+    if (!r.ok) throw new Error(r.errors.join())
+    const p = r.value.setup.systemPrompt
+    expect(p).toMatch(/never diagnose/i)
+    expect(p).toMatch(/never recommend, name or dose any medicine/i)
+    expect(p).toMatch(/photo, x-ray or report/i)
+    expect(p).toMatch(/call 108/)
+    expect(p).toMatch(/final cost is confirmed by the dentist/i)
+    expect(p).toMatch(/never confirm an appointment slot yourself/i)
+  })
+
+  it('keeps only dental extras and writes them into the knowledge base', () => {
+    const r = buildPackSetup('dental_clinic', dental)
+    if (!r.ok) throw new Error(r.errors.join())
+    expect(r.value.answers).toMatchObject({ extras: { consultation: '₹500', emergency: 'By prior phone call' } })
+    const kb = r.value.setup.knowledge.map((d) => d.content).join('\n')
+    expect(kb).toContain('₹5,000 – ₹15,000')
+    expect(kb).toContain('Consultation fee and what it includes: ₹500')
+    expect(kb).not.toContain('ignored')
+  })
+
+  it('does not reuse the app-wide appointment_reminder template name', () => {
+    const r = buildPackSetup('dental_clinic', dental)
+    if (!r.ok) throw new Error(r.errors.join())
+    expect(r.value.setup.templates.map((t) => t.name)).not.toContain('appointment_reminder')
   })
 })
