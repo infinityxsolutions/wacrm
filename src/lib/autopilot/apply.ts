@@ -21,6 +21,12 @@ export interface ApplyContext {
   userId: string
   /** GrowthXAi's own AI provider when its key is configured on the server, else null. */
   platformAiProvider: string | null
+  /**
+   * The platform AI's base URL. Required when the provider is
+   * openai_compatible (ai_configs_openai_compatible_base_url_check), the same
+   * rule Agent setup follows.
+   */
+  platformAiBaseUrl?: string | null
   /** Index a knowledge doc for retrieval; failures are reported, not fatal. */
   ingest: (docId: string, content: string) => Promise<void>
 }
@@ -72,7 +78,7 @@ export async function applyAutopilotSetup(
     check('ai_config_update', error)
     agent = 'updated'
   } else if (ctx.platformAiProvider) {
-    const { error } = await db.from('ai_configs').insert({
+    const row: Record<string, unknown> = {
       account_id: accountId,
       created_by: userId,
       use_platform_key: true,
@@ -80,7 +86,9 @@ export async function applyAutopilotSetup(
       system_prompt: setup.systemPrompt,
       is_active: true,
       auto_reply_enabled: false,
-    })
+    }
+    if (ctx.platformAiProvider === 'openai_compatible') row.base_url = ctx.platformAiBaseUrl ?? null
+    const { error } = await db.from('ai_configs').insert(row)
     check('ai_config_insert', error)
     agent = 'created'
   } else {
