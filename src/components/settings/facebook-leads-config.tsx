@@ -145,6 +145,8 @@ export function FacebookLeadsConfig() {
               value={pageId}
               onChange={(e) => setPageId(e.target.value)}
               placeholder="1234567890123456"
+              autoComplete="off"
+              name="facebook-page-id"
               disabled={!canEditSettings}
             />
           </div>
@@ -154,6 +156,12 @@ export function FacebookLeadsConfig() {
               <Input
                 id="fb-page-token"
                 type={showToken ? 'text' : 'password'}
+                // Not a login: stop Chrome filling a saved password in here,
+                // which Meta then rejects as an unparseable token.
+                autoComplete="new-password"
+                name="facebook-page-access-token"
+                data-1p-ignore
+                data-lpignore="true"
                 value={pageAccessToken}
                 onChange={(e) => setPageAccessToken(e.target.value)}
                 placeholder={config ? MASKED_TOKEN : 'Paste the long-lived Page Access Token'}
