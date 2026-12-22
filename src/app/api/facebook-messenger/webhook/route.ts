@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifyMetaWebhookSignature, verifyTokenMatches } from '@/lib/whatsapp/webhook-signature'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
-import { findMessengerAccountByPageId, supabaseAdmin } from '@/lib/facebook-leads/config'
-import { sendMessengerText } from '@/lib/facebook-messenger/send'
-import { maybeAutoReplyMessenger } from '@/lib/facebook-messenger/ai-reply'
-import { isAiPaused } from '@/lib/ai-controls/controls'
+import { handleMessagingEvents, type MessagingEvent } from '@/lib/facebook-messenger/inbound'
 import { handleFeedChange } from '@/lib/facebook-comments/handle'
 import type { FeedValue } from '@/lib/facebook-comments/comment'
 
@@ -30,12 +27,6 @@ export async function GET(request: Request) {
   return new NextResponse(challenge, { status: 200 })
 }
 
-interface MessagingEvent {
-  sender: { id: string }
-  recipient: { id: string }
-  timestamp: number
-  message?: { mid: string; text?: string; is_echo?: boolean }
-}
 interface MessengerEntry {
   id: string // page id
   messaging?: MessagingEvent[]
@@ -69,106 +60,8 @@ export async function POST(request: Request) {
         console.error('[facebook-messenger/webhook] failed to process comment', err)
       }
     }
-    for (const event of entry.messaging ?? []) {
-      // Echoes are Meta reflecting back a message we (or another admin
-      // in Page Inbox) sent — not a new inbound message. Skip them;
-      // our own sends are already recorded at send time.
-      if (!event.message || event.message.is_echo) continue
-      try {
-        await handleInboundMessage(entry.id, event)
-      } catch (err) {
-        console.error('[facebook-messenger/webhook] failed to process message', event.message?.mid, err)
-      }
-    }
+    await handleMessagingEvents(entry.id, entry.messaging, 'facebook-messenger/webhook')
   }
 
   return NextResponse.json({ status: 'ok' })
-}
-
-async function handleInboundMessage(pageId: string, event: MessagingEvent): Promise<void> {
-  const lookup = await findMessengerAccountByPageId(pageId)
-  if (!lookup) return // Messenger not enabled (or not connected) for this Page
-
-  const text = event.message?.text
-  if (!text) return // v1 scope: text only (see migration 078)
-
-  const db = supabaseAdmin()
-  const psid = event.sender.id
-
-  // Idempotency on Meta's own message id, same pattern as every other
-  // webhook in this app.
-  if (event.message?.mid) {
-    const { data: already } = await db
-      .from('messenger_messages')
-      .select('id')
-      .eq('meta_message_id', event.message.mid)
-      .maybeSingle()
-    if (already) return
-  }
-
-  const { data: existingConvo } = await db
-    .from('messenger_conversations')
-    .select('id')
-    .eq('account_id', lookup.accountId)
-    .eq('psid', psid)
-    .maybeSingle()
-
-  let conversationId = existingConvo?.id as string | undefined
-  if (!conversationId) {
-    const { data: created, error } = await db
-      .from('messenger_conversations')
-      .insert({ account_id: lookup.accountId, page_id: pageId, psid, last_message_at: new Date().toISOString() })
-      .select('id')
-      .single()
-    if (error || !created) {
-      console.error('[facebook-messenger/webhook] failed to create conversation', error)
-      return
-    }
-    conversationId = created.id
-  } else {
-    await db
-      .from('messenger_conversations')
-      .update({ last_message_at: new Date().toISOString() })
-      .eq('id', conversationId)
-  }
-  if (!conversationId) return // unreachable in practice; narrows the type below
-
-  await db.from('messenger_messages').insert({
-    conversation_id: conversationId,
-    account_id: lookup.accountId,
-    direction: 'inbound',
-    sender_type: 'customer',
-    text,
-    meta_message_id: event.message?.mid ?? null,
-  })
-
-  if (!lookup.aiEnabled) return
-  // The pause switch stops every autonomous reply, Messenger included.
-  if (await isAiPaused(db, lookup.accountId)) return
-
-  const reply = await maybeAutoReplyMessenger({
-    db,
-    accountId: lookup.accountId,
-    conversationId,
-    customerText: text,
-  })
-  if (!reply) return
-
-  try {
-    const { messageId } = await sendMessengerText({ pageAccessToken: lookup.pageAccessToken, psid, text: reply })
-    await db.from('messenger_messages').insert({
-      conversation_id: conversationId,
-      account_id: lookup.accountId,
-      direction: 'outbound',
-      sender_type: 'bot',
-      text: reply,
-      meta_message_id: messageId,
-    })
-    await db
-      .from('messenger_conversations')
-      .update({ last_message_at: new Date().toISOString() })
-      .eq('id', conversationId)
-  } catch (err) {
-    console.error('[facebook-messenger/webhook] AI reply send failed', err)
-  }
 }

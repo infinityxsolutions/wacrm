@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { ForbiddenError, UnauthorizedError, requireRole, toErrorResponse } from '@/lib/auth/account'
-import { encrypt } from '@/lib/whatsapp/encryption'
-import { verifyPageAccessToken, GraphApiError } from '@/lib/facebook-leads/graph'
+import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
+import { GraphApiError, pageWebhookFields, subscribePageWebhooks, verifyPageAccessToken } from '@/lib/facebook-leads/graph'
 import { supabaseAdmin } from '@/lib/facebook-leads/config'
 
 function toPublicShape(row: {
@@ -58,6 +58,7 @@ export async function POST(req: Request) {
     const db = supabaseAdmin()
 
     let tokenEncrypted: string
+    let tokenPlain: string | null = pageAccessToken || null
     if (pageAccessToken) {
       try {
         await verifyPageAccessToken(pageId, pageAccessToken)
@@ -79,6 +80,11 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Page Access Token is required' }, { status: 400 })
       }
       tokenEncrypted = existing.page_access_token_encrypted
+      try {
+        tokenPlain = decrypt(tokenEncrypted)
+      } catch {
+        tokenPlain = null
+      }
     }
 
     const { error } = await db.from('facebook_leads_config').upsert(
@@ -94,12 +100,21 @@ export async function POST(req: Request) {
     )
     if (error) throw error
 
+    // Subscribe the app to this Page's webhooks so leads, messages and
+    // comments actually arrive. The settings are saved either way; the
+    // result is shown to the user.
+    const fields = pageWebhookFields({ messengerEnabled, commentsAiEnabled })
+    const subscription = tokenPlain
+      ? await subscribePageWebhooks(pageId, tokenPlain, fields)
+      : { ok: false as const, fields, error: 'The saved token could not be read; paste the token again' }
+    if (!subscription.ok) console.error('[facebook-leads/config POST] page subscription failed:', subscription.error)
+
     const { data } = await db
       .from('facebook_leads_config')
       .select('page_id, is_active, messenger_enabled, messenger_ai_enabled, comments_ai_enabled')
       .eq('account_id', accountId)
       .single()
-    return NextResponse.json({ config: toPublicShape(data) })
+    return NextResponse.json({ config: toPublicShape(data), subscription })
   } catch (err) {
     if (err instanceof UnauthorizedError || err instanceof ForbiddenError) return toErrorResponse(err)
     console.error('[facebook-leads/config POST]', err)
