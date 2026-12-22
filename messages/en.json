@@ -414,7 +414,17 @@
     "statusInProgress": "On call",
     "statusCompleted": "Call ended",
     "statusMissed": "Missed",
-    "statusFailed": "Call failed"
+    "statusFailed": "Call failed",
+    "endCall": "End call",
+    "endCallFailed": "Could not end the call.",
+    "scriptTitle": "Call script",
+    "pauseCall": "Pause",
+    "resumeCall": "Resume",
+    "recordingActionFailed": "Could not update the call.",
+    "recordingPausedNotice": "Recording is paused.",
+    "dialerToggle": "Dialer",
+    "dialerSendFailed": "Could not send that digit.",
+    "bridgeRingingNotice": "Ringing your phone — the contact will be dialed in once you pick up."
   },
   "Inbox": {
     "page": {
@@ -2150,7 +2160,11 @@
       "signOutEverywhere": "Sign out everywhere",
       "signOutFailed": "Sign-out failed: {message}",
       "avatarAlt": "Avatar",
-      "fullNamePlaceholder": "Ada Lovelace"
+      "fullNamePlaceholder": "Ada Lovelace",
+      "bridgePhone": "Your phone (for manual calls)",
+      "bridgePhonePlaceholder": "e.g. +91 98765 43210",
+      "bridgePhoneHint": "When you press Call on a contact, Plivo rings this number first, then connects you to them once you pick up — so you talk live instead of the AI voice agent.",
+      "invalidBridgePhone": "Enter a valid phone number in international format."
     },
     "appearance": {
       "title": "Appearance",

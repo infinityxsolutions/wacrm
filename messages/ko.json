@@ -414,7 +414,17 @@
     "statusInProgress": "통화 중",
     "statusCompleted": "통화 종료",
     "statusMissed": "부재중",
-    "statusFailed": "통화 실패"
+    "statusFailed": "통화 실패",
+    "endCall": "통화 종료",
+    "endCallFailed": "통화를 종료할 수 없습니다.",
+    "scriptTitle": "통화 스크립트",
+    "pauseCall": "일시정지",
+    "resumeCall": "재개",
+    "recordingActionFailed": "통화를 업데이트할 수 없습니다.",
+    "recordingPausedNotice": "녹음이 일시정지되었습니다.",
+    "dialerToggle": "다이얼패드",
+    "dialerSendFailed": "숫자를 보낼 수 없습니다.",
+    "bridgeRingingNotice": "회원님의 전화로 먼저 전화가 갑니다 — 받으면 상대방에게 연결됩니다."
   },
   "Inbox": {
     "page": {
@@ -2150,7 +2160,11 @@
       "signOutEverywhere": "모든 곳에서 로그아웃",
       "signOutFailed": "로그아웃 실패: {message}",
       "avatarAlt": "아바타",
-      "fullNamePlaceholder": "김민지"
+      "fullNamePlaceholder": "김민지",
+      "bridgePhone": "내 전화번호 (수동 통화용)",
+      "bridgePhonePlaceholder": "예: +82 10 1234 5678",
+      "bridgePhoneHint": "연락처에서 통화 버튼을 누르면 Plivo가 먼저 이 번호로 전화를 걸고, 받으면 상대방과 연결합니다. AI 음성 상담사 대신 직접 통화하게 됩니다.",
+      "invalidBridgePhone": "국제 형식의 올바른 전화번호를 입력하세요."
     },
     "appearance": {
       "title": "화면 설정",

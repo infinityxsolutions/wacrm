@@ -414,7 +414,17 @@
     "statusInProgress": "Em chamada",
     "statusCompleted": "Chamada encerrada",
     "statusMissed": "Perdida",
-    "statusFailed": "Falha na chamada"
+    "statusFailed": "Falha na chamada",
+    "endCall": "Encerrar chamada",
+    "endCallFailed": "Não foi possível encerrar a chamada.",
+    "scriptTitle": "Roteiro de chamada",
+    "pauseCall": "Pausar",
+    "resumeCall": "Retomar",
+    "recordingActionFailed": "Não foi possível atualizar a chamada.",
+    "recordingPausedNotice": "A gravação está pausada.",
+    "dialerToggle": "Teclado",
+    "dialerSendFailed": "Não foi possível enviar esse dígito.",
+    "bridgeRingingNotice": "Ligando para o seu telefone — o contato será chamado assim que você atender."
   },
   "Inbox": {
     "page": {
@@ -2150,7 +2160,11 @@
       "signOutEverywhere": "Sair de todos os lugares",
       "signOutFailed": "Falha ao sair: {message}",
       "avatarAlt": "Avatar",
-      "fullNamePlaceholder": "Maria Souza"
+      "fullNamePlaceholder": "Maria Souza",
+      "bridgePhone": "Seu telefone (para chamadas manuais)",
+      "bridgePhonePlaceholder": "ex: +55 11 91234-5678",
+      "bridgePhoneHint": "Ao clicar em Ligar para um contato, a Plivo liga primeiro para este número e, assim que você atender, conecta você ao contato — para que seja você ao vivo, não o agente de voz com IA.",
+      "invalidBridgePhone": "Informe um número de telefone válido em formato internacional."
     },
     "appearance": {
       "title": "Aparência",
