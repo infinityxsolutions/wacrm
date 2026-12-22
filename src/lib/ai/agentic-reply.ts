@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { bookSlot, markReadyToBook, saveAnswer } from '@/lib/agent/crm-actions'
+import { bookSlot, markReadyToBook, moveDeal, saveAnswer } from '@/lib/agent/crm-actions'
 import { parseDecision, type AgentDecision } from '@/lib/agent/decision'
-import { EMPTY_MENU } from '@/lib/agent/menu'
+import { EMPTY_MENU, loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
+import { findOpenDealId } from '@/lib/pipeline/lead-deal'
 import { outputFormat } from '@/lib/agent/prompt'
 import { renderQualificationPrompt, type QualField } from '@/lib/agent/qualification'
 import type { LeadQualification } from '@/lib/agent/qualification-store'
@@ -20,11 +21,12 @@ export function withQualification(
   fields: readonly QualField[],
   state: LeadQualification,
   booking: BookingContext | null = null,
+  menu: AgentMenu = EMPTY_MENU,
 ): string {
   const rules = [
     renderQualificationPrompt(fields, state.answers, state.ready),
     ...(booking ? [renderBookingPrompt(booking, true)] : []),
-    outputFormat(EMPTY_MENU, { fields, knownPhone: true, booking: booking !== null }),
+    outputFormat({ tags: [], stages: menu.stages }, { fields, knownPhone: true, booking: booking !== null }),
     'Keep the "reply" text WhatsApp-friendly: short, plain, no tables. The JSON is read by software, so output nothing outside it.',
   ]
   return `${basePrompt}\n\n${rules.join('\n')}`
@@ -43,8 +45,9 @@ export function readAgenticReply(
   handedOff: boolean,
   fields: readonly QualField[],
   booking: BookingContext | null = null,
+  menu: AgentMenu = EMPTY_MENU,
 ): AgenticOutcome {
-  const decision = parseDecision(handedOff ? '[[HANDOFF]]' : raw, EMPTY_MENU, fields, booking ? { slots: booking.slots } : null)
+  const decision = parseDecision(handedOff ? '[[HANDOFF]]' : raw, { tags: [], stages: menu.stages }, fields, booking ? { slots: booking.slots } : null)
   return { text: decision.handoff ? '' : decision.reply, handoff: decision.handoff, decision }
 }
 
@@ -73,6 +76,11 @@ export async function runQualificationActions(
     } else if (action.type === 'ready_to_book') {
       const r = await markReadyToBook(db, { accountId: args.accountId, contactId: args.contactId, fields: args.fields })
       if (!r.ok) console.warn('[ai auto-reply] ready_to_book failed:', r.detail)
+    } else if (action.type === 'move_deal') {
+      // Only stages the owner allowed ever reach here (parseDecision matched the name against the menu).
+      const dealId = await findOpenDealId(db, args.accountId, args.contactId).catch(() => null)
+      const r = await moveDeal(db, { accountId: args.accountId, dealId, stage: action.stage })
+      if (!r.ok) console.warn('[ai auto-reply] move_deal failed:', r.detail)
     } else if (action.type === 'book_appointment' && args.booking) {
       const r = await bookSlot(db, {
         accountId: args.accountId,
@@ -91,4 +99,13 @@ export async function runQualificationActions(
     }
   }
   return { replyOverride }
+}
+
+/** The stages the WhatsApp and Messenger AI may move a deal into (ai_configs.allow_stage_ids), as a menu. */
+export async function loadAllowedStages(db: SupabaseClient, accountId: string): Promise<AgentMenu> {
+  const { data } = await db.from('ai_configs').select('allow_stage_ids').eq('account_id', accountId).maybeSingle()
+  const ids = (data as { allow_stage_ids?: string[] | null } | null)?.allow_stage_ids ?? []
+  if (ids.length === 0) return EMPTY_MENU
+  const menu = await loadAgentMenu(db, accountId, [], ids)
+  return { tags: [], stages: menu.stages }
 }

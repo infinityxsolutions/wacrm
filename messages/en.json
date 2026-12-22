@@ -2407,6 +2407,22 @@
       "textPlaceholder": "The message text to insert",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "leadPipeline": {
+      "title": "Leads into your pipeline",
+      "description": "Open a deal for every new lead, and let the AI move it as the conversation goes on.",
+      "facebookLabel": "Facebook leads open a deal in",
+      "facebookHint": "Used for lead ads, Messenger chats once the person shares a phone number, and Page comments (the AI invites commenters to Messenger).",
+      "facebookNotConnected": "Connect a Facebook Page in Integrations first.",
+      "noDeal": "Don't open a deal",
+      "aiLabel": "Stages the WhatsApp and Messenger AI may move a deal into",
+      "aiHint": "Tick only stages the AI can judge from a chat, such as a booked consultation. Leave the rest to your team.",
+      "aiNotConfigured": "Set up the AI agent first.",
+      "instagramNote": "Instagram leads use the pipeline set on the Instagram AI page. New WhatsApp chats open a deal through an automation.",
+      "save": "Save",
+      "saving": "Saving...",
+      "saved": "Lead pipeline saved",
+      "saveFailed": "Could not save the lead pipeline"
     }
   },
   "SignupPage": {

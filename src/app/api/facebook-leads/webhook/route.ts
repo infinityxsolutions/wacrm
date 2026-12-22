@@ -4,6 +4,7 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { findAccountByPageId, supabaseAdmin } from '@/lib/facebook-leads/config'
 import { fetchLead, extractContactFields } from '@/lib/facebook-leads/graph'
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
+import { openLeadDeal } from '@/lib/pipeline/lead-deal'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { pickServiceFromFields } from '@/lib/first-touch/first-touch'
@@ -189,6 +190,23 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
         contactId,
       })
     }
+  }
+
+  // Open a deal in the stage the owner chose for new leads (none chosen = no deal).
+  if (contactId) {
+    const { data: dest } = await db
+      .from('facebook_leads_config')
+      .select('lead_pipeline_id, lead_stage_id')
+      .eq('account_id', lookup.accountId)
+      .maybeSingle()
+    const d = dest as { lead_pipeline_id?: string | null; lead_stage_id?: string | null } | null
+    await openLeadDeal(db, {
+      accountId: lookup.accountId,
+      contactId,
+      pipelineId: d?.lead_pipeline_id,
+      stageId: d?.lead_stage_id,
+      title: `Lead ad: ${name ?? 'Facebook lead'}${lead.adName ? ` (${lead.adName})` : ''}`,
+    })
   }
 
   // Instant first WhatsApp message, when the owner switched it on. Best-effort: a failure here

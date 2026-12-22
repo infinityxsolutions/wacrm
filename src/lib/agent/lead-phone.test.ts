@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leadNameFrom, parseLeadPhone } from './lead-phone'
+import { findPhoneInMessage, leadNameFrom, parseLeadPhone } from './lead-phone'
 
 describe('parseLeadPhone', () => {
   it('reads Indian local numbers with or without separators and prefixes', () => {
@@ -34,5 +34,23 @@ describe('leadNameFrom', () => {
     expect(leadNameFrom('ravi')).toBe('ravi')
     expect(leadNameFrom('1234')).toBeNull()
     expect(leadNameFrom(null)).toBeNull()
+  })
+})
+
+
+describe('findPhoneInMessage', () => {
+  it('reads a number inside a sentence', () => {
+    expect(findPhoneInMessage('my number is 98765 43210, call after 6')).toBe('919876543210')
+    expect(findPhoneInMessage('Call me on +91 98765-43210 please')).toBe('919876543210')
+  })
+  it('still reads a bare number', () => {
+    expect(findPhoneInMessage('9876543210')).toBe('919876543210')
+  })
+  it('ignores prices, dates and short numbers', () => {
+    expect(findPhoneInMessage('how much is cleaning, 1500?')).toBeNull()
+    expect(findPhoneInMessage('can I come on 23/12/2026')).toBeNull()
+  })
+  it('ignores a message with two different numbers', () => {
+    expect(findPhoneInMessage('9876543210 or 9123456780')).toBeNull()
   })
 })

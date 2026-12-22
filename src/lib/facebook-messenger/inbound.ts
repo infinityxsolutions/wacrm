@@ -1,6 +1,7 @@
 import { findMessengerAccountByPageId, supabaseAdmin } from '@/lib/facebook-leads/config'
 import { sendMessengerText } from '@/lib/facebook-messenger/send'
 import { maybeAutoReplyMessenger } from '@/lib/facebook-messenger/ai-reply'
+import { captureMessengerLead } from '@/lib/facebook-messenger/lead'
 import { isAiPaused } from '@/lib/ai-controls/controls'
 
 // ============================================================
@@ -86,6 +87,9 @@ export async function handleInboundMessage(pageId: string, event: MessagingEvent
     text,
     meta_message_id: event.message?.mid ?? null,
   })
+
+  // A phone number in the chat turns it into a CRM contact and a deal (any time, AI or not).
+  await captureMessengerLead(db, { accountId: lookup.accountId, conversationId, text })
 
   if (!lookup.aiEnabled) return
   // The pause switch stops every autonomous reply, Messenger included.

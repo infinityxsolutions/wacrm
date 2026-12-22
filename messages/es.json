@@ -2407,6 +2407,22 @@
       "textPlaceholder": "El texto del mensaje que se insertará",
       "cancel": "Cancelar",
       "save": "Guardar"
+    },
+    "leadPipeline": {
+      "title": "Clientes potenciales en tu embudo",
+      "description": "Abre un trato por cada cliente potencial nuevo y deja que la IA lo mueva según avanza la conversación.",
+      "facebookLabel": "Los clientes de Facebook abren un trato en",
+      "facebookHint": "Se usa para anuncios de clientes potenciales, chats de Messenger cuando la persona comparte su teléfono y comentarios de la página (la IA invita a quien comenta a escribir por Messenger).",
+      "facebookNotConnected": "Primero conecta una página de Facebook en Integraciones.",
+      "noDeal": "No abrir un trato",
+      "aiLabel": "Etapas a las que la IA de WhatsApp y Messenger puede mover un trato",
+      "aiHint": "Marca solo etapas que la IA pueda juzgar por un chat, como una consulta reservada. Deja el resto a tu equipo.",
+      "aiNotConfigured": "Primero configura el agente de IA.",
+      "instagramNote": "Los clientes de Instagram usan el embudo de la página de IA de Instagram. Los chats nuevos de WhatsApp abren un trato con una automatización.",
+      "save": "Guardar",
+      "saving": "Guardando...",
+      "saved": "Embudo guardado",
+      "saveFailed": "No se pudo guardar el embudo"
     }
   },
   "SignupPage": {
