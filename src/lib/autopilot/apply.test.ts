@@ -91,6 +91,26 @@ describe('applyAutopilotSetup', () => {
     expect(c.ingest).toHaveBeenCalledTimes(2)
   })
 
+  it('sends the base URL when the platform AI is OpenAI-compatible (database requires it)', async () => {
+    const { db, tables } = fakeDb()
+    await applyAutopilotSetup(
+      db,
+      ctx({ platformAiProvider: 'openai_compatible', platformAiBaseUrl: 'https://llm.example.com/v1' }),
+      setup,
+    )
+    expect(tables.ai_configs![0]).toMatchObject({
+      provider: 'openai_compatible',
+      base_url: 'https://llm.example.com/v1',
+      use_platform_key: true,
+    })
+  })
+
+  it('does not add a base URL for other platform providers', async () => {
+    const { db, tables } = fakeDb()
+    await applyAutopilotSetup(db, ctx({ platformAiBaseUrl: 'https://ignored.example.com' }), setup)
+    expect(tables.ai_configs![0]).not.toHaveProperty('base_url')
+  })
+
   it('is idempotent and never touches other accounts', async () => {
     const { db, tables } = fakeDb({
       ai_configs: [{ id: 'c1', account_id: 'A', system_prompt: 'old' }],

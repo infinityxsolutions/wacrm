@@ -72,6 +72,7 @@ export async function POST(request: Request) {
     }
 
     const { key: embeddingsApiKey } = await loadEmbeddingsKey(supabase, accountId)
+    const platformAi = platformAiSettings()
     let report
     try {
       report = await applyAutopilotSetup(
@@ -79,7 +80,8 @@ export async function POST(request: Request) {
         {
           accountId,
           userId,
-          platformAiProvider: platformAiSettings()?.provider ?? null,
+          platformAiProvider: platformAi?.provider ?? null,
+          platformAiBaseUrl: platformAi?.baseUrl ?? null,
           ingest: async (docId, content) => {
             await ingestDocument(supabase, accountId, { embeddingsApiKey }, docId, content)
           },
