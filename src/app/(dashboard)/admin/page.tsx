@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { daysUntil, trialDaysLeft, type Entitlements } from '@/lib/billing/entitlements';
 import { formatInr } from '@/components/billing/use-billing';
+import { AddSubAccount } from '@/components/admin/add-sub-account';
 
 interface AccountRow {
   id: string;
@@ -19,6 +20,8 @@ interface AccountRow {
   created_at: string;
   owner_email: string | null;
   owner_name: string | null;
+  parent_account_id?: string | null;
+  parent_name?: string | null;
   entitlements: Entitlements | null;
   offer?: string | null;
   has_paid_subscription?: boolean;
@@ -163,6 +166,12 @@ function BusinessesTab({ plans }: { plans: PlanRow[] }) {
         ))}
       </div>
 
+      <AddSubAccount
+        businesses={rows.map((r) => ({ id: r.id, name: r.name }))}
+        plans={plans.map((p) => ({ id: p.id, name: p.name }))}
+        onCreated={load}
+      />
+
       <div className="flex gap-2">
         <Input placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
         <Button variant="outline" onClick={() => void load()}>
@@ -181,6 +190,9 @@ function BusinessesTab({ plans }: { plans: PlanRow[] }) {
                 <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                   {r.name} {statusBadge(e, t)}
                   {e && <Badge variant="outline">{e.plan.name}</Badge>}
+                  {r.parent_account_id && (
+                    <Badge variant="secondary">{t('subOf', { name: r.parent_name ?? '—' })}</Badge>
+                  )}
                 </CardTitle>
                 <CardDescription>
                   {r.owner_name ? `${r.owner_name} · ` : ''}

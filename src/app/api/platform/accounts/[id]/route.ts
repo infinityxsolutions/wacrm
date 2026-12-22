@@ -161,6 +161,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const { data: result, error: rpcErr } = await db.rpc('platform_delete_account', { target_account_id: id })
     if (rpcErr) {
       console.error('[platform/accounts/:id] delete failed:', rpcErr)
+      if (rpcErr.message?.includes('has_sub_accounts')) {
+        return NextResponse.json({ error: 'Delete this business\'s sub-accounts first' }, { status: 409 })
+      }
       return NextResponse.json({ error: 'Could not delete the business' }, { status: 500 })
     }
 
