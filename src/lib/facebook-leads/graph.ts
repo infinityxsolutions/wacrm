@@ -72,6 +72,25 @@ export async function subscribePageWebhooks(
   }
 }
 
+/**
+ * Turn whatever token the owner pasted (a system-user or user token, or
+ * already a Page token) into that Page's own access token:
+ * GET /{page-id}?fields=access_token. Meta returns the Page token when the
+ * token's owner can manage the Page. Subscribing the Page and sending
+ * Messenger replies need the Page token itself (error #210 otherwise).
+ * Returns null when Meta gives no Page token, so the caller keeps the
+ * pasted one.
+ */
+export async function resolvePageAccessToken(pageId: string, accessToken: string): Promise<string | null> {
+  try {
+    const data = (await graphFetch(`/${pageId}?fields=access_token`, accessToken)) as { access_token?: string }
+    const token = data.access_token?.trim()
+    return token ? token : null
+  } catch {
+    return null
+  }
+}
+
 /** Used by the Settings "Test connection" button. */
 export async function verifyPageAccessToken(pageId: string, accessToken: string): Promise<{ name: string }> {
   const data = (await graphFetch(`/${pageId}?fields=name`, accessToken)) as { name?: string }

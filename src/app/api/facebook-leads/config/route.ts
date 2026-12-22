@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server'
 import { ForbiddenError, UnauthorizedError, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
-import { GraphApiError, pageWebhookFields, subscribePageWebhooks, verifyPageAccessToken } from '@/lib/facebook-leads/graph'
+import {
+  GraphApiError,
+  pageWebhookFields,
+  resolvePageAccessToken,
+  subscribePageWebhooks,
+  verifyPageAccessToken,
+} from '@/lib/facebook-leads/graph'
 import { supabaseAdmin } from '@/lib/facebook-leads/config'
 
 function toPublicShape(row: {
@@ -69,7 +75,10 @@ export async function POST(req: Request) {
             : 'Could not reach Meta to verify this token'
         return NextResponse.json({ error: message }, { status: 400 })
       }
-      tokenEncrypted = encrypt(pageAccessToken)
+      // Store the Page's own token even if a system-user token was pasted.
+      const pageToken = (await resolvePageAccessToken(pageId, pageAccessToken)) ?? pageAccessToken
+      tokenPlain = pageToken
+      tokenEncrypted = encrypt(pageToken)
     } else {
       const { data: existing } = await db
         .from('facebook_leads_config')
@@ -84,6 +93,14 @@ export async function POST(req: Request) {
         tokenPlain = decrypt(tokenEncrypted)
       } catch {
         tokenPlain = null
+      }
+      // An older save may hold a system-user token: upgrade it to the Page token.
+      if (tokenPlain) {
+        const pageToken = await resolvePageAccessToken(pageId, tokenPlain)
+        if (pageToken && pageToken !== tokenPlain) {
+          tokenPlain = pageToken
+          tokenEncrypted = encrypt(pageToken)
+        }
       }
     }
 

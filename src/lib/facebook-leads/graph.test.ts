@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchLead, GraphApiError, pageWebhookFields, subscribePageWebhooks } from './graph'
+import { fetchLead, GraphApiError, pageWebhookFields, resolvePageAccessToken, subscribePageWebhooks } from './graph'
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body })
 const fail = (status: number, message: string) => ({ ok: false, status, json: async () => ({ error: { message } }) })
@@ -95,5 +95,21 @@ describe('subscribePageWebhooks', () => {
   it('survives a network failure', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     expect(await subscribePageWebhooks('123', 'tok', ['leadgen'])).toMatchObject({ ok: false, error: 'Could not reach Meta' })
+  })
+})
+
+describe('resolvePageAccessToken', () => {
+  it("returns the Page's own token for a system-user token", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok({ access_token: 'PAGE_TOKEN', id: '123' }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await resolvePageAccessToken('123', 'SYSTEM_TOKEN')).toBe('PAGE_TOKEN')
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/123?fields=access_token')
+  })
+
+  it('returns null when Meta gives no Page token or refuses', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ id: '123' })))
+    expect(await resolvePageAccessToken('123', 'tok')).toBeNull()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail(400, 'nope')))
+    expect(await resolvePageAccessToken('123', 'tok')).toBeNull()
   })
 })
