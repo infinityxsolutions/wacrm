@@ -81,11 +81,34 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/** Words too common to tell one service from another. */
+const GENERIC = new Set(['and', 'for', 'the', 'per', 'with', 'treatment', 'service', 'package', 'basic', 'full', 'price', 'starting'])
+
+/** Words of 3+ letters without a plural "s", plus numbers such as the 20 in "20 yrs". */
+const words = (s: string) =>
+  (s.toLowerCase().match(/\p{L}{3,}|\p{N}{2,}/gu) ?? []).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w))
+
+/**
+ * The amount is another item's own list price, and the reply talks about that
+ * item too: "Implants start at Rs 35,000, and the consultation is Rs 500".
+ * It must be the exact list price, so it can't be used to discount anything.
+ */
+function isAnotherItemsPrice(amount: number, band: PriceBand, bands: readonly PriceBand[], replyWords: ReadonlySet<string>): boolean {
+  const own = new Set(words(band.name))
+  return bands.some(
+    (other) =>
+      other !== band &&
+      other.maxMinor === amount &&
+      words(other.name).some((w) => !GENERIC.has(w) && !own.has(w) && replyWords.has(w)),
+  )
+}
+
 /**
  * A reply breaks the floor when it names a priced item and states a rupee
  * amount below that item's minimum. `amountsMinor` are the amounts found in
  * the reply (see price-guard `extractAmounts`, converted to minor units).
- * There is deliberately no exemption for amounts written elsewhere: an owner
+ * The one exemption is another listed item's exact price when the reply names
+ * that item as well. Amounts written elsewhere get none: an owner
  * note like "Rs 12,000 sedan special" must not let the AI undercut the floor.
  * The cost is that a reply naming the item next to a small amount (an advance)
  * is held for a person, which is the safe direction to fail.
@@ -96,10 +119,11 @@ export function findFloorBreach(
   amountsMinor: readonly number[],
 ): FloorBreach | null {
   const lower = reply.toLowerCase()
+  const replyWords = new Set(words(reply))
   for (const band of bands) {
     const name = band.name.trim().toLowerCase()
     if (!name || !new RegExp(`(^|[^a-z0-9])${escapeRegExp(name)}([^a-z0-9]|$)`).test(lower)) continue
-    const bad = amountsMinor.find((a) => a < band.minMinor)
+    const bad = amountsMinor.find((a) => a < band.minMinor && !isAnotherItemsPrice(a, band, bands, replyWords))
     if (bad !== undefined) return { item: band.name, amountMinor: bad, minMinor: band.minMinor }
   }
   return null
