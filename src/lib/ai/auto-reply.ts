@@ -98,7 +98,7 @@ export async function dispatchInboundToAiReply(
     // below (this read can race a concurrent inbound).
     if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
 
-    const messages = await buildConversationContext(db, conversationId)
+    let messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
 
     // Account-wide throttle on the shared BYO key. The per-conversation
@@ -156,6 +156,11 @@ export async function dispatchInboundToAiReply(
     // below differs from the plain-text path.
     const qualFields = await loadQualificationFields(db, accountId).catch(() => [] as QualField[])
     const booking = await loadBookingContext(db, accountId, contactId).catch(() => null)
+    // A "cancel it" the team has since acted on is not a request any more.
+    if (booking?.cancelled) {
+      const cancelledAt = booking.cancelled.cancelledAt
+      messages = await buildConversationContext(db, conversationId, undefined, cancelledAt).catch(() => messages)
+    }
     // Stages the owner lets the AI move this lead's deal into (Settings → Deals).
     const menu = await loadAllowedStages(db, accountId).catch(() => EMPTY_MENU)
     const agentic = qualFields.length > 0 || booking !== null || menu.stages.length > 0

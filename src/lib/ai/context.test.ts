@@ -50,4 +50,27 @@ describe('buildConversationContext', () => {
     )
     expect(out).toEqual([{ role: 'user', content: 'real' }])
   })
+
+  describe('handledUntil', () => {
+    const at = (t: string) => `2026-12-23T${t}:00Z`
+    const rows = [
+      { sender_type: 'customer', content_text: 'What is the price of aligners?', created_at: at('12:15') },
+      { sender_type: 'customer', content_text: 'Book me tomorrow at 5 pm', created_at: at('11:22') },
+      { sender_type: 'customer', content_text: 'Cancel it', created_at: at('11:19') },
+      { sender_type: 'bot', content_text: 'Booked for 9:30', created_at: at('11:02') },
+      { sender_type: 'customer', content_text: '9:30 is fine', created_at: at('11:01') },
+    ]
+    const texts = async (until: string | null, r = rows) =>
+      (await buildConversationContext(fakeDb(r), 'c', 20, until ? new Date(until) : null)).map((m) => m.content)
+
+    it('leaves out an unanswered request the team has already acted on', async () => {
+      expect(await texts(at('11:21'))).toEqual(['9:30 is fine', 'Booked for 9:30', 'Book me tomorrow at 5 pm', 'What is the price of aligners?'])
+    })
+    it('keeps everything when nothing was handled', async () => {
+      expect(await texts(null)).toHaveLength(5)
+    })
+    it('always keeps the newest message', async () => {
+      expect(await texts(at('13:00'), rows.slice(0, 1))).toEqual(['What is the price of aligners?'])
+    })
+  })
 })

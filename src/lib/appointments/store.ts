@@ -90,6 +90,34 @@ export async function loadUpcomingForContact(
   return { id: r.id, service: r.service, startsAt: new Date(r.starts_at), endsAt: new Date(r.ends_at), status: r.status }
 }
 
+export interface CancelledAppointment {
+  service: string
+  startsAt: Date
+  /** When it was cancelled (the row's last change). */
+  cancelledAt: Date
+}
+
+/** The contact's most recently cancelled booking, if that was in the last two weeks. */
+export async function loadRecentlyCancelled(
+  db: SupabaseClient,
+  accountId: string,
+  contactId: string,
+  now: Date,
+): Promise<CancelledAppointment | null> {
+  const { data } = await db
+    .from('appointments')
+    .select('service, starts_at, updated_at')
+    .eq('account_id', accountId)
+    .eq('contact_id', contactId)
+    .eq('status', 'cancelled')
+    .gt('updated_at', new Date(now.getTime() - 14 * 24 * 3_600_000).toISOString())
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const r = data as { service: string; starts_at: string; updated_at: string } | null
+  return r ? { service: r.service, startsAt: new Date(r.starts_at), cancelledAt: new Date(r.updated_at) } : null
+}
+
 export type BookResult = { ok: true; id: string } | { ok: false; reason: 'taken' | 'error' }
 
 /** Create one booking through the atomic database function. */
