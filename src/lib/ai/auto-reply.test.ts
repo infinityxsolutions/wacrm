@@ -583,7 +583,7 @@ describe('dispatchInboundToAiReply — appointment booking', () => {
   const ctx = () => ({
     settings: { enabled: true, timezone: 'Asia/Kolkata', hours: {}, slotMinutes: 60, capacity: 1, minNoticeHours: 2, maxDaysAhead: 7, reminderHoursBefore: 24, remindersEnabled: true },
     slots: [slot, second],
-    offered: [slot, second],
+    now: new Date('2026-12-11T05:30:00Z'),
     upcoming: null,
   })
   const decision = (reply: string, actions: unknown[]) => JSON.stringify({ reply, actions })
@@ -599,7 +599,7 @@ describe('dispatchInboundToAiReply — appointment booking', () => {
     await dispatchInboundToAiReply(ARGS)
     const prompt = h.generateReply.mock.calls[0][0].systemPrompt as string
     expect(prompt).toContain('Appointments.')
-    expect(prompt).toContain('[2026-12-12T05:30:00Z]')
+    expect(prompt).toContain('Sat, 12 Dec = 2026-12-12: 11:00 to 12:00 every 60 min')
     expect(prompt).toContain('book_appointment')
     expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Which one suits you?' }))
   })
@@ -625,6 +625,8 @@ describe('dispatchInboundToAiReply — appointment booking', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     await dispatchInboundToAiReply(ARGS)
     expect(h.bookSlot).not.toHaveBeenCalled()
+    // ...and never tells the customer it did.
+    expect(h.engineSendText.mock.calls[0]![0].text).not.toContain('Booked!')
     warn.mockRestore()
   })
 

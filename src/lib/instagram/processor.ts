@@ -26,7 +26,7 @@ import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
 import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
 import { bookSlot, markReadyToBook, moveDeal, saveAnswer, tagContact } from '@/lib/agent/crm-actions'
 import { loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
-import { parseDecision } from '@/lib/agent/decision'
+import { bookingRefused, parseDecision } from '@/lib/agent/decision'
 import { loadBookingContext, bookingTakenReply, type BookingContext } from '@/lib/appointments/context'
 import { checkReplyPrices, describeUnlisted, extractAmounts } from './price-guard'
 import { createDraft, supersedePendingDraft } from './drafts'
@@ -718,7 +718,9 @@ async function agentReply(
   void agent.logUsage({ accountId: conn.account_id, provider: config.provider, model: config.model, usage: raw.usage, keySource: config.keySource })
 
   // generateReply strips the hand-over marker and flags it; keep the flag.
-  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text, menu, qualFields, booking ? { slots: booking.slots } : null)
+  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text, menu, qualFields, booking ? { slots: booking.slots, timeZone: booking.settings.timezone } : null)
+  // A refused time was never booked, so a reply that claims it must not go out.
+  if (booking && !decision.handoff && bookingRefused(decision)) decision.reply = bookingTakenReply(booking)
   for (const note of decision.rejected) await logAction(deps, conn, convo.id, 'blocked', note)
 
   if (decision.handoff) {

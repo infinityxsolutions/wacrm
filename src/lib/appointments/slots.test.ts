@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   availableSlots,
   findSlot,
+  freeTimesByDay,
   formatSlot,
   parseClock,
   parseHours,
@@ -134,6 +135,8 @@ describe('findSlot', () => {
     expect(findSlot(slots, first.startsAt)).toBe(first)
     expect(findSlot(slots, '2026-12-11T04:31:00Z')).toBeNull()
     expect(findSlot(slots, 'tomorrow at 10')).toBeNull()
+    // A wall-clock time needs the business's zone; it is never read as UTC.
+    expect(findSlot(slots, '2026-12-11 10:00')).toBeNull()
     expect(findSlot(slots, 12345)).toBeNull()
     expect(findSlot(slots, null)).toBeNull()
   })
@@ -168,5 +171,26 @@ describe('parseHours', () => {
     expect(parseHours({ mon: [['09:00', '12:00'], ['11:00', '13:00']] })).toBeNull()
     expect(parseHours({ mon: [['09:00']] })).toBeNull()
     expect(parseHours({ mon: 'open' })).toBeNull()
+  })
+})
+
+describe('freeTimesByDay', () => {
+  // A dental clinic: 9:30 am to 8:30 pm, 30-minute visits.
+  const clinic = { ...base, slotMinutes: 30, hours: { sat: [['09:30', '20:30']] as [string, string][] }, maxDaysAhead: 2 }
+  const at = (m: number) => ({ startsAt: zonedToUtc(2026, 12, 12, m, 'Asia/Kolkata'), endsAt: zonedToUtc(2026, 12, 12, m + 30, 'Asia/Kolkata') })
+  const lines = (busy: { startsAt: Date; endsAt: Date }[]) => freeTimesByDay(availableSlots(clinic, busy, now), 'Asia/Kolkata', 30)
+
+  it('shows the whole day, not just the morning', () => {
+    expect(lines([])).toEqual(['Sat, 12 Dec = 2026-12-12: 09:30 to 20:00 every 30 min'])
+  })
+
+  it('splits the range around a booked time', () => {
+    expect(lines([at(17 * 60)])).toEqual(['Sat, 12 Dec = 2026-12-12: 09:30 to 16:30 every 30 min; 17:30 to 20:00 every 30 min'])
+  })
+
+  it('every start time it implies can be booked, in local form', () => {
+    const slots = availableSlots(clinic, [], now)
+    expect(findSlot(slots, '2026-12-12 17:00', 'Asia/Kolkata')?.startsAt.toISOString()).toBe('2026-12-12T11:30:00.000Z')
+    expect(findSlot(slots, '2026-12-12 20:30', 'Asia/Kolkata')).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bookSlot, markReadyToBook, moveDeal, saveAnswer } from '@/lib/agent/crm-actions'
-import { parseDecision, type AgentDecision } from '@/lib/agent/decision'
+import { bookingRefused, parseDecision, type AgentDecision } from '@/lib/agent/decision'
 import { EMPTY_MENU, loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
 import { findOpenDealId } from '@/lib/pipeline/lead-deal'
 import { outputFormat } from '@/lib/agent/prompt'
@@ -48,7 +48,7 @@ export function readAgenticReply(
   booking: BookingContext | null = null,
   menu: AgentMenu = EMPTY_MENU,
 ): AgenticOutcome {
-  const decision = parseDecision(handedOff ? '[[HANDOFF]]' : raw, { tags: [], stages: menu.stages }, fields, booking ? { slots: booking.slots } : null)
+  const decision = parseDecision(handedOff ? '[[HANDOFF]]' : raw, { tags: [], stages: menu.stages }, fields, booking ? { slots: booking.slots, timeZone: booking.settings.timezone } : null)
   return { text: decision.handoff ? '' : decision.reply, handoff: decision.handoff, decision }
 }
 
@@ -103,6 +103,8 @@ export async function runQualificationActions(
 ): Promise<{ replyOverride: string | null }> {
   let replyOverride: string | null = null
   for (const note of args.decision.rejected) console.warn('[ai auto-reply] action rejected:', note)
+  // The reply was written as if this booking went through; it didn't.
+  if (args.booking && bookingRefused(args.decision)) replyOverride = bookingTakenReply(args.booking)
   for (const action of args.decision.actions) {
     if (action.type === 'save_answer') {
       const r = await saveAnswer(db, { accountId: args.accountId, contactId: args.contactId, fields: args.fields, field: action.field, value: action.value })

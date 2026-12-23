@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { fakeDb } from '@/lib/instagram/fake-db.test-util'
 import { bookingTakenReply, loadBookingContext, renderBookingPrompt } from './context'
-import { STUDIO_HOURS, slotId, zonedToUtc } from './slots'
+import { STUDIO_HOURS, zonedToUtc } from './slots'
 
 // Fri 2026-12-11 08:00 IST
 const now = new Date('2026-12-11T02:30:00Z')
@@ -34,7 +34,6 @@ describe('loadBookingContext', () => {
     expect(ctx).not.toBeNull()
     expect(ctx!.slots.some((s) => s.startsAt.getTime() === ten.getTime())).toBe(false)
     expect(ctx!.slots[0]!.startsAt.toISOString()).toBe('2026-12-11T05:30:00.000Z')
-    expect(ctx!.offered.length).toBeGreaterThan(0)
     expect(ctx!.upcoming).toBeNull()
   })
 
@@ -66,10 +65,13 @@ describe('loadBookingContext', () => {
 describe('renderBookingPrompt', () => {
   const slotCtx = async () => (await loadBookingContext(fakeDb({ appointment_settings: [settings] }).db, 'A', null, now))!
 
-  it('lists only free times with copyable ids and the rules', async () => {
-    const ctx = await slotCtx()
-    const text = renderBookingPrompt(ctx, true)
-    expect(text).toContain(`[${slotId(ctx.offered[0]!.startsAt)}]`)
+  it('lists every free time, evenings included, with the rules', async () => {
+    const text = renderBookingPrompt(await slotCtx(), true)
+    expect(text).toContain('Today is Fri, 11 Dec')
+    expect(text).toContain('Sat, 12 Dec = 2026-12-12: 09:00 to 17:00 every 60 min')
+    // Two hours' notice from 8:00, so today starts later.
+    expect(text).toContain('Fri, 11 Dec = 2026-12-11: 10:00 to 17:00 every 60 min')
+    expect(text).not.toContain('13 Dec =') // closed on Sunday
     expect(text).toContain('book_appointment')
     expect(text).toContain('Never say it is booked unless you include the action')
   })
@@ -81,7 +83,7 @@ describe('renderBookingPrompt', () => {
   })
 
   it('says so honestly when nothing is free', async () => {
-    const ctx = { ...(await slotCtx()), offered: [], slots: [] }
+    const ctx = { ...(await slotCtx()), slots: [] }
     expect(renderBookingPrompt(ctx, true)).toContain('no free times')
   })
 

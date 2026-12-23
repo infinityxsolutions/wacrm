@@ -45,7 +45,7 @@ export function outputFormat(menu?: AgentMenu, opts: OutputFormatOptions = {}): 
   }
   if (opts.booking) {
     lines.push(
-      '- {"type":"book_appointment","slot":"<one of the listed time ids, copied exactly>","service":"<the service, 80 characters at most>"} only after the customer has clearly chosen one of the listed times. Never book a time that is not listed.',
+      '- {"type":"book_appointment","slot":"<YYYY-MM-DD HH:MM, a start time from the free list>","service":"<the service, 80 characters at most>"} only after the customer has clearly chosen a time that is on the free list. Never book any other time.',
     )
   }
   return lines.join('\n')

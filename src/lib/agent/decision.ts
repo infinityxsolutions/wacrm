@@ -77,6 +77,15 @@ function recoverReply(raw: string): string | null {
 export interface BookingChoices {
     /** Every slot that is bookable right now; a proposed time must be exactly one of these. */
   slots: readonly Slot[]
+    /** The business time zone, for reading a slot written as local date and time. */
+  timeZone: string
+}
+
+const SLOT_NOT_FREE = 'book_appointment: that time is not available'
+
+/** The model tried to book a time that isn't free, so its reply may claim a booking that doesn't exist. */
+export function bookingRefused(decision: AgentDecision): boolean {
+    return decision.rejected.includes(SLOT_NOT_FREE) && !decision.actions.some((a) => a.type === 'book_appointment')
 }
 
 export function parseDecision(
@@ -149,9 +158,9 @@ export function parseDecision(
                   if (fields.length > 0) decision.actions.push({ type: 'ready_to_book' })
                   else decision.rejected.push('ready_to_book: lead qualification is not set up')
           } else if (a.type === 'book_appointment') {
-                  const slot = booking ? findSlot(booking.slots, a.slot) : null
+                  const slot = booking ? findSlot(booking.slots, a.slot, booking.timeZone) : null
                   if (!booking) decision.rejected.push('book_appointment: booking is not set up')
-                  else if (!slot) decision.rejected.push('book_appointment: that time is not available')
+                  else if (!slot) decision.rejected.push(SLOT_NOT_FREE)
                   else if (decision.actions.some((x) => x.type === 'book_appointment')) decision.rejected.push('book_appointment: only one booking per message')
                   else decision.actions.push({ type: 'book_appointment', slot, service: str(a.service, MAX_SERVICE) })
           } else if (a.type === 'handoff') {
