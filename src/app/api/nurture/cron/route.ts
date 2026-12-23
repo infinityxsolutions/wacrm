@@ -4,15 +4,14 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { scanNurtureCandidates, type NurtureCandidate } from '@/lib/nurture/scan'
 import { generateNudgeMessage } from '@/lib/nurture/generate'
-import { whatsappTemplateForNudge } from '@/lib/nurture/whatsapp-templates'
-import type { NudgeKind } from '@/lib/nurture/engine'
+import { loadFollowUpTemplate } from '@/lib/nurture/lead-details'
+import type { FollowUpTemplate } from '@/lib/nurture/whatsapp-templates'
 import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import { getAccessToken } from '@/lib/instagram/tokens'
 import { createInstagram } from '@/lib/instagram'
 import { REMINDER_TEMPLATE, reminderText, sendDueReminders } from '@/lib/appointments/reminders'
 import { hasActiveBooking } from '@/lib/appointments/store'
-import { NO_REPLY_FOLLOW_UP } from '@/lib/nurture/whatsapp-templates'
 import { buildRunDeps } from '@/lib/callbacks/deps'
 import { runDueCallbacks } from '@/lib/callbacks/queue'
 
@@ -28,6 +27,9 @@ export async function GET(request: Request) {
 
   const db = supabaseAdmin()
     const instagramApi = createInstagram()
+
+  // Chosen while writing a follow-up, used when sending it.
+  const templates = new Map<string, FollowUpTemplate>()
 
   const summary = await scanNurtureCandidates({
         db,
@@ -57,8 +59,20 @@ export async function GET(request: Request) {
                 return Date.now() - new Date(lastInbound).getTime() > 24 * 60 * 60 * 1000
         },
 
-        generateMessage: (c, kind) =>
-                generateNudgeMessage(
+        generateMessage: async (c, kind, opts) => {
+                // Past 24h WhatsApp takes only an approved template, so there is nothing
+                // for the AI to write. No fitting template means no follow-up.
+                if (c.channel === 'whatsapp' && opts.requiresTemplate) {
+                  const picked = await loadFollowUpTemplate(db, {
+                    accountId: c.accountId,
+                    conversationId: c.conversationId,
+                    contactId: c.contactId,
+                    kind,
+                  })
+                  if (picked) templates.set(c.id, picked)
+                  return picked?.text ?? null
+                }
+                return generateNudgeMessage(
                   {
                               db,
                               loadGoalAndGuardrails: async (accountId, channel) => {
@@ -99,9 +113,10 @@ export async function GET(request: Request) {
                               },
                   },
                   { accountId: c.accountId, conversationId: c.conversationId, channel: c.channel, kind },
-                        ),
+                )
+        },
 
-        send: (c, message, kind, opts) => sendNudge({ db, instagramApi }, c, message, kind, opts),
+        send: (c, message) => sendNudge({ db, instagramApi }, c, message, templates.get(c.id) ?? null),
   })
 
   // Appointment reminders ride on the same schedule, so there is nothing extra to set up.
@@ -141,25 +156,19 @@ async function sendNudge(
     ctx: { db: ReturnType<typeof supabaseAdmin>; instagramApi: ReturnType<typeof createInstagram> },
     c: NurtureCandidate,
     message: string,
-    kind: NudgeKind,
-    opts: { requiresTemplate: boolean },
+    template: FollowUpTemplate | null,
   ): Promise<boolean> {
     const { db } = ctx
 
   if (c.channel === 'whatsapp') {
         try {
-                const firstName = await loadFirstName(db, c.contactId)
-                if (opts.requiresTemplate) {
-                          // A lead who never replied has asked about nothing, so the usual
-                          // "thanks for asking about X" template would be wrong for them.
-                          const replied = await hasCustomerReplied(db, c.conversationId)
-                          const tmpl = replied ? whatsappTemplateForNudge(kind) : { templateName: NO_REPLY_FOLLOW_UP, language: 'en' }
+                if (template) {
                           await sendMessageToConversation(db, c.accountId, {
                                       conversationId: c.conversationId,
                                       messageType: 'template',
-                                      templateName: tmpl.templateName,
-                                      templateLanguage: tmpl.language,
-                                      templateParams: [firstName],
+                                      templateName: template.templateName,
+                                      templateLanguage: template.language,
+                                      templateParams: template.params,
                           })
                 } else {
                           await sendMessageToConversation(db, c.accountId, {
@@ -202,16 +211,4 @@ async function sendNudge(
         console.error('[nurture send] instagram failed:', c.id, err instanceof Error ? err.message : err)
         return false
   }
-}
-
-async function loadFirstName(db: ReturnType<typeof supabaseAdmin>, contactId: string | null): Promise<string> {
-    if (!contactId) return 'there'
-    const { data } = await db.from('contacts').select('name').eq('id', contactId).maybeSingle()
-    const name = (data as { name?: string } | null)?.name
-    return name?.trim().split(' ')[0] || 'there'
-}
-
-async function hasCustomerReplied(db: ReturnType<typeof supabaseAdmin>, conversationId: string): Promise<boolean> {
-    const { data } = await db.from('messages').select('id').eq('conversation_id', conversationId).eq('sender_type', 'customer').limit(1)
-    return ((data as unknown[] | null) ?? []).length > 0
 }
