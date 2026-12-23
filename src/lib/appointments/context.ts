@@ -36,6 +36,9 @@ export async function loadBookingContext(
   return { settings, slots, now, upcoming }
 }
 
+/** Days whose free times are written out one by one. */
+const SPELLED_OUT_DAYS = 7
+
 /** What the model is told about booking: only times that really are free, and the rules. */
 export function renderBookingPrompt(ctx: BookingContext, hasContact: boolean): string {
   const lines = ['Appointments. You can book the customer into a free time.']
@@ -58,8 +61,12 @@ export function renderBookingPrompt(ctx: BookingContext, hasContact: boolean): s
   const zone = ctx.settings.timezone
   lines.push(
     `Today is ${formatDay(ctx.now, zone)} (business time zone ${zone}). This is the COMPLETE list of free start times, in 24-hour time:`,
-    ...freeTimesByDay(ctx.slots, zone, ctx.settings.slotMinutes).map((d) => `- ${d}`),
-    'How to use it: every start time inside a range is free, and anything not on the list is not. Before you say a time is not available, check its day on the list.',
+    ...freeTimesByDay(ctx.slots, zone, ctx.settings.slotMinutes, SPELLED_OUT_DAYS).map((d) => `- ${d}`),
+    'How to use it: every listed time, and every start time inside a range, is free; anything else is not. Before you say a time is not available, check its day on the list.',
+    'The list is live and overrides the chat: if an earlier message here said a time was not available or offered other times, that is out of date. Go by the list.',
+    ...(hasContact
+      ? ['This customer has NO upcoming booking. If this chat mentions one, it was already cancelled or is over, so there is nothing to cancel: just book the new time. Hand over only if they themselves say a booking is wrong or ask to cancel one now.']
+      : []),
     'If the customer names a day and a time that is free, do not offer other times: book it once you know the service. If that time is not free, offer the two or three free times closest to it, the same day first.',
     'If they name only a day, or say any time is fine, offer two or three times on that day, spread over morning, afternoon and evening. If they have not said when, ask which day and time suits them, or offer a few varied times.',
     'To book, use the book_appointment action with the slot written as the date and 24-hour start time, for example "2026-12-24 17:00", and in "reply" confirm the same day and time in plain words (such as 5:00 pm). Do not book until they have chosen a time and you know the service. Never say it is booked unless you include the action.',

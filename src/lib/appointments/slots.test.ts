@@ -188,6 +188,14 @@ describe('freeTimesByDay', () => {
     expect(lines([at(17 * 60)])).toEqual(['Sat, 12 Dec = 2026-12-12: 09:30 to 16:30 every 30 min; 17:30 to 20:00 every 30 min'])
   })
 
+  it('spells out the first days and shortens the rest', () => {
+    const week = { ...clinic, hours: { sat: clinic.hours.sat, mon: [['09:30', '10:30']] as [string, string][] }, maxDaysAhead: 5 }
+    const out = freeTimesByDay(availableSlots(week, [at(17 * 60)], now), 'Asia/Kolkata', 30, 1)
+    expect(out[0]).toContain('16:30, 17:30')
+    expect(out[0]).not.toContain('17:00')
+    expect(out[1]).toBe('Mon, 14 Dec = 2026-12-14: 09:30 to 10:00 every 30 min')
+  })
+
   it('every start time it implies can be booked, in local form', () => {
     const slots = availableSlots(clinic, [], now)
     expect(findSlot(slots, '2026-12-12 17:00', 'Asia/Kolkata')?.startsAt.toISOString()).toBe('2026-12-12T11:30:00.000Z')
