@@ -32,6 +32,20 @@ export interface NurtureGenerateDeps {
 
 const MAX_NUDGE_CHARS = 500
 
+/**
+ * A quiet conversation almost always ends with OUR message, and some models
+ * reject a request whose last turn is the assistant's (HTTP 400). Close it
+ * with a neutral note in the customer's slot; the system prompt says what it is.
+ */
+const QUIET_NOTE = '[CRM note: the customer has not replied. Write the follow-up message now.]'
+
+export function endWithUserTurn<T extends { role: 'user' | 'assistant'; content: string }>(
+  history: readonly T[],
+): { role: 'user' | 'assistant'; content: string }[] {
+  if (history[history.length - 1]?.role === 'user') return [...history]
+  return [...history, { role: 'user', content: QUIET_NOTE }]
+}
+
 export async function generateNudgeMessage(
   deps: NurtureGenerateDeps,
   args: { accountId: string; conversationId: string; channel: Channel; kind: NudgeKind },
@@ -51,6 +65,7 @@ const lastCustomerMessage = [...history].reverse().find((m) => m.role === 'user'
   const systemPrompt = [
     base,
     `You are re-engaging a ${args.channel === 'whatsapp' ? 'WhatsApp' : 'Instagram'} contact who has gone quiet. ${NUDGE_INTENT[args.kind]}`,
+    'A final message starting with "[CRM note:" comes from this system, not from the customer. Never mention or quote it.',
     'Plain text only, no markdown. At most two short sentences. Never claim a discount, warranty, or promise that is not in your knowledge base or in what the business owner told you below.',
     goal.trim() ? `Business goal: ${goal.trim()}` : '',
     guardrails.trim() ? `Rules you must follow: ${guardrails.trim()}` : '',
@@ -59,7 +74,7 @@ const lastCustomerMessage = [...history].reverse().find((m) => m.role === 'user'
   .join('\n\n')
 
 try {
-  const result = await generateReply({ config, systemPrompt, messages: history })
+  const result = await generateReply({ config, systemPrompt, messages: endWithUserTurn(history) })
   if (result.handoff || !result.text.trim()) return null
   return result.text.trim().slice(0, MAX_NUDGE_CHARS)
 } catch (err) {
