@@ -105,13 +105,19 @@ describe('renderPriceList', () => {
 
 describe('findFloorBreach — a reply that covers several listed items', () => {
   const at = (name: string, rupees: number) => ({ name, maxMinor: rupees * 100, minMinor: rupees * 100 })
-  const clinic = [at('Consultation', 500), at('RVG X-ray', 300), at('Root canal - front tooth', 5890), at('Root canal - back tooth', 7250), at('Night guard', 5000)]
+  const clinic = [at('Consultation', 500), at('RVG X-ray', 300), at('Root canal - front tooth', 5890), at('Root canal - back tooth', 7250), at('Night guard', 5000), at('Crown (20 yrs)', 18000), at('Crown (25 yrs)', 22000)]
   const check = (reply: string, ...rupees: number[]) => findFloorBreach(reply, clinic, rupees.map((r) => r * 100))
 
   it("allows another item's own price beside a dearer one", () => {
     expect(check('Root canal - back tooth starts at Rs 7,250. The consultation is Rs 500.', 7250, 500)).toBeNull()
     expect(check('The consultation is Rs 500 and an RVG is Rs 300.', 500, 300)).toBeNull()
     expect(check('Root canal - front tooth is Rs 5,890; Root canal - back tooth is Rs 7,250.', 5890, 7250)).toBeNull()
+  })
+
+  it('copes with plurals and items told apart by a number', () => {
+    expect(check('Root canal - back tooth is Rs 7,250. Other consultations are Rs 500.', 7250, 500)).toBeNull()
+    expect(check('Crown (20 yrs) is Rs 18,000 and Crown (25 yrs) is Rs 22,000.', 18000, 22000)).toBeNull()
+    expect(check('Crown (25 yrs) for Rs 18,000.', 18000)).toMatchObject({ item: 'Crown (25 yrs)' })
   })
 
   it('still blocks an undercut', () => {

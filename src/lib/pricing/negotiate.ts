@@ -84,7 +84,9 @@ function escapeRegExp(s: string): string {
 /** Words too common to tell one service from another. */
 const GENERIC = new Set(['and', 'for', 'the', 'per', 'with', 'treatment', 'service', 'package', 'basic', 'full', 'price', 'starting'])
 
-const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []
+/** Words of 3+ letters without a plural "s", plus numbers such as the 20 in "20 yrs". */
+const words = (s: string) =>
+  (s.toLowerCase().match(/\p{L}{3,}|\p{N}{2,}/gu) ?? []).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w))
 
 /**
  * The amount is another item's own list price, and the reply talks about that
