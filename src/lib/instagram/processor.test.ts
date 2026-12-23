@@ -925,7 +925,7 @@ describe('appointment booking', () => {
     const first = String((t.agent.generate.mock.calls[0] as unknown as [{ systemPrompt: string }])[0].systemPrompt)
     expect(first).toContain('Appointments.')
     expect(first).toContain('ask for it first')
-    expect(first).not.toContain(`[${FIRST}]`)
+    expect(first).not.toContain('= 2026-12-02: 09:00')
 
     t.agent.generate.mockResolvedValueOnce({
       text: JSON.stringify({ reply: 'Booked you in for Wednesday at 9:00 am.', actions: [{ type: 'book_appointment', slot: FIRST, service: 'PPF' }] }),
@@ -934,7 +934,7 @@ describe('appointment booking', () => {
     })
     await t.run(dm('m2', 'Wednesday morning for ppf please'))
     const second = String((t.agent.generate.mock.calls[1] as unknown as [{ systemPrompt: string }])[0].systemPrompt)
-    expect(second).toContain(`[${FIRST}]`)
+    expect(second).toContain('= 2026-12-02: 09:00')
     expect(second).toContain('"type":"book_appointment"')
     const booked = t.tables.appointments!
     expect(booked).toHaveLength(1)

@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   availableSlots,
+  formatDay,
   formatSlot,
-  slotId,
+  freeTimesByDay,
   spreadSlots,
   type AppointmentSettings,
   type Slot,
@@ -13,8 +14,8 @@ export interface BookingContext {
   settings: AppointmentSettings
   /** Every slot bookable right now; what a proposed booking is checked against. */
   slots: Slot[]
-  /** The handful shown to the customer. */
-  offered: Slot[]
+  /** When this was worked out, so the model knows what "tomorrow" means. */
+  now: Date
   /** The contact's next booking, when they already have one. */
   upcoming: UpcomingAppointment | null
 }
@@ -32,7 +33,7 @@ export async function loadBookingContext(
   const busy = await loadBusyRanges(db, accountId, now, horizon)
   const slots = availableSlots(settings, busy, now)
   const upcoming = contactId ? await loadUpcomingForContact(db, accountId, contactId, now) : null
-  return { settings, slots, offered: spreadSlots(slots, settings.timezone), upcoming }
+  return { settings, slots, now, upcoming }
 }
 
 /** What the model is told about booking: only times that really are free, and the rules. */
@@ -48,16 +49,20 @@ export function renderBookingPrompt(ctx: BookingContext, hasContact: boolean): s
     lines.push('You can only book once you have the customer\'s phone number, so ask for it first.')
     return lines.join('\n')
   }
-  if (ctx.offered.length === 0) {
+  if (ctx.slots.length === 0) {
     lines.push(
       'There are no free times right now. Say so honestly, say the team will confirm a time, and hand over to a person. Never promise a time.',
     )
     return lines.join('\n')
   }
+  const zone = ctx.settings.timezone
   lines.push(
-    `Free times (business time zone ${ctx.settings.timezone}). Each time shows the text to say to the customer, then its id in brackets:`,
-    ...ctx.offered.map((s) => `- ${formatSlot(s.startsAt, ctx.settings.timezone)} [${slotId(s.startsAt)}]`),
-    'Rules: offer two or three of these times, never one you made up. When the customer picks one, book it with the book_appointment action using that id, and in "reply" confirm the day and time in plain words. Do not book until they have chosen a time and you know the service. Never say it is booked unless you include the action.',
+    `Today is ${formatDay(ctx.now, zone)} (business time zone ${zone}). This is the COMPLETE list of free start times, in 24-hour time:`,
+    ...freeTimesByDay(ctx.slots, zone, ctx.settings.slotMinutes).map((d) => `- ${d}`),
+    'How to use it: every start time inside a range is free, and anything not on the list is not. Before you say a time is not available, check its day on the list.',
+    'If the customer names a day and a time that is free, do not offer other times: book it once you know the service. If that time is not free, offer the two or three free times closest to it, the same day first.',
+    'If they name only a day, or say any time is fine, offer two or three times on that day, spread over morning, afternoon and evening. If they have not said when, ask which day and time suits them, or offer a few varied times.',
+    'To book, use the book_appointment action with the slot written as the date and 24-hour start time, for example "2026-12-24 17:00", and in "reply" confirm the same day and time in plain words (such as 5:00 pm). Do not book until they have chosen a time and you know the service. Never say it is booked unless you include the action.',
   )
   return lines.join('\n')
 }

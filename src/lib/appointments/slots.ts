@@ -199,10 +199,20 @@ export function spreadSlots(slots: readonly Slot[], timeZone: string, perDay = 3
   return out
 }
 
-/** Finds the available slot that starts at exactly this instant, or null. */
-export function findSlot(slots: readonly Slot[], startsAt: unknown): Slot | null {
+const LOCAL_ID = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::\d{2})?$/
+
+/**
+ * Finds the available slot that starts at exactly this instant, or null.
+ * With `timeZone`, "2026-12-24 17:00" is read as the business's wall clock;
+ * without it, that form is refused rather than guessed.
+ */
+export function findSlot(slots: readonly Slot[], startsAt: unknown, timeZone?: string): Slot | null {
   if (typeof startsAt !== 'string' && !(startsAt instanceof Date)) return null
-  const t = startsAt instanceof Date ? startsAt.getTime() : new Date(startsAt).getTime()
+  const local = typeof startsAt === 'string' ? LOCAL_ID.exec(startsAt.trim()) : null
+  if (local && !timeZone) return null
+  const t = local
+    ? zonedToUtc(Number(local[1]), Number(local[2]), Number(local[3]), Number(local[4]) * 60 + Number(local[5]), timeZone!).getTime()
+    : startsAt instanceof Date ? startsAt.getTime() : new Date(startsAt).getTime()
   if (!Number.isFinite(t)) return null
   return slots.find((s) => s.startsAt.getTime() === t) ?? null
 }
@@ -230,6 +240,36 @@ export function formatSlot(startsAt: Date, timeZone: string): string {
 /** The slot start as a compact UTC string the model can copy back exactly. */
 export function slotId(startsAt: Date): string {
   return startsAt.toISOString().replace(/\.\d{3}Z$/, 'Z')
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const clock = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
+
+/** "Thu 24 Dec" in the business time zone. */
+export function formatDay(at: Date, timeZone: string): string {
+  return formatSlot(at, timeZone).split(',').slice(0, -1).join(',')
+}
+
+/**
+ * Every free time, one compact line per day, on the business's wall clock:
+ * "Thu, 24 Dec = 2026-12-24: 09:30 to 20:00 every 30 min". A booked-out time
+ * splits the range, so whatever is inside a range really is free.
+ */
+export function freeTimesByDay(slots: readonly Slot[], timeZone: string, slotMinutes: number): string[] {
+  const days = new Map<string, { label: string; ranges: [number, number][] }>()
+  for (const slot of slots) {
+    const p = localParts(slot.startsAt, timeZone)
+    const date = `${p.year}-${pad(p.month)}-${pad(p.day)}`
+    const day = days.get(date) ?? { label: formatDay(slot.startsAt, timeZone), ranges: [] }
+    const last = day.ranges[day.ranges.length - 1]
+    if (last && p.minutes - last[1] === slotMinutes) last[1] = p.minutes
+    else day.ranges.push([p.minutes, p.minutes])
+    days.set(date, day)
+  }
+  return [...days].map(([date, { label, ranges }]) => {
+    const text = ranges.map(([a, b]) => (a === b ? clock(a) : `${clock(a)} to ${clock(b)} every ${slotMinutes} min`))
+    return `${label} = ${date}: ${text.join('; ')}`
+  })
 }
 
 /** Validates the weekday-keyed hours object the settings API receives. */

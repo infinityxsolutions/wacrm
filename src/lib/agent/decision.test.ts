@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseDecision } from './decision'
+import { bookingRefused, parseDecision } from './decision'
 import { EMPTY_MENU } from './menu'
 import { buildInstagramPrompt, handoffSummary, toChatMessages } from '@/lib/instagram/ai-prompt'
 
@@ -151,16 +151,23 @@ describe('book_appointment', () => {
   const raw = (actions: unknown[]) => JSON.stringify({ reply: 'Booked!', actions })
 
   it('accepts a time that is exactly one of the free slots', () => {
-    const d = parseDecision(raw([{ type: 'book_appointment', slot: '2026-12-12T05:30:00Z', service: 'PPF' }]), EMPTY_MENU, [], { slots })
+    const d = parseDecision(raw([{ type: 'book_appointment', slot: '2026-12-12T05:30:00Z', service: 'PPF' }]), EMPTY_MENU, [], { slots, timeZone: 'Asia/Kolkata' })
     expect(d.actions).toEqual([{ type: 'book_appointment', slot: slots[0], service: 'PPF' }])
     expect(d.rejected).toEqual([])
   })
 
+  it.each(['2026-12-12 11:00', '2026-12-12T11:00', '2026-12-12T11:00:00'])('reads %s as the business wall clock', (slot) => {
+    const d = parseDecision(raw([{ type: 'book_appointment', slot, service: 'PPF' }]), EMPTY_MENU, [], { slots, timeZone: 'Asia/Kolkata' })
+    expect(d.actions).toEqual([{ type: 'book_appointment', slot: slots[0], service: 'PPF' }])
+    expect(bookingRefused(d)).toBe(false)
+  })
+
   it('rejects a time that is not free, in the wrong format, or invented', () => {
     for (const slot of ['2026-12-12T05:45:00Z', 'tomorrow 11am', '', null, 42]) {
-      const d = parseDecision(raw([{ type: 'book_appointment', slot, service: 'PPF' }]), EMPTY_MENU, [], { slots })
+      const d = parseDecision(raw([{ type: 'book_appointment', slot, service: 'PPF' }]), EMPTY_MENU, [], { slots, timeZone: 'Asia/Kolkata' })
       expect(d.actions.some((a) => a.type === 'book_appointment')).toBe(false)
       expect(d.rejected.join()).toContain('book_appointment: that time is not available')
+      expect(bookingRefused(d)).toBe(true)
     }
   })
 
@@ -176,7 +183,7 @@ describe('book_appointment', () => {
         { type: 'book_appointment', slot: '2026-12-12T05:30:00Z', service: 'x'.repeat(200) },
         { type: 'book_appointment', slot: '2026-12-12T06:30:00Z', service: 'PPF' },
       ]),
-      EMPTY_MENU, [], { slots },
+      EMPTY_MENU, [], { slots, timeZone: 'Asia/Kolkata' },
     )
     const bookings = d.actions.filter((a) => a.type === 'book_appointment')
     expect(bookings).toHaveLength(1)
