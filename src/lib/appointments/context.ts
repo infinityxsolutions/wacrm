@@ -8,7 +8,7 @@ import {
   type AppointmentSettings,
   type Slot,
 } from './slots'
-import { loadAppointmentSettings, loadBusyRanges, loadUpcomingForContact, type UpcomingAppointment } from './store'
+import { loadAppointmentSettings, loadBusyRanges, loadRecentlyCancelled, loadUpcomingForContact, type CancelledAppointment, type UpcomingAppointment } from './store'
 
 export interface BookingContext {
   settings: AppointmentSettings
@@ -18,6 +18,8 @@ export interface BookingContext {
   now: Date
   /** The contact's next booking, when they already have one. */
   upcoming: UpcomingAppointment | null
+  /** A booking of theirs that was cancelled lately, so an old "cancel it" isn't acted on twice. */
+  cancelled?: CancelledAppointment | null
 }
 
 /** Booking context for a conversation, or null when the account has booking switched off. */
@@ -32,8 +34,9 @@ export async function loadBookingContext(
   const horizon = new Date(now.getTime() + (settings.maxDaysAhead + 1) * 24 * 3_600_000)
   const busy = await loadBusyRanges(db, accountId, now, horizon)
   const slots = availableSlots(settings, busy, now)
+  const cancelled = contactId ? await loadRecentlyCancelled(db, accountId, contactId, now) : null
   const upcoming = contactId ? await loadUpcomingForContact(db, accountId, contactId, now) : null
-  return { settings, slots, now, upcoming }
+  return { settings, slots, now, upcoming, cancelled }
 }
 
 /** Days whose free times are written out one by one. */
@@ -65,7 +68,10 @@ export function renderBookingPrompt(ctx: BookingContext, hasContact: boolean): s
     'How to use it: every listed time, and every start time inside a range, is free; anything else is not. Before you say a time is not available, check its day on the list.',
     'The list is live and overrides the chat: if an earlier message here said a time was not available or offered other times, that is out of date. Go by the list.',
     ...(hasContact
-      ? ['This customer has NO upcoming booking. If this chat mentions one, it was already cancelled or is over, so there is nothing to cancel: just book the new time. Hand over only if they themselves say a booking is wrong or ask to cancel one now.']
+      ? ['This customer has NO upcoming booking. If this chat mentions one, it was already cancelled or is over, so there is nothing to cancel: just book the new time. Never hand over to cancel or change a booking they do not have.']
+      : []),
+    ...(ctx.cancelled
+      ? [`Their booking for ${ctx.cancelled.service || 'an appointment'} on ${formatSlot(ctx.cancelled.startsAt, zone)} is ALREADY CANCELLED in the system. Any request to cancel it is done: do not hand over for it. Answer what they are asking now.`]
       : []),
     'If the customer names a day and a time that is free, do not offer other times: book it once you know the service. If that time is not free, offer the two or three free times closest to it, the same day first.',
     'If they name only a day, or say any time is fine, offer two or three times on that day, spread over morning, afternoon and evening. If they have not said when, ask which day and time suits them, or offer a few varied times.',

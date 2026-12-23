@@ -82,6 +82,18 @@ describe('renderBookingPrompt', () => {
     expect(text).toContain('NO upcoming booking')
   })
 
+  it('says a cancelled booking is already cancelled', async () => {
+    const start = '2026-12-12T04:30:00.000Z'
+    const row = { account_id: 'A', contact_id: 'c1', service: 'PPF', status: 'cancelled', starts_at: start, ends_at: start, updated_at: '2026-12-11T02:00:00.000Z' }
+    const load = (appointments: Record<string, unknown>[]) => loadBookingContext(fakeDb({ appointment_settings: [settings], appointments }).db, 'A', 'c1', now)
+    const ctx = await load([row])
+    expect(ctx!.cancelled?.cancelledAt.toISOString()).toBe('2026-12-11T02:00:00.000Z')
+    expect(renderBookingPrompt(ctx!, true)).toContain('PPF on Sat, 12 Dec, 10:00 am is ALREADY CANCELLED')
+    // Someone else's, or one from long ago, says nothing about this chat.
+    expect((await load([{ ...row, contact_id: 'c2' }]))!.cancelled).toBeNull()
+    expect((await load([{ ...row, updated_at: '2026-10-01T00:00:00.000Z' }]))!.cancelled).toBeNull()
+  })
+
   it('asks for a phone number first when there is no contact', async () => {
     const text = renderBookingPrompt(await slotCtx(), false)
     expect(text).toContain('phone number')

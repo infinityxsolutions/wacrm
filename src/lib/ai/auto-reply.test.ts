@@ -617,6 +617,18 @@ describe('dispatchInboundToAiReply — appointment booking', () => {
     expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Done, Saturday at 11:00 am.' }))
   })
 
+  it('rereads the chat without requests the team already handled when a booking was cancelled', async () => {
+    const cancelledAt = new Date('2026-12-11T05:00:00Z')
+    h.loadBookingContext.mockResolvedValue({ ...ctx(), cancelled: { service: 'PPF', startsAt: slot.startsAt, cancelledAt } })
+    h.buildConversationContext
+      .mockResolvedValueOnce([{ role: 'user', content: 'Cancel it\n\nPrice?' }])
+      .mockResolvedValueOnce([{ role: 'user', content: 'Price?' }])
+    h.generateReply.mockResolvedValue({ text: decision('From Rs 500.', []), handoff: false })
+    await dispatchInboundToAiReply({ ...ARGS, accountId: 'acct-cancelled' })
+    expect(h.buildConversationContext).toHaveBeenLastCalledWith(expect.anything(), 'conv-1', undefined, cancelledAt)
+    expect(h.generateReply.mock.calls[0][0].messages).toEqual([{ role: 'user', content: 'Price?' }])
+  })
+
   it('never books a time that is not on the free list', async () => {
     h.generateReply.mockResolvedValue({
       text: decision('Booked!', [{ type: 'book_appointment', slot: '2026-12-12T05:45:00Z', service: 'PPF' }]),
