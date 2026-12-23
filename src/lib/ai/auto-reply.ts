@@ -21,7 +21,16 @@ import { loadBookingContext } from '@/lib/appointments/context'
 import { findFloorBreach, formatRupees, renderPriceList } from '@/lib/pricing/negotiate'
 import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
 import { checkReplyPrices, describeUnlisted, extractAmounts } from '@/lib/instagram/price-guard'
-import { loadAllowedStages, readAgenticReply, runQualificationActions, withQualification } from './agentic-reply'
+import {
+  EMPTY_REPLY_NUDGE,
+  handoffReason,
+  isSilent,
+  loadAllowedStages,
+  mergeRetry,
+  readAgenticReply,
+  runQualificationActions,
+  withQualification,
+} from './agentic-reply'
 import { EMPTY_MENU } from '@/lib/agent/menu'
 
 interface DispatchArgs {
@@ -175,10 +184,36 @@ export async function dispatchInboundToAiReply(
     const { knowledgeGap, usage } = generated
     let text = generated.text
     let handoff = generated.handoff
+    let reason = ''
     if (agentic) {
-      const outcome = readAgenticReply(generated.text, generated.handoff, qualFields, booking, menu)
+      let outcome = readAgenticReply(generated.text, generated.handoff, qualFields, booking, menu)
+      if (isSilent(outcome)) {
+        // It noted the answer (say, a name) but wrote nothing back. Ask once
+        // more rather than dropping the customer into the human queue. If the
+        // retry fails, the hand-over below still applies.
+        try {
+          const retry = await generateReply({
+            config,
+            systemPrompt: `${systemPrompt}\n\n${EMPTY_REPLY_NUDGE}`,
+            messages,
+          })
+          void logAiUsage(db, {
+            accountId,
+            conversationId,
+            mode: 'auto_reply',
+            provider: config.provider,
+            model: config.model,
+            usage: retry.usage,
+            keySource: config.keySource,
+          })
+          outcome = mergeRetry(outcome, readAgenticReply(retry.text, retry.handoff, qualFields, booking, menu))
+        } catch (err) {
+          console.warn('[ai auto-reply] retry after an empty reply failed:', err)
+        }
+      }
       text = outcome.text
       handoff = outcome.handoff
+      if (handoff || !text) reason = handoffReason(outcome)
       const ran = await runQualificationActions(db, {
         accountId,
         contactId,
@@ -250,7 +285,7 @@ export async function dispatchInboundToAiReply(
         .from('conversations')
         .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
         .eq('id', conversationId)
-      void logAiActivity(db, { accountId, channel: 'whatsapp', kind: 'handoff', detail: summary.slice(0, 280), contactId })
+      void logAiActivity(db, { accountId, channel: 'whatsapp', kind: 'handoff', detail: [reason && `Reason: ${reason}`, summary].filter(Boolean).join(' ').slice(0, 280), contactId })
       // Only set the assignee when a target is configured AND the thread
       // isn't already owned — never stomp an existing human assignment.
       if (config.handoffAgentId) {
