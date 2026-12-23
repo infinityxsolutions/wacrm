@@ -27,6 +27,7 @@ export function withQualification(
     renderQualificationPrompt(fields, state.answers, state.ready),
     ...(booking ? [renderBookingPrompt(booking, true)] : []),
     outputFormat({ tags: [], stages: menu.stages }, { fields, knownPhone: true, booking: booking !== null }),
+    'A customer who simply answers your question (a name, a day, a time, a service) is not a reason to hand over, unless the business rules above say so: save the answer, then ask for the next missing point or offer a time. "reply" must never be empty unless you hand over.',
     'Keep the "reply" text WhatsApp-friendly: short, plain, no tables. The JSON is read by software, so output nothing outside it.',
   ]
   return `${basePrompt}\n\n${rules.join('\n')}`
@@ -49,6 +50,39 @@ export function readAgenticReply(
 ): AgenticOutcome {
   const decision = parseDecision(handedOff ? '[[HANDOFF]]' : raw, { tags: [], stages: menu.stages }, fields, booking ? { slots: booking.slots } : null)
   return { text: decision.handoff ? '' : decision.reply, handoff: decision.handoff, decision }
+}
+
+/** Appended to the prompt when the model saved something but wrote no reply. */
+export const EMPTY_REPLY_NUDGE =
+  'Your previous answer had an empty "reply" and no handoff, so the customer would hear nothing. Answer again with the same JSON shape and a non-empty "reply" that moves the conversation forward.'
+
+/** The model neither answered nor asked for a person: worth one more try. */
+export function isSilent(outcome: AgenticOutcome): boolean {
+  return !outcome.handoff && !outcome.text
+}
+
+/**
+ * Use the second attempt, keeping what the first one learned about the lead.
+ * Bookings and deal moves come only from the second, whose reply describes them.
+ */
+export function mergeRetry(first: AgenticOutcome, second: AgenticOutcome): AgenticOutcome {
+  const has = (a: AgentDecision['actions'][number]) =>
+    second.decision.actions.some(
+      (b) =>
+        a.type === b.type &&
+        (a.type !== 'save_answer' || (b.type === 'save_answer' && b.field.key === a.field.key)),
+    )
+  const learned = first.decision.actions.filter(
+    (a) => (a.type === 'save_answer' || a.type === 'ready_to_book') && !has(a),
+  )
+  return { ...second, decision: { ...second.decision, actions: [...learned, ...second.decision.actions] } }
+}
+
+/** Why the chat goes to a person, for the owner's activity log. */
+export function handoffReason(outcome: AgenticOutcome): string {
+  const action = outcome.decision.actions.find((a) => a.type === 'handoff')
+  if (action?.type === 'handoff') return action.reason
+  return outcome.handoff ? 'The AI asked for a person to take over.' : 'The AI produced no reply.'
 }
 
 /**

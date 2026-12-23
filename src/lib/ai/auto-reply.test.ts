@@ -495,6 +495,65 @@ describe('dispatchInboundToAiReply — lead qualification (agentic)', () => {
     expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
   })
 
+  // Own account id: the per-account rate limit is real and shared across this file.
+  const RETRY_ARGS = { ...ARGS, accountId: 'acct-retry' }
+
+  it('records why the AI handed over', async () => {
+    h.generateReply.mockResolvedValue({ text: JSON.stringify({ reply: '', actions: [{ type: 'handoff', reason: 'asks about side effects' }] }), handoff: false })
+    await dispatchInboundToAiReply(RETRY_ARGS)
+    expect(h.generateReply).toHaveBeenCalledTimes(1)
+    expect(h.logAiActivity).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ kind: 'handoff', detail: expect.stringContaining('Reason: asks about side effects') }),
+    )
+  })
+
+  describe('when the model saves an answer but writes no reply', () => {
+    const silent = { text: JSON.stringify({ reply: '', actions: [{ type: 'save_answer', field: 'area', value: 'Kompally' }] }), handoff: false }
+
+    it('asks once more, sends that reply and keeps the saved answer', async () => {
+      h.generateReply
+        .mockResolvedValueOnce(silent)
+        .mockResolvedValueOnce({ text: JSON.stringify({ reply: 'Thanks! Which day suits you?', actions: [] }), handoff: false })
+      await dispatchInboundToAiReply(RETRY_ARGS)
+      expect(h.generateReply).toHaveBeenCalledTimes(2)
+      expect(h.saveAnswer).toHaveBeenCalledTimes(1)
+      expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Thanks! Which day suits you?' }))
+      expect(h.state.updatePayload).toBeNull()
+    })
+
+    it('does not save the same answer twice when the retry repeats it', async () => {
+      h.generateReply.mockResolvedValueOnce(silent).mockResolvedValueOnce({
+        text: JSON.stringify({ reply: 'Which day?', actions: [{ type: 'save_answer', field: 'area', value: 'Kompally' }] }),
+        handoff: false,
+      })
+      await dispatchInboundToAiReply(RETRY_ARGS)
+      expect(h.saveAnswer).toHaveBeenCalledTimes(1)
+    })
+
+    it('hands over, with the reason, when the retry is empty too', async () => {
+      h.generateReply.mockResolvedValueOnce(silent).mockResolvedValueOnce(silent)
+      await dispatchInboundToAiReply(RETRY_ARGS)
+      expect(h.generateReply).toHaveBeenCalledTimes(2)
+      expect(h.engineSendText).not.toHaveBeenCalled()
+      expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+      expect(h.logAiActivity).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ kind: 'handoff', detail: expect.stringContaining('The AI produced no reply.') }),
+      )
+    })
+
+    it('keeps the answer and hands over when the retry call fails', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      h.generateReply.mockResolvedValueOnce(silent).mockRejectedValueOnce(new Error('timeout'))
+      await dispatchInboundToAiReply(RETRY_ARGS)
+      expect(h.saveAnswer).toHaveBeenCalledTimes(1)
+      expect(h.engineSendText).not.toHaveBeenCalled()
+      expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+      warn.mockRestore()
+    })
+  })
+
   it('honours the hand-over marker without sending anything', async () => {
     h.generateReply.mockResolvedValue({ text: '', handoff: true })
     await dispatchInboundToAiReply(ARGS)
