@@ -27,7 +27,7 @@ export interface IngestDeps {
   accountId: string
   defaultCountryCode: string
   /** Fires the new-contact automations. Best effort. */
-  onNewContact: (contactId: string) => Promise<void>
+  onNewContact: (contactId: string) => Promise<unknown>
   /** Sends the instant first message. Best effort. */
   onLead: (contactId: string, service: string | null) => Promise<void>
 }

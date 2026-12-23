@@ -952,8 +952,9 @@ async function processMessage(
   // logging zero steps. `runAutomationsForTrigger` owns its own try/catch
   // and never throws; the `.catch` is belt-and-braces so one trigger
   // type's failure can't skip the rest of the loop.
+  let automationReplied = false
   for (const triggerType of automationTriggers) {
-    await runAutomationsForTrigger({
+    const outcome = await runAutomationsForTrigger({
       accountId,
       triggerType,
       contactId: contactRecord.id,
@@ -964,15 +965,30 @@ async function processMessage(
         // trigger's exact-id match.
         interactive_reply_id: interactiveReplyId ?? undefined,
       },
-    }).catch((err) => console.error('[automations] dispatch failed:', err))
+    }).catch((err) => {
+      console.error('[automations] dispatch failed:', err)
+      return { replied: false }
+    })
+    // Only message-level triggers silence the AI. A one-off welcome from
+    // `first_inbound_message` / `new_contact_created` greets the customer
+    // but doesn't answer their question.
+    if (
+      outcome.replied &&
+      (triggerType === 'new_message_received' || triggerType === 'keyword_match')
+    ) {
+      automationReplied = true
+    }
   }
 
   // AI auto-reply. Runs only for plain-text inbound the deterministic
   // flow runner did NOT consume (flows win over the LLM), and only when
-  // the account has enabled it. Awaited inside `after()` (same reason as
+  // the account has enabled it. Skipped when an automation already
+  // answered this very message, so the customer isn't texted twice; an
+  // automation that only tags, or didn't match, leaves the AI free to
+  // reply. Awaited inside `after()` (same reason as
   // the webhook dispatch below); `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
-  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
+  if (!contentConsumed && !automationReplied && !interactiveReplyId && inboundText.trim()) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,

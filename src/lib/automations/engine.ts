@@ -66,6 +66,20 @@ export interface DispatchInput {
   context?: AutomationContext
 }
 
+/** What a dispatch did, for callers that must not answer a second time. */
+export interface DispatchOutcome {
+  /** True when a step sent the customer a WhatsApp message during this
+   *  dispatch. Failed sends and steps parked behind a `wait` don't count. */
+  replied: boolean
+}
+
+const REPLY_STEPS: ReadonlySet<AutomationStep['step_type']> = new Set([
+  'send_message',
+  'send_buttons',
+  'send_list',
+  'send_template',
+])
+
 /**
  * Fire all active automations matching the given trigger for an
  * account.
@@ -74,7 +88,8 @@ export interface DispatchInput {
  * All errors are caught and logged; per-automation failures are
  * recorded into automation_logs with status='failed'.
  */
-export async function runAutomationsForTrigger(input: DispatchInput): Promise<void> {
+export async function runAutomationsForTrigger(input: DispatchInput): Promise<DispatchOutcome> {
+  const outcome: DispatchOutcome = { replied: false }
   try {
     const db = supabaseAdmin()
 
@@ -94,11 +109,11 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
         .maybeSingle()
       if (ownErr) {
         console.error('[automations] contact ownership check failed:', ownErr)
-        return
+        return outcome
       }
       if (!owned) {
         console.warn('[automations] contact not in account, refusing dispatch', input.contactId)
-        return
+        return outcome
       }
     }
 
@@ -117,14 +132,14 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
         .maybeSingle()
       if (convErr) {
         console.error('[automations] conversation ownership check failed:', convErr)
-        return
+        return outcome
       }
       if (!conv) {
         console.warn(
           '[automations] conversation not in account, refusing dispatch',
           input.context.conversation_id,
         )
-        return
+        return outcome
       }
     }
 
@@ -137,9 +152,9 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
 
     if (error) {
       console.error('[automations] fetch failed:', error)
-      return
+      return outcome
     }
-    if (!automations || automations.length === 0) return
+    if (!automations || automations.length === 0) return outcome
 
     for (const automation of automations as Automation[]) {
       if (!triggerMatches(automation, input.context)) continue
@@ -147,7 +162,7 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
         continue
       }
       try {
-        await executeAutomation(automation, input)
+        await executeAutomation(automation, input, outcome)
       } catch (err) {
         console.error('[automations] execute failed:', automation.id, err)
       }
@@ -155,6 +170,7 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
   } catch (err) {
     console.error('[automations] dispatch failed:', err)
   }
+  return outcome
 }
 
 /**
@@ -491,7 +507,11 @@ export async function requeueStalledExecutions(now: Date = new Date()): Promise<
 // Internal execution
 // ------------------------------------------------------------
 
-async function executeAutomation(automation: Automation, input: DispatchInput) {
+async function executeAutomation(
+  automation: Automation,
+  input: DispatchInput,
+  outcome: DispatchOutcome,
+) {
   const db = supabaseAdmin()
 
   const { data: log, error: logErr } = await db
@@ -534,6 +554,7 @@ async function executeAutomation(automation: Automation, input: DispatchInput) {
     startPosition: 0,
     logId: log.id,
     triggerEvent: input.triggerType,
+    outcome,
   })
 
   // Atomic counter update via the SQL function from migration 007.
@@ -557,6 +578,8 @@ interface ExecuteArgs {
   startPosition: number
   logId: string | null
   triggerEvent: string
+  /** Shared by every nested scope of one dispatch; unset on resumed runs. */
+  outcome?: DispatchOutcome
 }
 
 /**
@@ -672,6 +695,7 @@ async function executeStepsFrom(args: ExecuteArgs): Promise<ScopeOutcome> {
       }
 
       const detail = await runStep(step, args)
+      if (args.outcome && REPLY_STEPS.has(step.step_type)) args.outcome.replied = true
       if (waitsForReply(step)) {
         await parkForReply(step, args)
         results.push({

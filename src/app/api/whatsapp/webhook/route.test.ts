@@ -402,10 +402,10 @@ beforeEach(() => {
   h.applyMessageStatus.mockResolvedValue([])
   h.runAutomationsForTrigger.mockImplementation(() => {
     h.state.automationStarted++
-    return new Promise<void>((resolve) => {
+    return new Promise<{ replied: boolean }>((resolve) => {
       setTimeout(() => {
         h.state.automationCompleted++
-        resolve()
+        resolve({ replied: false })
       }, 0)
     })
   })
@@ -1092,6 +1092,33 @@ describe('status webhook: failed statuses keep Meta\'s reason (#535)', () => {
       status: 'delivered',
     })
     expect(h.state.recipientUpdates).toHaveLength(0)
+  })
+})
+
+describe('inbound webhook: AI reply vs automations', () => {
+  const repliedOn = (trigger: string) =>
+    h.runAutomationsForTrigger.mockImplementation(
+      async (input: { triggerType: string }) => ({ replied: input.triggerType === trigger }),
+    )
+
+  it('lets the AI answer when no automation replied (e.g. it only tagged)', async () => {
+    await runWebhook()
+    expect(h.dispatchInboundToAiReply).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['new_message_received', 'keyword_match'])(
+    'keeps the AI quiet when a %s automation replied',
+    async (trigger) => {
+      repliedOn(trigger)
+      await runWebhook()
+      expect(h.dispatchInboundToAiReply).not.toHaveBeenCalled()
+    },
+  )
+
+  it('lets the AI answer when an automation dispatch rejects', async () => {
+    h.runAutomationsForTrigger.mockRejectedValue(new Error('boom'))
+    await runWebhook()
+    expect(h.dispatchInboundToAiReply).toHaveBeenCalledTimes(1)
   })
 })
 
