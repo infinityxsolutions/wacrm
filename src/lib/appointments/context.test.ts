@@ -68,12 +68,18 @@ describe('renderBookingPrompt', () => {
   it('lists every free time, evenings included, with the rules', async () => {
     const text = renderBookingPrompt(await slotCtx(), true)
     expect(text).toContain('Today is Fri, 11 Dec')
-    expect(text).toContain('Sat, 12 Dec = 2026-12-12: 09:00 to 17:00 every 60 min')
+    expect(text).toContain('Sat, 12 Dec = 2026-12-12: 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00, 17:00')
     // Two hours' notice from 8:00, so today starts later.
-    expect(text).toContain('Fri, 11 Dec = 2026-12-11: 10:00 to 17:00 every 60 min')
+    expect(text).toContain('Fri, 11 Dec = 2026-12-11: 10:00, 11:00')
     expect(text).not.toContain('13 Dec =') // closed on Sunday
     expect(text).toContain('book_appointment')
     expect(text).toContain('Never say it is booked unless you include the action')
+  })
+
+  it('tells the model the list beats an older message, and that a cancelled booking is gone', async () => {
+    const text = renderBookingPrompt(await slotCtx(), true)
+    expect(text).toContain('overrides the chat')
+    expect(text).toContain('NO upcoming booking')
   })
 
   it('asks for a phone number first when there is no contact', async () => {

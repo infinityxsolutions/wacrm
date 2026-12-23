@@ -253,20 +253,24 @@ export function formatDay(at: Date, timeZone: string): string {
 /**
  * Every free time, one compact line per day, on the business's wall clock:
  * "Thu, 24 Dec = 2026-12-24: 09:30 to 20:00 every 30 min". A booked-out time
- * splits the range, so whatever is inside a range really is free.
+ * splits the range, so whatever is inside a range really is free. The first
+ * `spelledOut` days list every time instead: those are the days people ask for,
+ * and a model reads "17:00" more reliably than a range that contains it.
  */
-export function freeTimesByDay(slots: readonly Slot[], timeZone: string, slotMinutes: number): string[] {
-  const days = new Map<string, { label: string; ranges: [number, number][] }>()
+export function freeTimesByDay(slots: readonly Slot[], timeZone: string, slotMinutes: number, spelledOut = 0): string[] {
+  const days = new Map<string, { label: string; ranges: [number, number][]; times: string[] }>()
   for (const slot of slots) {
     const p = localParts(slot.startsAt, timeZone)
     const date = `${p.year}-${pad(p.month)}-${pad(p.day)}`
-    const day = days.get(date) ?? { label: formatDay(slot.startsAt, timeZone), ranges: [] }
+    const day = days.get(date) ?? { label: formatDay(slot.startsAt, timeZone), ranges: [], times: [] }
+    day.times.push(clock(p.minutes))
     const last = day.ranges[day.ranges.length - 1]
     if (last && p.minutes - last[1] === slotMinutes) last[1] = p.minutes
     else day.ranges.push([p.minutes, p.minutes])
     days.set(date, day)
   }
-  return [...days].map(([date, { label, ranges }]) => {
+  return [...days].map(([date, { label, ranges, times }], i) => {
+    if (i < spelledOut) return `${label} = ${date}: ${times.join(', ')}`
     const text = ranges.map(([a, b]) => (a === b ? clock(a) : `${clock(a)} to ${clock(b)} every ${slotMinutes} min`))
     return `${label} = ${date}: ${text.join('; ')}`
   })

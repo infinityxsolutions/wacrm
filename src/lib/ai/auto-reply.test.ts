@@ -599,7 +599,7 @@ describe('dispatchInboundToAiReply — appointment booking', () => {
     await dispatchInboundToAiReply(ARGS)
     const prompt = h.generateReply.mock.calls[0][0].systemPrompt as string
     expect(prompt).toContain('Appointments.')
-    expect(prompt).toContain('Sat, 12 Dec = 2026-12-12: 11:00 to 12:00 every 60 min')
+    expect(prompt).toContain('Sat, 12 Dec = 2026-12-12: 11:00, 12:00')
     expect(prompt).toContain('book_appointment')
     expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Which one suits you?' }))
   })
