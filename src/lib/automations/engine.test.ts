@@ -310,6 +310,80 @@ describe("runAutomationsForTrigger — tenant isolation", () => {
   });
 });
 
+describe("runAutomationsForTrigger — reports whether the customer got a reply", () => {
+  const KEYWORD = { keywords: ["pain"], match_type: "word" };
+  const step = (over: Record<string, unknown>) => ({
+    id: "s1",
+    automation_id: "a1",
+    parent_step_id: null,
+    branch: null,
+    position: 0,
+    step_config: {},
+    ...over,
+  });
+  const send = step({ step_type: "send_message", step_config: { text: "Hi" } });
+  const run = (text: string) =>
+    runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: "keyword_match",
+      contactId: "c1",
+      context: { message_text: text, conversation_id: "conv-1" },
+    });
+
+  beforeEach(() => {
+    h.state.owned = { id: "c1" };
+    h.state.ownedConversation = { id: "conv-1" };
+    h.state.automations = [
+      { ...automationWithUpdateStep(), trigger_type: "keyword_match", trigger_config: KEYWORD },
+    ];
+  });
+
+  it("is true when a matching automation sent a message", async () => {
+    h.state.steps = [send];
+    expect(await run("I have pain")).toEqual({ replied: true });
+  });
+
+  it("is true when the message was sent inside a condition branch", async () => {
+    h.state.steps = [
+      step({
+        id: "c",
+        step_type: "condition",
+        step_config: { subject: "message_content", operand: "contains", value: "pain" },
+      }),
+      { ...send, id: "y", parent_step_id: "c", branch: "yes" },
+      { ...send, id: "n", parent_step_id: "c", branch: "no" },
+    ];
+    expect(await run("I have pain")).toEqual({ replied: true });
+  });
+
+  it("is false when the automation does not match the message", async () => {
+    h.state.steps = [send];
+    expect(await run("price of aligners?")).toEqual({ replied: false });
+    expect(engineSendText).not.toHaveBeenCalled();
+  });
+
+  it("is false when the automation ran but sent nothing", async () => {
+    h.state.steps = [updateStep()];
+    expect(await run("I have pain")).toEqual({ replied: false });
+    expect(h.state.logInserts).toHaveLength(1);
+  });
+
+  it("is false when the message is parked behind a wait", async () => {
+    h.state.steps = [
+      step({ id: "w", step_type: "wait", step_config: { amount: 1, unit: "days" } }),
+      { ...send, position: 1 },
+    ];
+    expect(await run("I have pain")).toEqual({ replied: false });
+    expect(h.state.pending).toHaveLength(1);
+  });
+
+  it("is false when the send failed", async () => {
+    vi.mocked(engineSendText).mockRejectedValueOnce(new Error("Meta 400"));
+    h.state.steps = [send];
+    expect(await run("I have pain")).toEqual({ replied: false });
+  });
+});
+
 describe("runAutomationsForTrigger — burst guard (duplicate replies in a message burst)", () => {
   it("skips a content-level trigger that already fired for this contact moments ago", async () => {
     h.state.owned = { id: "c1" };
