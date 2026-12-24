@@ -7,7 +7,7 @@ import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { openLeadDeal } from '@/lib/pipeline/lead-deal'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
-import { pickServiceFromFields } from '@/lib/first-touch/first-touch'
+import { pickServiceFromAd, pickServiceFromFields } from '@/lib/first-touch/first-touch'
 import { onNewLead } from '@/lib/callbacks/new-lead'
 import { handleFeedChange } from '@/lib/facebook-comments/handle'
 import type { FeedValue } from '@/lib/facebook-comments/comment'
@@ -119,6 +119,7 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
 
   const lead = await fetchLead(value.leadgen_id, lookup.pageAccessToken)
   const { name, phone, email } = extractContactFields(lead.fieldData)
+  const service = pickServiceFromAd([lead.adName, lead.adsetName, lead.campaignName]) ?? pickServiceFromFields(lead.fieldData)
 
   let contactId: string | null = null
   if (phone) {
@@ -173,6 +174,16 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
     field_data: lead.fieldData,
   })
 
+  // Remember the ad on the contact, so the AI knows which ad's offer applies when they reply.
+  // Best-effort: losing the ad must never lose the lead.
+  if (contactId && lead.adId) {
+    const { error: adError } = await db
+      .from('contacts')
+      .update({ ad_id: lead.adId, ad_headline: service ?? lead.adName, ad_clicked_at: new Date().toISOString() })
+      .eq('id', contactId)
+    if (adError) console.error('[facebook-leads/webhook] saving the ad source failed:', adError.message)
+  }
+
   // Only a NEW contact should fire new_contact_created — an existing
   // contact filling the same form again (or two overlapping lead ads)
   // shouldn't re-trigger onboarding automations for them.
@@ -213,7 +224,7 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
   // is recorded in the first-touch log and must never lose the lead we just saved.
   if (contactId) {
     try {
-      await onNewLead(db, { accountId: lookup.accountId, contactId, source: 'facebook_lead_ad', service: pickServiceFromFields(lead.fieldData) })
+      await onNewLead(db, { accountId: lookup.accountId, contactId, source: 'facebook_lead_ad', service })
     } catch (err) {
       console.error('[facebook-leads/webhook] first touch failed:', err instanceof Error ? err.message : err)
     }
