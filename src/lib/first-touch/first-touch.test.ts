@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { fakeDb, type Row } from '@/lib/instagram/fake-db.test-util'
-import { pickServiceFromFields, sendFirstTouch, toDialable, toFirstTouchSettings, type FirstTouchDeps } from './first-touch'
+import { pickServiceFromAd, pickServiceFromFields, sendFirstTouch, toDialable, toFirstTouchSettings, type FirstTouchDeps } from './first-touch'
 
 const NOW = new Date('2026-12-11T06:00:00Z')
 const settings = { account_id: 'A', enabled: true, template_name: 'lead_welcome', language: 'en' }
@@ -146,5 +146,17 @@ describe('pickServiceFromFields', () => {
 describe('toFirstTouchSettings', () => {
   it('defaults to off', () => {
     expect(toFirstTouchSettings(null)).toMatchObject({ enabled: false, templateName: 'lead_welcome', language: 'en' })
+  })
+})
+
+describe('pickServiceFromAd', () => {
+  it('reads the service from the first name that has one', () => {
+    expect(pickServiceFromAd(['DENTIX | Lead form | service: Dental implants | Ad 01'])).toBe('Dental implants')
+    expect(pickServiceFromAd(['Ad 01', null, 'service=Invisalign'])).toBe('Invisalign')
+  })
+  it('returns null when no name marks a service', () => {
+    expect(pickServiceFromAd(['DENTIX | Implants 15999 | Ad 01', undefined])).toBeNull()
+    expect(pickServiceFromAd(['Customer service week', 'selfservice: x'])).toBeNull()
+    expect(pickServiceFromAd(['service: | Ad 01'])).toBeNull()
   })
 })

@@ -83,6 +83,19 @@ export function pickServiceFromFields(fieldData: readonly { name: string; values
   return null
 }
 
+/**
+ * The service an ad is for, when its owner wrote "service: Dental implants" in the ad, ad set or
+ * campaign name (parts are split by "|"). Lets a lead form name the treatment without asking the
+ * person about it, which Meta does not allow for health services.
+ */
+export function pickServiceFromAd(names: readonly (string | null | undefined)[]): string | null {
+  for (const name of names) {
+    const value = name?.match(/(?:^|[|\s])service\s*[:=]\s*([^|]+)/i)?.[1]?.replace(/\s+/g, ' ').trim()
+    if (value) return value.slice(0, 40)
+  }
+  return null
+}
+
 /** The number in the "+<country code><number>" form the sender needs, or null when it has no country code. */
 export function toDialable(phone: string): string | null {
   const compact = phone.trim().replace(/[\s().-]/g, '')

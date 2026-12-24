@@ -12,13 +12,17 @@ vi.mock('@/lib/facebook-leads/config', () => ({ findAccountByPageId: vi.fn(async
 vi.mock('@/lib/facebook-leads/graph', () => ({ fetchLead: vi.fn(), extractContactFields: vi.fn() }))
 vi.mock('@/lib/contacts/dedupe', () => ({ findExistingContact: vi.fn(), isUniqueViolation: vi.fn() }))
 vi.mock('@/lib/automations/engine', () => ({ runAutomationsForTrigger: vi.fn() }))
-vi.mock('@/lib/first-touch/first-touch', () => ({ pickServiceFromFields: vi.fn() }))
 vi.mock('@/lib/callbacks/new-lead', () => ({ onNewLead: vi.fn() }))
 
 import { POST } from './route'
 import { handleMessagingEvents } from '@/lib/facebook-messenger/inbound'
 import { handleFeedChange } from '@/lib/facebook-comments/handle'
 import { verifyMetaWebhookSignature } from '@/lib/whatsapp/webhook-signature'
+import { findAccountByPageId, supabaseAdmin } from '@/lib/facebook-leads/config'
+import { extractContactFields, fetchLead } from '@/lib/facebook-leads/graph'
+import { findExistingContact } from '@/lib/contacts/dedupe'
+import { onNewLead } from '@/lib/callbacks/new-lead'
+import { fakeDb } from '@/lib/instagram/fake-db.test-util'
 
 const post = (body: unknown) =>
   POST(
@@ -50,5 +54,21 @@ describe('Page webhook (leads, comments and Messenger)', () => {
     const res = await post({ entry: [{ id: 'P1', messaging: [] }] })
     expect(res.status).toBe(401)
     expect(handleMessagingEvents).not.toHaveBeenCalled()
+  })
+
+  it('takes the service from the ad name, tells the welcome message and saves the ad on the contact', async () => {
+    const f = fakeDb({ contacts: [{ id: 'c1', account_id: 'A', created_at: '2020-01-01T00:00:00Z' }], facebook_leads: [], facebook_leads_config: [] })
+    vi.mocked(supabaseAdmin).mockReturnValue(f.db as never)
+    vi.mocked(findAccountByPageId).mockResolvedValueOnce({ accountId: 'A', pageAccessToken: 't' } as never)
+    vi.mocked(extractContactFields).mockReturnValueOnce({ name: 'Ravi', phone: '+919876543210', email: null } as never)
+    vi.mocked(findExistingContact).mockResolvedValueOnce({ id: 'c1' } as never)
+    vi.mocked(fetchLead).mockResolvedValueOnce({
+      id: 'L1', formId: 'F1', adId: 'AD1', campaignId: null, campaignName: null, adsetName: null,
+      adName: 'DENTIX | service: Dental implants | Form 01', platform: 'ig', createdTime: null,
+      fieldData: [{ name: 'when_would_you_like_to_visit?', values: ['this_week'] }],
+    })
+    await post({ entry: [{ id: 'P1', changes: [{ field: 'leadgen', value: { leadgen_id: 'L1', page_id: 'P1' } }] }] })
+    expect(onNewLead).toHaveBeenCalledWith(expect.anything(), { accountId: 'A', contactId: 'c1', source: 'facebook_lead_ad', service: 'Dental implants' })
+    expect(f.tables.contacts![0]).toMatchObject({ ad_id: 'AD1', ad_headline: 'Dental implants' })
   })
 })
