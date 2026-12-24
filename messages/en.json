@@ -623,6 +623,7 @@
       "noDeals": "No deals",
       "addNotePlaceholder": "Add a note...",
       "call": "Call",
+      "cameFromAd": "Came from ad: {ad}",
       "callStarted": "Calling {phone}…",
       "callFailed": "Could not place the call."
     },

@@ -623,6 +623,7 @@
       "noDeals": "Sem negócios",
       "addNotePlaceholder": "Adicionar uma nota...",
       "call": "Call",
+      "cameFromAd": "Veio do anúncio: {ad}",
       "callStarted": "Calling {phone}…",
       "callFailed": "Could not place the call."
     },

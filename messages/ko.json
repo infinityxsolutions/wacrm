@@ -623,6 +623,7 @@
       "noDeals": "딜 없음",
       "addNotePlaceholder": "메모 추가...",
       "call": "Call",
+      "cameFromAd": "광고를 통해 유입: {ad}",
       "callStarted": "Calling {phone}…",
       "callFailed": "Could not place the call."
     },

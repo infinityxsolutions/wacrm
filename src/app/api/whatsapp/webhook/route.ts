@@ -24,6 +24,7 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { adSourceFromReferral, type WhatsAppReferral } from '@/lib/whatsapp/ad-referral'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { trackInbound } from '@/lib/nurture/track'
 import {
@@ -106,6 +107,8 @@ interface WhatsAppMessage {
   button?: { text?: string; payload?: string }
   /** Present when the customer swipe-replies to one of our messages. */
   context?: { id: string }
+  /** Present on the first message after someone taps a click-to-WhatsApp ad. */
+  referral?: WhatsAppReferral
   /**
    * Why Meta could not hand this message over. Set on a `type:
    * 'unsupported'` delivery — a view-once photo, a poll, a disappearing
@@ -647,6 +650,20 @@ async function processMessage(
   )
   if (!contactOutcome) return
   const contactRecord = contactOutcome.contact
+
+  // Remember which ad brought this person in, before the AI replies. Best-effort:
+  // losing the ad must never lose the message.
+  const adSource = adSourceFromReferral(
+    message.referral,
+    new Date(parseInt(message.timestamp) * 1000).toISOString()
+  )
+  if (adSource) {
+    const { error: adError } = await supabaseAdmin()
+      .from('contacts')
+      .update(adSource)
+      .eq('id', contactRecord.id)
+    if (adError) console.error('[webhook] saving the ad source failed:', adError.message)
+  }
 
   // Find or create conversation
   const convResult = await findOrCreateConversation(

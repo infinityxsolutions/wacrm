@@ -32,6 +32,7 @@ import {
   withQualification,
 } from './agentic-reply'
 import { EMPTY_MENU } from '@/lib/agent/menu'
+import { describeAdLead } from '@/lib/whatsapp/ad-referral'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -176,6 +177,9 @@ export async function dispatchInboundToAiReply(
       knowledge,
     })
     if (priceList) systemPrompt = `${systemPrompt}\n\n${priceList}`
+    // Someone who came from an ad may be due the ad's own prices.
+    const adLead = await loadAdLead(db, contactId)
+    if (adLead) systemPrompt = `${systemPrompt}\n\n${adLead}`
     if (agentic) {
       const state = await loadLeadQualification(db, accountId, contactId).catch(() => EMPTY_QUALIFICATION)
       systemPrompt = withQualification(systemPrompt, qualFields, state, booking, menu)
@@ -422,5 +426,15 @@ async function showTypingIndicator(
     })
   } catch (err) {
     console.warn('[ai auto-reply] typing indicator failed (continuing):', err)
+  }
+}
+
+/** A line telling the model this contact came from an ad, or ''. Never throws. */
+async function loadAdLead(db: ReturnType<typeof supabaseAdmin>, contactId: string): Promise<string> {
+  try {
+    const { data } = await db.from('contacts').select('source, ad_id, ad_headline').eq('id', contactId).maybeSingle()
+    return describeAdLead(data as { source: string | null; ad_id: string | null; ad_headline: string | null } | null)
+  } catch {
+    return ''
   }
 }

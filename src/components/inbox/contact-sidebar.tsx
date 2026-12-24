@@ -10,6 +10,7 @@ import {
   Phone,
   PhoneCall,
   Mail,
+  Megaphone,
   Copy,
   Check,
   User,
@@ -257,6 +258,16 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground">
                 <Mail className="h-4 w-4 text-muted-foreground" />
                 <span className="truncate">{contact.email}</span>
+              </div>
+            )}
+
+            {contact.ad_id && (
+              <div className="flex items-start gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground">
+                <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0">
+                  <p className="break-words">{tSidebar("cameFromAd", { ad: contact.ad_headline || contact.ad_id })}</p>
+                  <p className="text-xs break-all">{contact.ad_id}</p>
+                </div>
               </div>
             )}
           </div>
