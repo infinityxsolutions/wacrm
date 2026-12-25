@@ -14,6 +14,7 @@ import { REMINDER_TEMPLATE, reminderText, sendDueReminders } from '@/lib/appoint
 import { hasActiveBooking } from '@/lib/appointments/store'
 import { buildRunDeps } from '@/lib/callbacks/deps'
 import { runDueCallbacks } from '@/lib/callbacks/queue'
+import { runOwnerDailySummaries } from '@/lib/owner-alerts/summary'
 
 export async function GET(request: Request) {
     const expected = process.env.NURTURE_CRON_SECRET
@@ -149,7 +150,9 @@ export async function GET(request: Request) {
     return null
   })
 
-  return NextResponse.json({ ...summary, reminders, callbacks })
+  // The 9 PM WhatsApp summary to each business's owners (once a day, never throws).
+  const ownerSummaries = await runOwnerDailySummaries({ db })
+  return NextResponse.json({ ...summary, reminders, callbacks, ownerSummaries })
 }
 
 async function sendNudge(

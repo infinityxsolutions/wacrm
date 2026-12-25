@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { buildFirstTouchDeps } from '@/lib/first-touch/deps'
 import { sendFirstTouch } from '@/lib/first-touch/first-touch'
+import { notifyOwners } from '@/lib/owner-alerts/send'
 import { enqueueCallback } from './queue'
 
 /**
@@ -12,6 +13,13 @@ export async function onNewLead(
   db: SupabaseClient,
   args: { accountId: string; contactId: string; source: string; service?: string | null },
 ): Promise<void> {
+  // Tell the business's owners first (WhatsApp alert to their own phones). Never throws.
+  await notifyOwners(db, args.accountId, {
+    event: 'new_lead',
+    contactId: args.contactId,
+    source: args.source,
+    askedAbout: args.service ?? null,
+  })
   let queued = false
   try {
     queued = (await enqueueCallback(db, { accountId: args.accountId, contactId: args.contactId, source: args.source, service: args.service ?? '' })) === 'queued'

@@ -2103,7 +2103,8 @@
       "api": "API keys",
       "billing": "Plan & billing",
       "voice": "Voice calling",
-      "ai-voice-calling": "AI voice calling (Bolna)"
+      "ai-voice-calling": "AI voice calling (Bolna)",
+      "owner-alerts": "Owner alerts"
     },
     "groups": {
       "account": "Account",
@@ -3261,6 +3262,22 @@
         "invalid": "Check the request and try again.",
         "saveFailed": "Could not save the change. Try again."
       }
+    },
+    "ownerAlerts": {
+      "errors": {
+        "invalid": "Check the details and try again.",
+        "phone": "Enter a WhatsApp number with its country code, for example +91 98765 43210.",
+        "events": "Pick which alerts this number gets.",
+        "name": "Keep the name to 60 characters.",
+        "limit": "A business can have at most {max} alert numbers.",
+        "duplicate": "This number is already on the list.",
+        "notFound": "That number was not found.",
+        "disabled": "Switch this number on before sending a test.",
+        "test_no_recipients": "This number is switched off or was removed.",
+        "test_whatsapp_not_configured": "Connect this business's WhatsApp number first.",
+        "test_template_not_approved": "The owner_new_lead template is not approved for this WhatsApp number yet.",
+        "test_failed": "WhatsApp did not accept the test. Check the number and see Recent alerts for the reason."
+      }
     }
   },
   "Billing": {
@@ -4391,5 +4408,61 @@
       "tag": "Tagged a contact",
       "deal_move": "Moved a deal"
     }
+  },
+  "OwnerAlertsUi": {
+    "title": "Owner alerts on WhatsApp",
+    "subtitle": "Owners and managers get a WhatsApp message on their own phone for each new lead, each lead who needs a person, each booking, and a summary at 9 PM. Alerts go from this business's WhatsApp number and are charged by Meta as utility messages.",
+    "templatesTitle": "Alert templates",
+    "templatesHint": "Alerts only go out once Meta approves these templates for this WhatsApp number.",
+    "submitTemplates": "Submit {count, plural, one {# template} other {# templates}} to Meta",
+    "submitConfirm": "This sends {count, plural, one {# template} other {# templates}} to Meta for review under this business's WhatsApp account. Continue?",
+    "submitted": "Templates sent to Meta for review.",
+    "submitFailed": "{count, plural, one {# template} other {# templates}} could not be submitted. See Settings > Templates.",
+    "templateStatus": {
+      "APPROVED": "Approved",
+      "PENDING": "In review",
+      "REJECTED": "Rejected",
+      "DRAFT": "Draft",
+      "PAUSED": "Paused",
+      "DISABLED": "Disabled",
+      "OTHER": "Other",
+      "NONE": "Not submitted"
+    },
+    "numbersTitle": "Alert numbers",
+    "numbersSubtitle": "Up to {max} numbers. Each one picks which alerts it gets.",
+    "noNumbers": "No numbers yet. Add the owner's WhatsApp number below.",
+    "unnamed": "No name",
+    "enabled": "On",
+    "sendTest": "Send test",
+    "testSent": "Test alert sent.",
+    "remove": "Remove number",
+    "removeConfirm": "Stop sending alerts to this number and remove it?",
+    "removed": "Number removed.",
+    "name": "Name",
+    "namePlaceholder": "For example, Dr. Shirisha",
+    "phone": "WhatsApp number",
+    "add": "Add number",
+    "added": "Number added.",
+    "saved": "Saved.",
+    "saveFailed": "Could not save. Try again.",
+    "atLimit": "This business already has {max} alert numbers.",
+    "phoneHint": "Use a number with WhatsApp on it, other than this business's own WhatsApp number, which can't message itself.",
+    "events": {
+      "new_lead": "New lead",
+      "needs_reply": "Lead needs a reply",
+      "booking": "Appointment booked",
+      "daily_summary": "9 PM summary",
+      "test": "Test"
+    },
+    "recentTitle": "Recent alerts",
+    "noneYet": "No alerts sent yet.",
+    "logStatus": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    },
+    "loading": "Loading",
+    "loadFailed": "Could not load owner alerts. Only admins can see this page."
   }
 }

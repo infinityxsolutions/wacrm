@@ -4,11 +4,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 const mocks = vi.hoisted(() => ({
   enqueue: vi.fn(async (): Promise<string> => 'queued'),
   firstTouch: vi.fn(async () => ({ status: 'sent' })),
+  notifyOwners: vi.fn(async () => undefined),
 }))
 
 vi.mock('./queue', () => ({ enqueueCallback: mocks.enqueue }))
 vi.mock('@/lib/first-touch/first-touch', () => ({ sendFirstTouch: mocks.firstTouch }))
 vi.mock('@/lib/first-touch/deps', () => ({ buildFirstTouchDeps: () => ({}) }))
+vi.mock('@/lib/owner-alerts/send', () => ({ notifyOwners: mocks.notifyOwners }))
 
 import { onNewLead } from './new-lead'
 
@@ -18,6 +20,7 @@ const lead = { accountId: 'acc-1', contactId: 'c1', source: 'website', service: 
 beforeEach(() => {
   mocks.enqueue.mockReset().mockResolvedValue('queued')
   mocks.firstTouch.mockClear()
+  mocks.notifyOwners.mockClear()
 })
 
 describe('onNewLead', () => {
@@ -38,6 +41,15 @@ describe('onNewLead', () => {
     await onNewLead(db, lead)
     expect(mocks.firstTouch).toHaveBeenCalledTimes(1)
     spy.mockRestore()
+  })
+  it("alerts the business's owners about every new lead", async () => {
+    await onNewLead(db, lead)
+    expect(mocks.notifyOwners).toHaveBeenCalledWith(db, 'acc-1', {
+      event: 'new_lead',
+      contactId: 'c1',
+      source: 'website',
+      askedAbout: 'ceramic coating',
+    })
   })
   it('passes no service as null to the welcome', async () => {
     mocks.enqueue.mockResolvedValue('off')

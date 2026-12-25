@@ -5,6 +5,7 @@ import type { QualField } from './qualification'
 import { recordQualification } from './qualification-store'
 import { bookAppointment } from '@/lib/appointments/store'
 import { formatSlot, type Slot } from '@/lib/appointments/slots'
+import { notifyOwners } from '@/lib/owner-alerts/send'
 
 // ============================================================
 // The CRM changes the AI may make. Each one takes an item that already came
@@ -115,7 +116,18 @@ export async function bookSlot(
     channel: args.channel,
   })
   const when = formatSlot(args.slot.startsAt, args.timezone)
-  if (r.ok) return { ok: true, detail: `booked ${args.service || 'appointment'} for ${when}` }
+  if (r.ok) {
+    // WhatsApp alert to the business's owners about the new booking. Never throws.
+    await notifyOwners(db, args.accountId, {
+      event: 'booking',
+      contactId: args.contactId,
+      appointmentId: r.id,
+      service: args.service,
+      startsAt: args.slot.startsAt,
+      timezone: args.timezone,
+    })
+    return { ok: true, detail: `booked ${args.service || 'appointment'} for ${when}` }
+  }
   if (r.reason === 'taken') return { ok: false, taken: true, detail: `booking: ${when} was already taken` }
   return { ok: false, detail: `booking: could not save ${when}` }
 }

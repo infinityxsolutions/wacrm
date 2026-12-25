@@ -18,6 +18,7 @@ import { enqueueCallback } from '@/lib/callbacks/queue'
 import { leadNameFrom } from '@/lib/agent/lead-phone'
 import { trackLeadCaptured } from '@/lib/nurture/track'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
+import { notifyOwners } from '@/lib/owner-alerts/send'
 
 export interface LeadRule {
   /** Null for a lead the AI collected (no automation rule behind it). */
@@ -178,5 +179,7 @@ await trackLeadCaptured(db, { channel: 'instagram', conversationId: input.conver
   }
   const { data: lead, error } = await db.from('instagram_leads').insert(row).select('id').single()
   if (error || !lead) throw error ?? new Error('could not save the lead')
+  // WhatsApp alert to the business's owners about the new Instagram lead. Never throws.
+  if (contactId) await notifyOwners(db, input.accountId, { event: 'new_lead', contactId, source: 'instagram' })
   return { leadId: (lead as { id: string }).id, contactId, dealId, createdContact }
 }

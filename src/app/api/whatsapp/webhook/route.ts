@@ -27,6 +27,7 @@ import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { adSourceFromReferral, type WhatsAppReferral } from '@/lib/whatsapp/ad-referral'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { trackInbound } from '@/lib/nurture/track'
+import { alertOwnersForInbound } from '@/lib/owner-alerts/inbound'
 import {
   applyBroadcastRecipientStatus,
   flagBroadcastReply,
@@ -1016,6 +1017,21 @@ async function processMessage(
       inboundMessageId: message.id,
     })
   }
+
+  // WhatsApp alert to the business's owners: a new lead, or a quiet lead
+  // writing again. Awaited for the same `after()` reason as above; never
+  // throws, and runs after the AI so the alert can say it has replied.
+  await alertOwnersForInbound(supabaseAdmin(), {
+    accountId,
+    contactId: contactRecord.id,
+    conversationId: conversation.id,
+    metaMessageId: message.id,
+    isFirstInboundMessage,
+    fromAd: !!adSource,
+    adHeadline: adSource?.ad_headline ?? null,
+    text: inboundText,
+    receivedAt: new Date(receivedAt),
+  })
 
   // message.received webhook (public API). Awaited — not fire-and-forget
   // — because we're inside the route's `after()` block, which only keeps
