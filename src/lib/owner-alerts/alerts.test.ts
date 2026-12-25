@@ -32,7 +32,7 @@ describe('cleanParam', () => {
 describe('displayPhone', () => {
   it('shows stored digits with a plus', () => {
     expect(displayPhone('919876543210')).toBe('+919876543210')
-    expect(displayPhone(null)).toBe('-')
+    expect(displayPhone(null)).toBe('not shared yet')
   })
 })
 
@@ -56,6 +56,9 @@ describe('dedupeKey', () => {
     expect(
       dedupeKey({ event: 'booking', contactId: 'c1', appointmentId: 'a1', service: '', startsAt: new Date(), timezone: 'UTC' }),
     ).toBe('booking:a1')
+  })
+  it('keys a chat with no contact yet by its own reference', () => {
+    expect(dedupeKey({ event: 'new_lead', contactId: '', source: 'messenger', refKey: 'messenger:conv-9' })).toBe('new_lead:messenger:conv-9')
   })
   it('separates each quiet spell and each handoff day', () => {
     const a = dedupeKey({ event: 'needs_reply', contactId: 'c1', reason: 'returned', occurrence: '2026-12-24T10:00:00Z' })

@@ -45,6 +45,7 @@ export function isOwnerAlertEvent(value: unknown): value is OwnerAlertEvent {
 
 /** Where a new lead came from, as the `source` strings used across the app. */
 const SOURCE_LABELS: Readonly<Record<string, string>> = {
+  messenger: 'Facebook Messenger',
   whatsapp_ad: 'WhatsApp ad',
   whatsapp: 'WhatsApp',
   flow_qualified: 'WhatsApp',
@@ -83,7 +84,7 @@ export function cleanParam(value: unknown, max = 80): string {
 /** A stored digits-only number shown as +digits, which WhatsApp makes tappable. */
 export function displayPhone(phone: string | null | undefined): string {
   const digits = (phone ?? '').replace(/\D/g, '')
-  return digits ? `+${digits}` : '-'
+  return digits ? `+${digits}` : 'not shared yet'
 }
 
 // ------------------------------------------------------------
@@ -93,11 +94,16 @@ export function displayPhone(phone: string | null | undefined): string {
 export type OwnerAlert =
   | {
       event: 'new_lead'
+      /** Empty for a chat that has no CRM contact yet (an Instagram or Messenger chat without a number). */
       contactId: string
       conversationId?: string | null
       source: string
       /** The ad title, the treatment from a form, or the lead's first words. */
       askedAbout?: string | null
+      /** Shown when there is no contact yet, e.g. an Instagram @username. */
+      leadName?: string | null
+      /** Dedupe key for a lead with no contact yet, e.g. messenger:<conversation id>. */
+      refKey?: string | null
     }
   | {
       event: 'needs_reply'
@@ -132,7 +138,7 @@ export type OwnerAlert =
 export function dedupeKey(alert: OwnerAlert): string {
   switch (alert.event) {
     case 'new_lead':
-      return `new_lead:${alert.contactId}`
+      return `new_lead:${alert.contactId || alert.refKey || 'unknown'}`
     case 'needs_reply':
       return `needs_reply:${alert.reason}:${alert.contactId}:${alert.occurrence}`.slice(0, 200)
     case 'booking':

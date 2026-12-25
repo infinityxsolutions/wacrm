@@ -148,6 +148,14 @@ describe('handleOwnerReply', () => {
     expect(sendText).toHaveBeenCalledTimes(1)
   })
 
+  it('explains when the alert was about a chat with no lead record yet', async () => {
+    const { tables, sendText, call } = setup()
+    tables.owner_alert_log.push({ id: 'log-3', account_id: 'acc-1', recipient_id: 'r1', contact_id: null, event: 'new_lead', status: 'sent', wa_message_id: 'wamid.ig', created_at: '2026-12-25T10:55:00Z' })
+    expect(await call({ type: 'button', button: { text: 'Booked' }, context: { id: 'wamid.ig' } })).toBe(true)
+    expect(tables.contact_notes).toHaveLength(0)
+    expect(((sendText.mock.calls[0] as unknown[])[0] as { text: string }).text).toContain("hasn't shared a phone number")
+  })
+
   it('leaves anyone else, and other businesses, to the normal inbox', async () => {
     const { call } = setup()
     expect(await call({ from: '918888888888', text: { body: 'hi' }, context: { id: 'wamid.alert1' } })).toBe(false)

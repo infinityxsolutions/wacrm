@@ -135,7 +135,7 @@ async function sendOwnerAlertInner(
       ? Promise.resolve({ name: options.contextOverride.contactName, phone: options.contextOverride.contactPhone })
       : contactId
         ? loadContact(db, contactId)
-        : Promise.resolve(null),
+        : Promise.resolve(alert.event === 'new_lead' && alert.leadName ? { name: alert.leadName, phone: null } : null),
     contactId ? resolveConversationId(db, accountId, contactId, alert) : Promise.resolve(null),
   ])
   const params = buildAlertParams(

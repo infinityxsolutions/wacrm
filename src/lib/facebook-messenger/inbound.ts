@@ -3,6 +3,7 @@ import { sendMessengerText } from '@/lib/facebook-messenger/send'
 import { maybeAutoReplyMessenger } from '@/lib/facebook-messenger/ai-reply'
 import { captureMessengerLead } from '@/lib/facebook-messenger/lead'
 import { isAiPaused } from '@/lib/ai-controls/controls'
+import { notifyOwners } from '@/lib/owner-alerts/send'
 
 // ============================================================
 // One inbound Messenger message for a connected Page. Shared by both Page
@@ -60,6 +61,7 @@ export async function handleInboundMessage(pageId: string, event: MessagingEvent
     .maybeSingle()
 
   let conversationId = existingConvo?.id as string | undefined
+  let isNewConversation = false
   if (!conversationId) {
     const { data: created, error } = await db
       .from('messenger_conversations')
@@ -71,6 +73,7 @@ export async function handleInboundMessage(pageId: string, event: MessagingEvent
       return
     }
     conversationId = created.id
+    isNewConversation = true
   } else {
     await db
       .from('messenger_conversations')
@@ -89,7 +92,23 @@ export async function handleInboundMessage(pageId: string, event: MessagingEvent
   })
 
   // A phone number in the chat turns it into a CRM contact and a deal (any time, AI or not).
-  await captureMessengerLead(db, { accountId: lookup.accountId, conversationId, text })
+  const captured = await captureMessengerLead(db, { accountId: lookup.accountId, conversationId, text })
+
+  // WhatsApp alert to the business's owners: a new Messenger chat, and again once the person
+  // shares a number (that alert carries the number). Never throws; dedupe keeps each to once.
+  if (isNewConversation) {
+    await notifyOwners(db, lookup.accountId, {
+      event: 'new_lead',
+      contactId: '',
+      source: 'messenger',
+      askedAbout: text,
+      leadName: 'A Messenger user',
+      refKey: `messenger:${conversationId}`,
+    })
+  }
+  if (captured?.contactId) {
+    await notifyOwners(db, lookup.accountId, { event: 'new_lead', contactId: captured.contactId, source: 'messenger', askedAbout: text })
+  }
 
   if (!lookup.aiEnabled) return
   // The pause switch stops every autonomous reply, Messenger included.
