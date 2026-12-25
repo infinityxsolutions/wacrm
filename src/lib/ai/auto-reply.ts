@@ -7,6 +7,7 @@ import { retrieveKnowledge } from './knowledge'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
+import { notifyOwners } from '@/lib/owner-alerts/send'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import {
@@ -295,6 +296,17 @@ export async function dispatchInboundToAiReply(
         .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
         .eq('id', conversationId)
       void logAiActivity(db, { accountId, channel: 'whatsapp', kind: 'handoff', detail: [reason && `Reason: ${reason}`, summary].filter(Boolean).join(' ').slice(0, 280), contactId })
+      // WhatsApp alert to the business's owners that a person needs to reply. Never throws.
+      if (contactId) {
+        await notifyOwners(db, accountId, {
+          event: 'needs_reply',
+          contactId,
+          conversationId,
+          reason: 'handoff',
+          lastMessage: [...messages].reverse().find((m) => m.role === 'user')?.content ?? null,
+          occurrence: new Date().toISOString().slice(0, 10),
+        })
+      }
       // Only set the assignee when a target is configured AND the thread
       // isn't already owned — never stomp an existing human assignment.
       if (config.handoffAgentId) {

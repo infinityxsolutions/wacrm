@@ -2103,7 +2103,8 @@
       "api": "Chaves de API",
       "billing": "Plan & billing",
       "voice": "Chamadas de voz",
-      "ai-voice-calling": "Chamadas com IA (Bolna)"
+      "ai-voice-calling": "Chamadas com IA (Bolna)",
+      "owner-alerts": "Alertas ao dono"
     },
     "groups": {
       "account": "Conta",
@@ -3261,6 +3262,22 @@
         "invalid": "Verifique a solicitação e tente novamente.",
         "saveFailed": "Não foi possível salvar a alteração. Tente novamente."
       }
+    },
+    "ownerAlerts": {
+      "errors": {
+        "invalid": "Confira os dados e tente de novo.",
+        "phone": "Digite um número de WhatsApp com o código do país, por exemplo +91 98765 43210.",
+        "events": "Escolha quais alertas este número recebe.",
+        "name": "O nome pode ter até 60 caracteres.",
+        "limit": "Uma empresa pode ter no máximo {max} números de alerta.",
+        "duplicate": "Este número já está na lista.",
+        "notFound": "Esse número não foi encontrado.",
+        "disabled": "Ative este número antes de enviar um teste.",
+        "test_no_recipients": "Este número está desativado ou foi removido.",
+        "test_whatsapp_not_configured": "Conecte primeiro o número de WhatsApp desta empresa.",
+        "test_template_not_approved": "O modelo owner_new_lead ainda não foi aprovado para este número de WhatsApp.",
+        "test_failed": "O WhatsApp não aceitou o teste. Confira o número e veja Alertas recentes para o motivo."
+      }
     }
   },
   "Billing": {
@@ -4390,6 +4407,77 @@
       "book_appointment": "Agendou um horário",
       "tag": "Etiquetou um contato",
       "deal_move": "Moveu um negocio"
+    }
+  },
+  "OwnerAlertsUi": {
+    "title": "Alertas ao dono pelo WhatsApp",
+    "subtitle": "Donos e gerentes recebem uma mensagem de WhatsApp no próprio celular para cada novo contato interessado, cada contato que precisa de uma pessoa, cada agendamento e um resumo às 21h. Os alertas saem do número de WhatsApp desta empresa e a Meta cobra como mensagens de utilidade.",
+    "templatesTitle": "Modelos de alerta",
+    "templatesHint": "Os alertas só são enviados depois que a Meta aprova estes modelos para este número de WhatsApp.",
+    "submitTemplates": "Enviar {count, plural, one {# modelo} other {# modelos}} à Meta",
+    "submitConfirm": "Isto envia {count, plural, one {# modelo} other {# modelos}} à Meta para análise na conta de WhatsApp desta empresa. Continuar?",
+    "submitted": "Modelos enviados à Meta para análise.",
+    "submitFailed": "{count, plural, one {# modelo não pôde ser enviado} other {# modelos não puderam ser enviados}}. Veja Configurações > Modelos.",
+    "templateStatus": {
+      "APPROVED": "Aprovado",
+      "PENDING": "Em análise",
+      "REJECTED": "Rejeitado",
+      "DRAFT": "Rascunho",
+      "PAUSED": "Pausado",
+      "DISABLED": "Desativado",
+      "OTHER": "Outro",
+      "NONE": "Não enviado"
+    },
+    "numbersTitle": "Números de alerta",
+    "numbersSubtitle": "Até {max} números. Cada um escolhe quais alertas recebe.",
+    "noNumbers": "Nenhum número ainda. Adicione abaixo o WhatsApp do dono.",
+    "unnamed": "Sem nome",
+    "enabled": "Ativo",
+    "sendTest": "Enviar teste",
+    "testSent": "Alerta de teste enviado.",
+    "remove": "Remover número",
+    "removeConfirm": "Parar de enviar alertas para este número e removê-lo?",
+    "removed": "Número removido.",
+    "name": "Nome",
+    "namePlaceholder": "Por exemplo, Dra. Shirisha",
+    "phone": "Número de WhatsApp",
+    "add": "Adicionar número",
+    "added": "Número adicionado.",
+    "saved": "Salvo.",
+    "saveFailed": "Não foi possível salvar. Tente de novo.",
+    "atLimit": "Esta empresa já tem {max} números de alerta.",
+    "phoneHint": "Use um número com WhatsApp que não seja o próprio número de WhatsApp da empresa, que não pode enviar mensagem para si mesmo.",
+    "events": {
+      "new_lead": "Novo contato",
+      "needs_reply": "Contato aguarda resposta",
+      "booking": "Horário agendado",
+      "daily_summary": "Resumo das 21h",
+      "test": "Teste"
+    },
+    "recentTitle": "Alertas recentes",
+    "noneYet": "Nenhum alerta enviado ainda.",
+    "logStatus": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "failed": "Falhou",
+      "skipped": "Ignorado"
+    },
+    "loading": "Carregando",
+    "loadFailed": "Não foi possível carregar os alertas. Só administradores podem ver esta página.",
+    "repliesTitle": "Respostas do dono",
+    "repliesSubtitle": "O que os donos responderam nos alertas. Cada resposta também fica salva como nota no contato.",
+    "noReplies": "Nenhuma resposta ainda. Os donos podem tocar em Agendado, Retornar ligação ou Sem interesse num alerta, ou responder com nota escrita ou de voz.",
+    "voiceHint": "As notas de voz só viram texto quando há uma chave de transcrição no servidor (TRANSCRIPTION_API_KEY).",
+    "replyKind": {
+      "button": "Botão",
+      "text": "Nota escrita",
+      "voice": "Nota de voz",
+      "other": "Outro"
+    },
+    "outcome": {
+      "booked": "Agendado",
+      "call_back": "Retornar ligação",
+      "not_interested": "Sem interesse"
     }
   }
 }

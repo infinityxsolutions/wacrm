@@ -1,4 +1,5 @@
 import {
+  BellRing,
   Coins,
   CreditCard,
   FileText,
@@ -33,6 +34,7 @@ export const SETTINGS_SECTIONS = [
   'appearance',
   'whatsapp',
   'facebook-leads',
+  'owner-alerts',
   'voice',
   'ai-voice-calling',
   'templates',
@@ -64,6 +66,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
   'facebook-leads': { id: 'facebook-leads', label: 'Leads from Meta Ads', icon: Megaphone, group: 'workspace' },
+  'owner-alerts': { id: 'owner-alerts', label: 'Owner alerts', icon: BellRing, group: 'workspace' },
   voice: { id: 'voice', label: 'Voice calling', icon: Phone, group: 'workspace' },
   'ai-voice-calling': { id: 'ai-voice-calling', label: 'AI voice calling (Bolna)', icon: PhoneCall, group: 'workspace' },
   templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },

@@ -2103,7 +2103,8 @@
       "api": "Claves de API",
       "billing": "Plan & billing",
       "voice": "Llamadas de voz",
-      "ai-voice-calling": "Llamadas con IA (Bolna)"
+      "ai-voice-calling": "Llamadas con IA (Bolna)",
+      "owner-alerts": "Alertas al dueño"
     },
     "groups": {
       "account": "Cuenta",
@@ -3261,6 +3262,22 @@
         "invalid": "Revisa la solicitud e inténtalo de nuevo.",
         "saveFailed": "No se pudo guardar el cambio. Inténtalo de nuevo."
       }
+    },
+    "ownerAlerts": {
+      "errors": {
+        "invalid": "Revisa los datos e inténtalo de nuevo.",
+        "phone": "Escribe un número de WhatsApp con el código de país, por ejemplo +91 98765 43210.",
+        "events": "Elige qué alertas recibe este número.",
+        "name": "El nombre puede tener hasta 60 caracteres.",
+        "limit": "Un negocio puede tener como máximo {max} números de alerta.",
+        "duplicate": "Este número ya está en la lista.",
+        "notFound": "No se encontró ese número.",
+        "disabled": "Activa este número antes de enviar una prueba.",
+        "test_no_recipients": "Este número está desactivado o fue eliminado.",
+        "test_whatsapp_not_configured": "Primero conecta el número de WhatsApp de este negocio.",
+        "test_template_not_approved": "La plantilla owner_new_lead aún no está aprobada para este número de WhatsApp.",
+        "test_failed": "WhatsApp no aceptó la prueba. Revisa el número y mira Alertas recientes para ver el motivo."
+      }
     }
   },
   "Billing": {
@@ -4390,6 +4407,77 @@
       "book_appointment": "Reservó una cita",
       "tag": "Etiqueto un contacto",
       "deal_move": "Movio una negociacion"
+    }
+  },
+  "OwnerAlertsUi": {
+    "title": "Alertas al dueño por WhatsApp",
+    "subtitle": "Los dueños y encargados reciben un mensaje de WhatsApp en su propio teléfono por cada cliente potencial nuevo, cada cliente que necesita a una persona, cada cita y un resumen a las 9 PM. Las alertas salen del número de WhatsApp de este negocio y Meta las cobra como mensajes de utilidad.",
+    "templatesTitle": "Plantillas de alerta",
+    "templatesHint": "Las alertas solo se envían cuando Meta aprueba estas plantillas para este número de WhatsApp.",
+    "submitTemplates": "Enviar {count, plural, one {# plantilla} other {# plantillas}} a Meta",
+    "submitConfirm": "Esto envía {count, plural, one {# plantilla} other {# plantillas}} a Meta para revisión en la cuenta de WhatsApp de este negocio. ¿Continuar?",
+    "submitted": "Plantillas enviadas a Meta para revisión.",
+    "submitFailed": "No se {count, plural, one {pudo enviar # plantilla} other {pudieron enviar # plantillas}}. Mira Configuración > Plantillas.",
+    "templateStatus": {
+      "APPROVED": "Aprobada",
+      "PENDING": "En revisión",
+      "REJECTED": "Rechazada",
+      "DRAFT": "Borrador",
+      "PAUSED": "En pausa",
+      "DISABLED": "Desactivada",
+      "OTHER": "Otro",
+      "NONE": "Sin enviar"
+    },
+    "numbersTitle": "Números de alerta",
+    "numbersSubtitle": "Hasta {max} números. Cada uno elige qué alertas recibe.",
+    "noNumbers": "Aún no hay números. Agrega abajo el WhatsApp del dueño.",
+    "unnamed": "Sin nombre",
+    "enabled": "Activo",
+    "sendTest": "Enviar prueba",
+    "testSent": "Alerta de prueba enviada.",
+    "remove": "Quitar número",
+    "removeConfirm": "¿Dejar de enviar alertas a este número y quitarlo?",
+    "removed": "Número quitado.",
+    "name": "Nombre",
+    "namePlaceholder": "Por ejemplo, Dra. Shirisha",
+    "phone": "Número de WhatsApp",
+    "add": "Agregar número",
+    "added": "Número agregado.",
+    "saved": "Guardado.",
+    "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+    "atLimit": "Este negocio ya tiene {max} números de alerta.",
+    "phoneHint": "Usa un número con WhatsApp que no sea el propio número de WhatsApp del negocio, que no puede escribirse a sí mismo.",
+    "events": {
+      "new_lead": "Cliente nuevo",
+      "needs_reply": "Cliente espera respuesta",
+      "booking": "Cita reservada",
+      "daily_summary": "Resumen de las 9 PM",
+      "test": "Prueba"
+    },
+    "recentTitle": "Alertas recientes",
+    "noneYet": "Aún no se han enviado alertas.",
+    "logStatus": {
+      "sending": "Enviando",
+      "sent": "Enviada",
+      "failed": "Falló",
+      "skipped": "Omitida"
+    },
+    "loading": "Cargando",
+    "loadFailed": "No se pudieron cargar las alertas. Solo los administradores pueden ver esta página.",
+    "repliesTitle": "Respuestas del dueño",
+    "repliesSubtitle": "Lo que los dueños respondieron a sus alertas. Cada respuesta también se guarda como nota en el cliente.",
+    "noReplies": "Aún no hay respuestas. Los dueños pueden tocar Reservado, Devolver llamada o No interesado en una alerta, o responder con una nota escrita o de voz.",
+    "voiceHint": "Las notas de voz se guardan como texto solo si hay una clave de transcripción en el servidor (TRANSCRIPTION_API_KEY).",
+    "replyKind": {
+      "button": "Botón",
+      "text": "Nota escrita",
+      "voice": "Nota de voz",
+      "other": "Otro"
+    },
+    "outcome": {
+      "booked": "Reservado",
+      "call_back": "Devolver llamada",
+      "not_interested": "No interesado"
     }
   }
 }
