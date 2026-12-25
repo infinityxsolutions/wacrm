@@ -299,6 +299,61 @@ export function parseOwnerPhone(raw: unknown): string | null {
 }
 
 // ------------------------------------------------------------
+// Owner replies on an alert
+// ------------------------------------------------------------
+
+export type OwnerOutcome = 'booked' | 'call_back' | 'not_interested'
+
+/** The quick-reply buttons on the lead alerts, in the order they appear. */
+export const OWNER_REPLY_BUTTONS: readonly { label: string; outcome: OwnerOutcome }[] = [
+  { label: 'Booked', outcome: 'booked' },
+  { label: 'Call back', outcome: 'call_back' },
+  { label: 'Not interested', outcome: 'not_interested' },
+]
+
+/** Which outcome a tapped button means. Meta sends the label (or a payload mirroring it). */
+export function parseOwnerOutcome(value: string | null | undefined): OwnerOutcome | null {
+  const v = (value ?? '').trim().toLowerCase()
+  if (!v) return null
+  return OWNER_REPLY_BUTTONS.find((b) => b.label.toLowerCase() === v || b.outcome === v)?.outcome ?? null
+}
+
+const OUTCOME_TEXT: Readonly<Record<OwnerOutcome, string>> = {
+  booked: 'booked',
+  call_back: 'wants a call back',
+  not_interested: 'not interested',
+}
+
+export function outcomeText(outcome: OwnerOutcome): string {
+  return OUTCOME_TEXT[outcome]
+}
+
+/** How long after an alert a reply without a quote still counts as about that lead. */
+export const UNQUOTED_REPLY_MINUTES = 30
+
+/** The note saved on the lead for what an owner sent back. */
+export function ownerNoteText(args: {
+  ownerName: string | null | undefined
+  kind: 'button' | 'text' | 'voice' | 'other'
+  outcome?: OwnerOutcome | null
+  body?: string | null
+}): string {
+  const who = (args.ownerName ?? '').trim() || 'the owner'
+  switch (args.kind) {
+    case 'button':
+      return `Owner feedback from ${who} on WhatsApp: ${args.outcome ? outcomeText(args.outcome) : (args.body ?? '').trim()}.`
+    case 'text':
+      return `Owner note from ${who} on WhatsApp: ${(args.body ?? '').trim()}`.slice(0, 4000)
+    case 'voice':
+      return (args.body ?? '').trim()
+        ? `Owner voice note from ${who} on WhatsApp (transcribed): ${(args.body ?? '').trim()}`.slice(0, 4000)
+        : `Owner sent a voice note on WhatsApp from ${who}. It could not be transcribed; listen to it on WhatsApp.`
+    case 'other':
+      return `Owner sent a ${args.body || 'message'} on WhatsApp from ${who} about this lead.`
+  }
+}
+
+// ------------------------------------------------------------
 // Template definitions (submitted only when an admin presses the button)
 // ------------------------------------------------------------
 
@@ -315,14 +370,15 @@ export function ownerAlertTemplatePayloads(siteUrl: string): TemplatePayload[] {
     url: `${base}/inbox?c={{1}}`,
     example: `${base}/inbox?c=3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90`,
   }
+  const replyButtons = OWNER_REPLY_BUTTONS.map((b) => ({ type: 'QUICK_REPLY' as const, text: b.label }))
   return [
     {
       name: OWNER_ALERT_TEMPLATES.new_lead,
       category: 'Utility',
       language: OWNER_ALERT_LANGUAGE,
       body_text:
-        'New lead for {{1}}: {{2}}, phone {{3}}. They asked about {{4}} (source: {{5}}). The AI assistant has replied and is following up.',
-      buttons: [chatButton],
+        'New lead for {{1}}: {{2}}, phone {{3}}. They asked about {{4}} (source: {{5}}). The AI assistant has replied and is following up. Tap a button or reply to this message to add a note on this lead.',
+      buttons: [...replyButtons, chatButton],
       sample_values: { body: ['Dentix', 'Fatima', '+919876543210', 'Invisalign', 'WhatsApp ad'] },
     },
     {
@@ -330,8 +386,8 @@ export function ownerAlertTemplatePayloads(siteUrl: string): TemplatePayload[] {
       category: 'Utility',
       language: OWNER_ALERT_LANGUAGE,
       body_text:
-        'Reply needed at {{1}}: {{2}} is waiting for your team. Reason: {{3}}. Last message: {{4}}. Phone {{5}}. Please reply or call them today.',
-      buttons: [chatButton],
+        'Reply needed at {{1}}: {{2}} is waiting for your team. Reason: {{3}}. Last message: {{4}}. Phone {{5}}. Please reply or call them today. Tap a button or reply to this message to add a note on this lead.',
+      buttons: [...replyButtons, chatButton],
       sample_values: {
         body: ['Dentix', 'Laxmi', 'the AI assistant handed the chat to your team', 'Is it painful?', '+919876543210'],
       },
@@ -341,7 +397,7 @@ export function ownerAlertTemplatePayloads(siteUrl: string): TemplatePayload[] {
       category: 'Utility',
       language: OWNER_ALERT_LANGUAGE,
       body_text:
-        'New appointment at {{1}}: {{2}} (phone {{3}}) booked {{4}} on {{5}} at {{6}}. It is provisional until your team confirms it by phone.',
+        'New appointment at {{1}}: {{2}} (phone {{3}}) booked {{4}} on {{5}} at {{6}}. It is provisional until your team confirms it by phone. Reply to this message to add a note on this lead.',
       buttons: [chatButton],
       sample_values: { body: ['Dentix', 'Fatima', '+919876543210', 'Invisalign assessment', 'Sat, 26 Dec', '11:00 AM'] },
     },

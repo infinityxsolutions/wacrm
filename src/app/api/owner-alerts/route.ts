@@ -9,6 +9,7 @@ import {
   ownerAlertTemplatePayloads,
 } from '@/lib/owner-alerts/alerts'
 import { parseNewRecipient } from '@/lib/owner-alerts/input'
+import { transcriptionConfigured } from '@/lib/owner-alerts/transcribe'
 
 const t = getT('Api')
 
@@ -23,12 +24,18 @@ export async function GET() {
   try {
     const { supabase, accountId } = await requireRole('admin')
     const templateNames = Object.values(OWNER_ALERT_TEMPLATES)
-    const [recipients, templates, recent] = await Promise.all([
+    const [recipients, templates, recent, replies] = await Promise.all([
       supabase.from('owner_alert_recipients').select(RECIPIENT_COLUMNS).eq('account_id', accountId).order('created_at', { ascending: true }),
       supabase.from('message_templates').select('name, language, status').eq('account_id', accountId).in('name', templateNames),
       supabase
         .from('owner_alert_log')
         .select('id, event, status, detail, created_at, owner_alert_recipients(name, phone), contacts(name)')
+        .eq('account_id', accountId)
+        .order('created_at', { ascending: false })
+        .limit(20),
+      supabase
+        .from('owner_alert_replies')
+        .select('id, kind, outcome, body, created_at, owner_alert_recipients(name, phone), contacts(name)')
         .eq('account_id', accountId)
         .order('created_at', { ascending: false })
         .limit(20),
@@ -49,6 +56,8 @@ export async function GET() {
       templates: templateNames.map((name) => ({ name, status: statusByName.get(name) ?? null })),
       templatePayloads: ownerAlertTemplatePayloads(siteUrl),
       recent: recent.data ?? [],
+      replies: replies.data ?? [],
+      transcription: transcriptionConfigured(),
     })
   } catch (err) {
     return toErrorResponse(err)

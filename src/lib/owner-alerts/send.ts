@@ -143,7 +143,8 @@ async function sendOwnerAlertInner(
     { businessName, contactName: contact?.name ?? null, contactPhone: contact?.phone ?? null },
     conversationId,
   )
-  const hasUrlVariable = !!template?.buttons?.some((b) => b.type === 'URL' && /\{\{1\}\}/.test(b.url))
+  // The URL button's position: quick-reply buttons come first on the lead alerts.
+  const urlButtonIndex = template?.buttons?.findIndex((b) => b.type === 'URL' && /\{\{1\}\}/.test(b.url)) ?? -1
 
   const key = options.dedupeKeyOverride ?? dedupeKey(alert)
   const logEvent = options.logEvent ?? alert.event
@@ -191,7 +192,8 @@ async function sendOwnerAlertInner(
         template: template!,
         messageParams: {
           body: params.body,
-          ...(hasUrlVariable ? { buttonParams: { 0: params.button ?? '' } } : {}),
+          // Meta refuses an empty button value; an unknown chat opens the inbox list.
+          ...(urlButtonIndex >= 0 ? { buttonParams: { [urlButtonIndex]: params.button || 'none' } } : {}),
         },
       })
       await db.from('owner_alert_log').update({ status: 'sent', wa_message_id: sent.messageId ?? null }).eq('id', logId)

@@ -35,12 +35,23 @@ interface LogRow {
   owner_alert_recipients: { name: string | null; phone: string | null } | null;
   contacts: { name: string | null } | null;
 }
+interface ReplyRow {
+  id: string;
+  kind: 'button' | 'text' | 'voice' | 'other';
+  outcome: 'booked' | 'call_back' | 'not_interested' | null;
+  body: string;
+  created_at: string;
+  owner_alert_recipients: { name: string | null; phone: string | null } | null;
+  contacts: { name: string | null } | null;
+}
 interface Payload {
   recipients: Recipient[];
   max: number;
   templates: TemplateState[];
   templatePayloads: { name: string }[];
   recent: LogRow[];
+  replies: ReplyRow[];
+  transcription: boolean;
 }
 
 /**
@@ -248,6 +259,35 @@ export function OwnerAlertsSettings() {
             <p className="text-sm text-muted-foreground">{t('atLimit', { max: data.max })}</p>
           )}
           <p className="text-xs text-muted-foreground">{t('phoneHint')}</p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('repliesTitle')}</CardTitle>
+          <CardDescription>{t('repliesSubtitle')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {!data.transcription ? <p className="text-xs text-muted-foreground">{t('voiceHint')}</p> : null}
+          {data.replies.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('noReplies')}</p>
+          ) : (
+            <ul className="divide-y rounded-md border">
+              {data.replies.map((row) => (
+                <li key={row.id} className="space-y-1 p-2 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">
+                      {[row.contacts?.name || t('unnamed'), row.owner_alert_recipients?.name || row.owner_alert_recipients?.phone]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                    <Badge variant="outline">{row.outcome ? t(`outcome.${row.outcome}`) : t(`replyKind.${row.kind}`)}</Badge>
+                  </div>
+                  {row.body && row.kind !== 'button' ? <p className="text-xs text-muted-foreground">{row.body}</p> : null}
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
 

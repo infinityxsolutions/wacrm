@@ -4463,6 +4463,21 @@
       "skipped": "Skipped"
     },
     "loading": "Loading",
-    "loadFailed": "Could not load owner alerts. Only admins can see this page."
+    "loadFailed": "Could not load owner alerts. Only admins can see this page.",
+    "repliesTitle": "Owner replies",
+    "repliesSubtitle": "What owners sent back on their alerts. Each reply is also saved as a note on the lead.",
+    "noReplies": "No replies yet. Owners can tap Booked, Call back or Not interested on an alert, or reply with a typed or voice note.",
+    "voiceHint": "Voice notes are saved as text only when a transcription key is set on the server (TRANSCRIPTION_API_KEY).",
+    "replyKind": {
+      "button": "Button",
+      "text": "Typed note",
+      "voice": "Voice note",
+      "other": "Other"
+    },
+    "outcome": {
+      "booked": "Booked",
+      "call_back": "Call back",
+      "not_interested": "Not interested"
+    }
   }
 }

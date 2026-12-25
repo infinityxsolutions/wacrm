@@ -16,6 +16,14 @@
 --                              dedupe_key) index makes each alert go out
 --                              once, even when Meta retries a webhook.
 --                              Written only by the server.
+--   * owner_alert_replies    — what an owner sends back on an alert: a
+--                              tap on Booked / Call back / Not interested,
+--                              a typed note, or a voice note (transcribed
+--                              when a transcription key is set). One row
+--                              per WhatsApp message (unique wa_message_id),
+--                              so a retried webhook is saved once.
+--   * contacts.owner_outcome — the owner's last word on a lead from those
+--                              buttons, with when it was set.
 --
 -- Same rules as every tenant table: RLS by membership, explicit grants
 -- (this project does not auto-grant), updated_at trigger, CHECK
@@ -78,6 +86,29 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_owner_alert_log_once
 CREATE INDEX IF NOT EXISTS idx_owner_alert_log_account
   ON owner_alert_log(account_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS owner_alert_replies (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id      UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  recipient_id    UUID REFERENCES owner_alert_recipients(id) ON DELETE SET NULL,
+  alert_log_id    UUID REFERENCES owner_alert_log(id) ON DELETE SET NULL,
+  contact_id      UUID REFERENCES contacts(id) ON DELETE SET NULL,
+  kind            TEXT NOT NULL CHECK (kind IN ('button', 'text', 'voice', 'other')),
+  outcome         TEXT CHECK (outcome IS NULL OR outcome IN ('booked', 'call_back', 'not_interested')),
+  body            TEXT NOT NULL DEFAULT '' CHECK (char_length(body) <= 4000),
+  wa_message_id   TEXT NOT NULL CHECK (char_length(wa_message_id) BETWEEN 1 AND 200),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_owner_alert_replies_message
+  ON owner_alert_replies(account_id, wa_message_id);
+CREATE INDEX IF NOT EXISTS idx_owner_alert_replies_account
+  ON owner_alert_replies(account_id, created_at DESC);
+
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS owner_outcome TEXT;
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS owner_outcome_at TIMESTAMPTZ;
+ALTER TABLE contacts DROP CONSTRAINT IF EXISTS contacts_owner_outcome_check;
+ALTER TABLE contacts ADD CONSTRAINT contacts_owner_outcome_check
+  CHECK (owner_outcome IS NULL OR owner_outcome IN ('booked', 'call_back', 'not_interested'));
+
 ALTER TABLE owner_alert_recipients ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS owner_alert_recipients_select ON owner_alert_recipients;
 CREATE POLICY owner_alert_recipients_select ON owner_alert_recipients
@@ -99,6 +130,11 @@ DROP POLICY IF EXISTS owner_alert_log_select ON owner_alert_log;
 CREATE POLICY owner_alert_log_select ON owner_alert_log
   FOR SELECT TO authenticated USING (is_account_member(account_id, 'viewer'));
 
+ALTER TABLE owner_alert_replies ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS owner_alert_replies_select ON owner_alert_replies;
+CREATE POLICY owner_alert_replies_select ON owner_alert_replies
+  FOR SELECT TO authenticated USING (is_account_member(account_id, 'viewer'));
+
 DROP TRIGGER IF EXISTS owner_alert_recipients_updated_at ON owner_alert_recipients;
 CREATE TRIGGER owner_alert_recipients_updated_at
   BEFORE UPDATE ON owner_alert_recipients
@@ -108,3 +144,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON owner_alert_recipients TO authenticated;
 GRANT SELECT ON owner_alert_log TO authenticated;
 GRANT ALL ON owner_alert_recipients TO service_role;
 GRANT ALL ON owner_alert_log TO service_role;
+GRANT SELECT ON owner_alert_replies TO authenticated;
+GRANT ALL ON owner_alert_replies TO service_role;

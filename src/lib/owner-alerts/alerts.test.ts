@@ -170,7 +170,14 @@ describe('ownerAlertTemplatePayloads', () => {
 
   it('points the chat button at the inbox on this deployment', () => {
     const lead = payloads.find((p) => p.name === 'owner_new_lead')!
-    const button = lead.buttons?.[0]
+    const button = lead.buttons?.find((b) => b.type === 'URL')
     expect(button).toMatchObject({ type: 'URL', url: 'https://growthxai.example.com/inbox?c={{1}}' })
+  })
+
+  it('puts Booked, Call back and Not interested on the lead alerts, before the chat button', () => {
+    for (const name of ['owner_new_lead', 'owner_lead_attention']) {
+      const p = payloads.find((x) => x.name === name)!
+      expect(p.buttons?.map((b) => b.text)).toEqual(['Booked', 'Call back', 'Not interested', 'Open in GrowthXAi'])
+    }
   })
 })

@@ -12,6 +12,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { hasActiveBooking } from '@/lib/appointments/store'
+import { phonesMatch } from '@/lib/whatsapp/phone-utils'
 import { isQuietLeadReturning } from './alerts'
 import { notifyOwners } from './send'
 
@@ -27,10 +28,16 @@ export interface InboundAlertInput {
   fromAd: boolean
   text: string
   receivedAt: Date
+  /** The sender's number; an owner writing to the business is not a lead. */
+  fromPhone?: string | null
 }
 
 export async function alertOwnersForInbound(db: SupabaseClient, input: InboundAlertInput): Promise<void> {
   try {
+    if (input.fromPhone) {
+      const { data: owners } = await db.from('owner_alert_recipients').select('phone').eq('account_id', input.accountId)
+      if (((owners ?? []) as { phone: string }[]).some((o) => phonesMatch(o.phone, input.fromPhone!))) return
+    }
     if (input.isFirstInboundMessage) {
       await notifyOwners(db, input.accountId, {
         event: 'new_lead',

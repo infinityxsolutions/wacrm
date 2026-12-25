@@ -4463,6 +4463,21 @@
       "skipped": "Omitida"
     },
     "loading": "Cargando",
-    "loadFailed": "No se pudieron cargar las alertas. Solo los administradores pueden ver esta página."
+    "loadFailed": "No se pudieron cargar las alertas. Solo los administradores pueden ver esta página.",
+    "repliesTitle": "Respuestas del dueño",
+    "repliesSubtitle": "Lo que los dueños respondieron a sus alertas. Cada respuesta también se guarda como nota en el cliente.",
+    "noReplies": "Aún no hay respuestas. Los dueños pueden tocar Reservado, Devolver llamada o No interesado en una alerta, o responder con una nota escrita o de voz.",
+    "voiceHint": "Las notas de voz se guardan como texto solo si hay una clave de transcripción en el servidor (TRANSCRIPTION_API_KEY).",
+    "replyKind": {
+      "button": "Botón",
+      "text": "Nota escrita",
+      "voice": "Nota de voz",
+      "other": "Otro"
+    },
+    "outcome": {
+      "booked": "Reservado",
+      "call_back": "Devolver llamada",
+      "not_interested": "No interesado"
+    }
   }
 }

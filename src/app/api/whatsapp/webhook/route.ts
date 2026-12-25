@@ -28,6 +28,7 @@ import { adSourceFromReferral, type WhatsAppReferral } from '@/lib/whatsapp/ad-r
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { trackInbound } from '@/lib/nurture/track'
 import { alertOwnersForInbound } from '@/lib/owner-alerts/inbound'
+import { handleOwnerReply } from '@/lib/owner-alerts/reply'
 import {
   applyBroadcastRecipientStatus,
   flagBroadcastReply,
@@ -425,6 +426,15 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
       for (let i = 0; i < value.messages.length; i++) {
         const message = value.messages[i]
         const contact = value.contacts[i] || value.contacts[0]
+
+        // An owner answering one of their WhatsApp lead alerts (a button,
+        // a typed note or a voice note) is saved on that lead and never
+        // becomes a chat of its own. Returns false for everything else.
+        const ownerReply = await handleOwnerReply(
+          { db: supabaseAdmin() },
+          { accountId: config.account_id, phoneNumberId, accessToken: decryptedAccessToken, message },
+        )
+        if (ownerReply) continue
 
         await processMessage(
           message,
@@ -1031,6 +1041,7 @@ async function processMessage(
     adHeadline: adSource?.ad_headline ?? null,
     text: inboundText,
     receivedAt: new Date(receivedAt),
+    fromPhone: message.from ?? null,
   })
 
   // message.received webhook (public API). Awaited — not fire-and-forget

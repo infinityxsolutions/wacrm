@@ -4463,6 +4463,21 @@
       "skipped": "건너뜀"
     },
     "loading": "불러오는 중",
-    "loadFailed": "대표 알림을 불러오지 못했습니다. 관리자만 이 페이지를 볼 수 있습니다."
+    "loadFailed": "대표 알림을 불러오지 못했습니다. 관리자만 이 페이지를 볼 수 있습니다.",
+    "repliesTitle": "대표 답장",
+    "repliesSubtitle": "대표가 알림에 보낸 답장입니다. 각 답장은 리드의 메모로도 저장됩니다.",
+    "noReplies": "아직 답장이 없습니다. 대표는 알림에서 예약됨, 다시 전화, 관심 없음을 누르거나 글이나 음성 메모로 답할 수 있습니다.",
+    "voiceHint": "서버에 전사 키(TRANSCRIPTION_API_KEY)가 설정된 경우에만 음성 메모가 텍스트로 저장됩니다.",
+    "replyKind": {
+      "button": "버튼",
+      "text": "글 메모",
+      "voice": "음성 메모",
+      "other": "기타"
+    },
+    "outcome": {
+      "booked": "예약됨",
+      "call_back": "다시 전화",
+      "not_interested": "관심 없음"
+    }
   }
 }

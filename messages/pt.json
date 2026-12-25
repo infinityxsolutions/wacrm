@@ -4463,6 +4463,21 @@
       "skipped": "Ignorado"
     },
     "loading": "Carregando",
-    "loadFailed": "Não foi possível carregar os alertas. Só administradores podem ver esta página."
+    "loadFailed": "Não foi possível carregar os alertas. Só administradores podem ver esta página.",
+    "repliesTitle": "Respostas do dono",
+    "repliesSubtitle": "O que os donos responderam nos alertas. Cada resposta também fica salva como nota no contato.",
+    "noReplies": "Nenhuma resposta ainda. Os donos podem tocar em Agendado, Retornar ligação ou Sem interesse num alerta, ou responder com nota escrita ou de voz.",
+    "voiceHint": "As notas de voz só viram texto quando há uma chave de transcrição no servidor (TRANSCRIPTION_API_KEY).",
+    "replyKind": {
+      "button": "Botão",
+      "text": "Nota escrita",
+      "voice": "Nota de voz",
+      "other": "Outro"
+    },
+    "outcome": {
+      "booked": "Agendado",
+      "call_back": "Retornar ligação",
+      "not_interested": "Sem interesse"
+    }
   }
 }

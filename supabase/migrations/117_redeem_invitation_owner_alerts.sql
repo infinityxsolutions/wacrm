@@ -1,11 +1,11 @@
 -- ============================================================
 -- 117_redeem_invitation_owner_alerts.sql
 --
--- An account that holds owner alert numbers or their send log (116) is not
+-- An account that holds owner alert numbers, their send log or owner replies (116) is not
 -- "empty": it must not be silently deleted when its owner joins another
 -- account by invitation.
--- Same function as 104 with owner_alert_recipients and owner_alert_log added
--- to the data check. Additive: no shipped migration is edited.
+-- Same function as 104 with owner_alert_recipients, owner_alert_log and
+-- owner_alert_replies added to the data check. Additive: no shipped migration is edited.
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION public.redeem_invitation(
@@ -139,6 +139,7 @@ BEGIN
         UNION ALL SELECT 1 FROM facebook_comments WHERE account_id = v_old_account_id
         UNION ALL SELECT 1 FROM owner_alert_recipients WHERE account_id = v_old_account_id
         UNION ALL SELECT 1 FROM owner_alert_log WHERE account_id = v_old_account_id
+        UNION ALL SELECT 1 FROM owner_alert_replies WHERE account_id = v_old_account_id
         LIMIT 1
       ) INTO v_has_data;
 
