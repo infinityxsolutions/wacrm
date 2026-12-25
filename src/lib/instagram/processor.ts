@@ -37,6 +37,7 @@ import { findIceBreaker, pickAutomation, type AutomationRule, type RuleSource } 
 import { getAccessToken } from './tokens'
 import { AI_PUBLIC_REPLY_PREFIX, draftPublicReply } from './public-reply'
 import { trackInbound } from '@/lib/nurture/track'
+import { notifyOwners } from '@/lib/owner-alerts/send'
 
 /** The business's AI agent, injected so the processor stays testable. */
 export interface AiDeps {
@@ -111,6 +112,8 @@ interface ConvoState {
   awaitingAttempts: number
   awaitingSince: string | null
   aiDisabled: boolean
+  /** True when this event opened the conversation (the person's first DM). */
+  isNew?: boolean
 }
 
 export const DEFAULT_PUBLIC_REPLIES = ['Check your DMs! 📥', 'Sent! 🔥', 'Check inbox! ✨']
@@ -271,8 +274,8 @@ async function upsertConversation(
       aiDisabled: existing.ai_disabled === true,
     }
   }
-  const fresh = (id: string): ConvoState => ({
-    id, hasUsername: !!username, awaiting: null, awaitingAutomationId: null, awaitingAttempts: 0, awaitingSince: null, aiDisabled: false,
+  const fresh = (id: string, isNew = false): ConvoState => ({
+    id, hasUsername: !!username, awaiting: null, awaitingAutomationId: null, awaitingAttempts: 0, awaitingSince: null, aiDisabled: false, isNew,
   })
   const { data: created, error: insErr } = await deps.db
     .from('instagram_conversations')
@@ -290,7 +293,7 @@ async function upsertConversation(
     if (again) return fresh((again as { id: string }).id)
     throw insErr ?? new Error('could not create conversation')
   }
-  return fresh((created as { id: string }).id)
+  return fresh((created as { id: string }).id, true)
 }
 
 async function storeMessage(
@@ -415,10 +418,23 @@ async function handleInbound(
   const now = deps.now?.() ?? new Date()
   const token = await getAccessToken(deps.db, deps.api, conn, deps.crypto, now)
   const convo = await upsertConversation(deps, conn, senderId, null)
+  let firstUsername: string | null = null
   if (!convo.hasUsername) {
     // First contact: learn the username for the inbox (best effort).
     const username = await deps.api.getUsername(token, senderId).catch(() => null)
     if (username) await deps.db.from('instagram_conversations').update({ sender_username: username }).eq('id', convo.id)
+    firstUsername = username
+  }
+  if (convo.isNew) {
+    // WhatsApp alert to the business's owners about a new Instagram chat. Never throws.
+    await notifyOwners(deps.db, conn.account_id, {
+      event: 'new_lead',
+      contactId: '',
+      source: 'instagram',
+      askedAbout: text || (isMention ? 'a story mention' : null),
+      leadName: firstUsername ? `@${firstUsername}` : 'An Instagram user',
+      refKey: `instagram:${convo.id}`,
+    })
   }
 
   const label = isIce

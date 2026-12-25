@@ -168,6 +168,22 @@ describe('sendOwnerAlert', () => {
     spy.mockRestore()
   })
 
+  it('alerts about an Instagram or Messenger chat that has no contact yet', async () => {
+    const { tables, send, deps } = setup()
+    const r = await sendOwnerAlert(deps, 'acc-1', {
+      event: 'new_lead',
+      contactId: '',
+      source: 'instagram',
+      askedAbout: 'Price for aligners?',
+      leadName: '@fatima.k',
+      refKey: 'instagram:ig-1',
+    })
+    expect(r.sent).toBe(1)
+    const args = (send.mock.calls[0] as unknown[])[0] as { messageParams: { body: string[] } }
+    expect(args.messageParams.body).toEqual(['Dentix', '@fatima.k', 'not shared yet', 'Price for aligners?', 'Instagram'])
+    expect(tables.owner_alert_log[0]).toMatchObject({ contact_id: null, dedupe_key: 'new_lead:instagram:ig-1' })
+  })
+
   it('sends a test to one number with sample details and no contact', async () => {
     const { tables, send, deps } = setup()
     const r = await sendOwnerAlert(

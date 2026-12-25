@@ -56,6 +56,7 @@ interface AlertRow {
   id: string
   recipient_id: string
   contact_id: string | null
+  event?: string | null
 }
 
 /** Returns true when the message was an owner's reply on an alert and has been handled. */
@@ -143,7 +144,11 @@ export async function handleOwnerReply(
 
     // A reply on the evening summary is about no single lead.
     if (!alert.contact_id) {
-      await reply("Thanks. To save a note on a lead, reply to that lead's alert.")
+      await reply(
+        alert.event === 'daily_summary'
+          ? "Thanks. To save a note on a lead, reply to that lead's alert."
+          : "This lead hasn't shared a phone number yet, so there's no lead record to save this on. Open the chat in GrowthXAi to follow up.",
+      )
       return true
     }
     const contactId = alert.contact_id
@@ -179,7 +184,7 @@ async function findAlert(
   if (message.context?.id) {
     const { data } = await db
       .from('owner_alert_log')
-      .select('id, recipient_id, contact_id')
+      .select('id, recipient_id, contact_id, event')
       .eq('account_id', accountId)
       .eq('wa_message_id', message.context.id)
       .in('recipient_id', ownerIds)
@@ -195,7 +200,7 @@ async function findAlert(
   const since = new Date(now.getTime() - UNQUOTED_REPLY_MINUTES * 60_000).toISOString()
   const { data } = await db
     .from('owner_alert_log')
-    .select('id, recipient_id, contact_id')
+    .select('id, recipient_id, contact_id, event')
     .eq('account_id', accountId)
     .in('recipient_id', ownerIds)
     .eq('status', 'sent')
