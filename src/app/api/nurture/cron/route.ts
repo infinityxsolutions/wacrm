@@ -15,6 +15,7 @@ import { hasActiveBooking } from '@/lib/appointments/store'
 import { buildRunDeps } from '@/lib/callbacks/deps'
 import { runDueCallbacks } from '@/lib/callbacks/queue'
 import { runOwnerDailySummaries } from '@/lib/owner-alerts/summary'
+import { syncDuePages } from '@/lib/facebook-leads/sync'
 
 export async function GET(request: Request) {
     const expected = process.env.NURTURE_CRON_SECRET
@@ -152,7 +153,9 @@ export async function GET(request: Request) {
 
   // The 9 PM WhatsApp summary to each business's owners (once a day, never throws).
   const ownerSummaries = await runOwnerDailySummaries({ db })
-  return NextResponse.json({ ...summary, reminders, callbacks, ownerSummaries })
+  // Lead form leads the webhook missed, pulled from each Page's forms (each Page every 30 min, never throws).
+  const leadAdsSync = await syncDuePages(db)
+  return NextResponse.json({ ...summary, reminders, callbacks, ownerSummaries, leadAdsSync })
 }
 
 async function sendNudge(

@@ -113,3 +113,35 @@ describe('resolvePageAccessToken', () => {
     expect(await resolvePageAccessToken('123', 'tok')).toBeNull()
   })
 })
+
+describe('listFormLeads', () => {
+  it('filters by time, follows paging and maps the leads', async () => {
+    const { listFormLeads } = await import('./graph')
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ data: [{ id: 'L1', form_id: 'F1', field_data: [] }], paging: { next: 'https://graph.facebook.com/v21.0/F1/leads?after=x' } }))
+      .mockResolvedValueOnce(ok({ data: [{ id: 'L2', form_id: 'F1', created_time: '2026-12-25T10:00:00+0000' }] }))
+    vi.stubGlobal('fetch', fetchMock)
+    const leads = await listFormLeads('F1', 'tok', 1700000000)
+    expect(decodeURIComponent(String(fetchMock.mock.calls[0]?.[0]))).toContain('"operator":"GREATER_THAN","value":1700000000')
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://graph.facebook.com/v21.0/F1/leads?after=x')
+    expect(leads.map((l) => l.id)).toEqual(['L1', 'L2'])
+    expect(leads[1]).toMatchObject({ formId: 'F1', createdTime: '2026-12-25T10:00:00+0000', fieldData: [] })
+  })
+
+  it('never follows a paging link off Meta', async () => {
+    const { listFormLeads } = await import('./graph')
+    const fetchMock = vi.fn().mockResolvedValueOnce(ok({ data: [{ id: 'L1' }], paging: { next: 'https://evil.example/x' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect((await listFormLeads('F1', 'tok', 0)).map((l) => l.id)).toEqual(['L1'])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('listLeadForms', () => {
+  it('lists forms with name and status', async () => {
+    const { listLeadForms } = await import('./graph')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(ok({ data: [{ id: 'F1', name: 'PPF', status: 'ARCHIVED' }] })))
+    expect(await listLeadForms('P1', 'tok')).toEqual([{ id: 'F1', name: 'PPF', status: 'ARCHIVED' }])
+  })
+})

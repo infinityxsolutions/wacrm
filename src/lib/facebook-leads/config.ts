@@ -13,6 +13,20 @@ export function supabaseAdmin() {
   return _adminClient
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ConfigRow = Record<string, any>
+
+/**
+ * The one account for a Page. Saving refuses a Page that another workspace
+ * already uses, but older data can hold the same Page twice: the newest
+ * save wins (a single-row query used to fail outright, losing every lead).
+ */
+function pickOne(data: ConfigRow[] | null, pageId: string): ConfigRow | null {
+  const rows = data ?? []
+  if (rows.length > 1) console.warn(`[facebook-leads] Page ${pageId} is connected to more than one workspace; using the most recently saved`)
+  return rows[0] ?? null
+}
+
 /** Reverse lookup for the webhook: which account owns this Facebook Page? Meta's leadgen payload carries the page id, not our account id. */
 export async function findAccountByPageId(
   pageId: string,
@@ -23,12 +37,14 @@ export async function findAccountByPageId(
     .select('account_id, page_access_token_encrypted')
     .eq('page_id', pageId)
     .eq('is_active', true)
-    .maybeSingle()
+    .order('updated_at', { ascending: false })
+    .limit(2)
   if (error) throw error
-  if (!data) return null
+  const row = pickOne(data, pageId)
+  if (!row) return null
   return {
-    accountId: data.account_id as string,
-    pageAccessToken: decrypt(data.page_access_token_encrypted as string),
+    accountId: row.account_id as string,
+    pageAccessToken: decrypt(row.page_access_token_encrypted as string),
   }
 }
 
@@ -43,13 +59,15 @@ export async function findMessengerAccountByPageId(
     .eq('page_id', pageId)
     .eq('is_active', true)
     .eq('messenger_enabled', true)
-    .maybeSingle()
+    .order('updated_at', { ascending: false })
+    .limit(2)
   if (error) throw error
-  if (!data) return null
+  const row = pickOne(data, pageId)
+  if (!row) return null
   return {
-    accountId: data.account_id as string,
-    pageAccessToken: decrypt(data.page_access_token_encrypted as string),
-    aiEnabled: data.messenger_ai_enabled as boolean,
+    accountId: row.account_id as string,
+    pageAccessToken: decrypt(row.page_access_token_encrypted as string),
+    aiEnabled: row.messenger_ai_enabled as boolean,
   }
 }
 
@@ -63,11 +81,13 @@ export async function findCommentsAccountByPageId(
     .select('account_id, page_access_token_encrypted, comments_ai_enabled')
     .eq('page_id', pageId)
     .eq('is_active', true)
-    .maybeSingle()
+    .order('updated_at', { ascending: false })
+    .limit(2)
   if (error) throw error
-  if (!data || data.comments_ai_enabled !== true) return null
+  const row = pickOne(data, pageId)
+  if (!row || row.comments_ai_enabled !== true) return null
   return {
-    accountId: data.account_id as string,
-    pageAccessToken: decrypt(data.page_access_token_encrypted as string),
+    accountId: row.account_id as string,
+    pageAccessToken: decrypt(row.page_access_token_encrypted as string),
   }
 }

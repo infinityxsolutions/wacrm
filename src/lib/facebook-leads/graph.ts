@@ -115,7 +115,7 @@ export interface FetchedLead {
   fieldData: LeadFieldDatum[]
 }
 
-interface RawLead {
+export interface RawLead {
   id: string
   form_id?: string
   ad_id?: string
@@ -153,6 +153,10 @@ export async function fetchLead(leadgenId: string, pageAccessToken: string): Pro
   } catch {
     data = (await graphFetch(`/${leadgenId}?fields=${BASE_LEAD_FIELDS}`, pageAccessToken)) as RawLead
   }
+  return toFetchedLead(data)
+}
+
+export function toFetchedLead(data: RawLead): FetchedLead {
   return {
     id: data.id,
     formId: data.form_id ?? null,
@@ -165,6 +169,70 @@ export async function fetchLead(leadgenId: string, pageAccessToken: string): Pro
     createdTime: data.created_time ?? null,
     fieldData: data.field_data ?? [],
   }
+}
+
+interface Paged<T> {
+  data?: T[]
+  paging?: { next?: string }
+}
+
+/** Follow Meta's `paging.next` links (they carry the token already), up to `maxItems`. */
+async function graphFetchAll<T>(firstPath: string, accessToken: string, maxItems: number): Promise<T[]> {
+  const out: T[] = []
+  let page = (await graphFetch(firstPath, accessToken)) as Paged<T>
+  for (;;) {
+    out.push(...(page.data ?? []))
+    const next = page.paging?.next
+    if (!next || out.length >= maxItems || !next.startsWith('https://graph.facebook.com/')) break
+    const res = await fetch(next, { signal: AbortSignal.timeout(20000) })
+    const body = await res.json()
+    if (!res.ok) {
+      const message = (body as { error?: { message?: string } } | null)?.error?.message ?? `Graph API error (${res.status})`
+      throw new GraphApiError(message, res.status, body)
+    }
+    page = body as Paged<T>
+  }
+  return out.slice(0, maxItems)
+}
+
+export interface LeadForm {
+  id: string
+  name: string | null
+  status: string | null
+}
+
+/** The Page's Instant Forms (active and archived: an archived form can still hold recent leads). */
+export async function listLeadForms(pageId: string, pageAccessToken: string, maxForms = 200): Promise<LeadForm[]> {
+  const rows = await graphFetchAll<{ id: string; name?: string; status?: string }>(
+    `/${pageId}/leadgen_forms?fields=id,name,status&limit=100`,
+    pageAccessToken,
+    maxForms,
+  )
+  return rows.map((r) => ({ id: r.id, name: r.name ?? null, status: r.status ?? null }))
+}
+
+/**
+ * A form's leads submitted after `sinceUnix` (seconds), newest first, with the
+ * same fields the webhook path fetches. Falls back to the basic fields when the
+ * token may not read campaign names.
+ */
+export async function listFormLeads(
+  formId: string,
+  pageAccessToken: string,
+  sinceUnix: number,
+  maxLeads = 500,
+): Promise<FetchedLead[]> {
+  const filtering = encodeURIComponent(
+    JSON.stringify([{ field: 'time_created', operator: 'GREATER_THAN', value: Math.floor(sinceUnix) }]),
+  )
+  const path = (fields: string) => `/${formId}/leads?fields=${fields}&filtering=${filtering}&limit=100`
+  let rows: RawLead[]
+  try {
+    rows = await graphFetchAll<RawLead>(path(`${BASE_LEAD_FIELDS},${ATTRIBUTION_FIELDS}`), pageAccessToken, maxLeads)
+  } catch {
+    rows = await graphFetchAll<RawLead>(path(BASE_LEAD_FIELDS), pageAccessToken, maxLeads)
+  }
+  return rows.map(toFetchedLead)
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Loader2, Megaphone } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Megaphone, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +22,14 @@ interface ConfigShape {
   commentsAiEnabled: boolean;
   webhookUrl: string;
   messengerWebhookUrl: string;
+  lastSyncedAt?: string | null;
+  lastSyncError?: string | null;
+  lastLeadAt?: string | null;
+  failedLeads?: number;
 }
+
+const formatWhen = (iso: string | null | undefined): string =>
+  iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
 
 export function FacebookLeadsConfig() {
   const { canEditSettings } = useAuth();
@@ -37,6 +44,7 @@ export function FacebookLeadsConfig() {
   const [messengerEnabled, setMessengerEnabled] = useState(false);
   const [messengerAiEnabled, setMessengerAiEnabled] = useState(false);
   const [commentsAiEnabled, setCommentsAiEnabled] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,6 +107,40 @@ export function FacebookLeadsConfig() {
       toast.error('Failed to save settings');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const reloadConfig = async () => {
+    const res = await fetch('/api/facebook-leads/config').catch(() => null);
+    const data = res ? await res.json().catch(() => null) : null;
+    if (data?.config) setConfig(data.config);
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      const res = await fetch('/api/facebook-leads/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ days: 7 }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? 'Could not pull leads');
+        return;
+      }
+      if (data.error) {
+        toast.warning(`Checked ${data.forms} form(s). ${data.error}`, { duration: 15000 });
+      } else if (data.added > 0) {
+        toast.success(`${data.added} missed lead(s) added from ${data.forms} form(s).`);
+      } else {
+        toast.success(`All ${data.seen} lead(s) from the last 7 days were already in the CRM.`);
+      }
+      await reloadConfig();
+    } catch {
+      toast.error('Could not pull leads');
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -238,6 +280,54 @@ export function FacebookLeadsConfig() {
           )}
         </CardContent>
       </Card>
+
+      {config && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Lead delivery</CardTitle>
+            <CardDescription>
+              Meta sends each new lead to GrowthXAi the moment the form is submitted. As a safety net,
+              GrowthXAi also reads your lead forms every 30 minutes and adds any lead that did not
+              arrive. A lead found more than a day late becomes a contact and alerts the owners, but
+              gets no automatic message.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid gap-2 text-sm sm:grid-cols-2">
+              <div>
+                <p className="text-xs text-muted-foreground">Last lead received</p>
+                <p className="font-medium">{formatWhen(config.lastLeadAt)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Last check of your lead forms</p>
+                <p className="font-medium">{formatWhen(config.lastSyncedAt)}</p>
+              </div>
+            </div>
+            {config.lastSyncError && (
+              <Alert variant="destructive">
+                <AlertTitle>The last check failed</AlertTitle>
+                <AlertDescription>
+                  {config.lastSyncError}. Usually the Page token expired, lost <code>leads_retrieval</code>,
+                  or the GrowthXAi app was removed in Meta Business Suite → Leads Access Manager. Paste a
+                  new token above and save.
+                </AlertDescription>
+              </Alert>
+            )}
+            {(config.failedLeads ?? 0) > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {config.failedLeads} lead(s) arrived but Meta would not give their details yet. They are
+                completed automatically once the token works.
+              </p>
+            )}
+            {canEditSettings && (
+              <Button variant="outline" onClick={handleSync} disabled={syncing}>
+                {syncing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                Pull missed leads (last 7 days)
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {config && (
         <Card>
