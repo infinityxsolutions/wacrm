@@ -144,7 +144,7 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Shape of the `profiles` select below. */
+/** The `profiles` row plus the session's `my_membership`, as read below. */
 interface ProfileRow {
   id: string;
   full_name: string | null;
@@ -192,20 +192,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       let data: ProfileRow | null = null;
       for (let attempt = 1; ; attempt++) {
-        const result = await supabase
-          .from("profiles")
-          .select(
-            "id, full_name, email, avatar_url, role, bridge_phone_number, beta_features, account_id, account_role",
-          )
-          .eq("user_id", userId)
-          .maybeSingle();
+        // The person comes from `profiles`; the account they are working in
+        // comes from `my_membership`, which is per sign-in session, so two
+        // browsers on one login can be in different businesses.
+        const [result, membership] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select(
+              "id, full_name, email, avatar_url, role, bridge_phone_number, beta_features",
+            )
+            .eq("user_id", userId)
+            .maybeSingle(),
+          supabase
+            .from("my_membership")
+            .select("account_id, account_role")
+            .eq("user_id", userId)
+            .maybeSingle(),
+        ]);
 
-        if (!result.error) {
-          data = result.data;
+        const error = result.error ?? membership.error;
+        if (!error) {
+          data = result.data
+            ? {
+                ...result.data,
+                account_id: membership.data?.account_id ?? null,
+                account_role: membership.data?.account_role ?? null,
+              }
+            : null;
           break;
         }
 
-        const error = result.error;
         console.error("[AuthProvider] fetchProfile error:", {
           message: error.message,
           details: error.details,

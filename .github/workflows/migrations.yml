@@ -69,3 +69,8 @@ jobs:
       # just the absence of an error.
       - name: Verify the resulting schema
         run: supabase db query --local --file supabase/ci/verify-schema.sql
+
+      # One login can be in a different business per browser (migration 118).
+      # Prove the tenants stay apart. Rolls itself back.
+      - name: Verify per-session accounts stay apart
+        run: supabase db query --local --file supabase/ci/per-session-account.sql

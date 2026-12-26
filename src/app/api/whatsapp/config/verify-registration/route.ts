@@ -49,7 +49,7 @@ export async function GET() {
   // caller's account_id so a teammate who joined an existing account
   // sees the same registration state as the admin who set it up.
   const { data: profile } = await supabase
-    .from('profiles')
+    .from('my_membership')
     .select('account_id')
     .eq('user_id', user.id)
     .maybeSingle()

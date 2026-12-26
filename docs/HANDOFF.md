@@ -32,6 +32,7 @@ Plans: Starter 999, Growth 2,499, Pro 4,999 rupees a month. Launch offer, Growth
 
 ## What is built (all on main)
 Sub-accounts: Admin console → Add sub-account creates a business under the platform owner's login (no sign-up), optionally copying another business's setup (automations off, flows draft, never keys, contacts or templates); migration 112. Autopilot packs: car detailing, retail, dental clinic.
+Active business per sign-in session (migration 118): each browser keeps the business it switched to; `profiles.account_id` is only the login's home account. To find the caller's account, read the `my_membership` view (or `current_account_membership()` in SQL), never `profiles.account_id`. Checked by `supabase/ci/per-session-account.sql`.
 Facebook lead ads to contacts; Instagram DMs, comments, story replies, ice-breakers, AI DM agent, AI public comment replies (never in approve-first mode), follow-gate rules; Facebook Page comment replies (off by default, toggle in Facebook Leads settings); WhatsApp inbox and flows; lead qualification questions and score; appointments; first-touch message and nurture follow-ups; funnel analytics; website and Google lead capture; AI call-backs (message, then Plivo call, negotiating between list price and private minimum); price list; plan caps (AI replies, comments, voice minutes); AI control page with a pause-all switch; platform admin; launch offer and Razorpay.
 
 ## State of production

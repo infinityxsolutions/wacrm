@@ -69,6 +69,27 @@ export async function GET() {
       ];
     });
 
+    // Someone working here from another home account (the owner of several
+    // businesses, or platform support) has no profile row in this account.
+    // Show them to themselves so "assign to me" and the team list make sense.
+    if (!members.some((m) => m.user_id === ctx.userId)) {
+      const { data: me } = await ctx.supabase
+        .from("profiles")
+        .select("user_id, full_name, email, avatar_url, created_at")
+        .eq("user_id", ctx.userId)
+        .maybeSingle();
+      if (me) {
+        members.unshift({
+          user_id: me.user_id,
+          full_name: me.full_name ?? "",
+          email: canSeeEmails ? me.email : null,
+          avatar_url: me.avatar_url,
+          role: ctx.role,
+          joined_at: me.created_at,
+        });
+      }
+    }
+
     return NextResponse.json({ members });
   } catch (err) {
     return toErrorResponse(err);

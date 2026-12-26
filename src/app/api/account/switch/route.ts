@@ -5,6 +5,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { isPlatformAdminEmail, platformDb } from '@/lib/platform/admin'
 import {
   listSwitchable,
+  sessionIdFromToken,
   supabaseSwitchStore,
   switchAccount,
   SwitchDeniedError,
@@ -18,7 +19,12 @@ async function currentUser(): Promise<SwitchUser> {
     error,
   } = await supabase.auth.getUser()
   if (error || !user) throw new UnauthorizedError()
-  return { id: user.id, email: user.email ?? null, isPlatformAdmin: isPlatformAdminEmail(user.email) }
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+  const sessionId = sessionIdFromToken(session?.access_token, user.id)
+  if (!sessionId) throw new UnauthorizedError()
+  return { id: user.id, sessionId, email: user.email ?? null, isPlatformAdmin: isPlatformAdminEmail(user.email) }
 }
 
 /** GET /api/account/switch — the accounts this person may switch to. */
@@ -32,7 +38,7 @@ export async function GET() {
   }
 }
 
-/** POST /api/account/switch { accountId } — make that account the active one. */
+/** POST /api/account/switch { accountId } — make that account the active one, in this browser only. */
 export async function POST(request: Request) {
   try {
     const user = await currentUser()

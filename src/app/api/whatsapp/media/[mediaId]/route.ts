@@ -44,7 +44,7 @@ export async function GET(
     // conversation in the shared inbox needs the account's config,
     // not their personal (non-existent) row.
     const { data: profile } = await supabase
-      .from('profiles')
+      .from('my_membership')
       .select('account_id')
       .eq('user_id', user.id)
       .maybeSingle()
