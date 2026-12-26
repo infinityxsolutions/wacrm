@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAccountSwitchSync } from "@/hooks/use-account-switch-sync";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
@@ -60,6 +61,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const t = useTranslations("Header");
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
+  useAccountSwitchSync();
   const titleKey = getPageTitleKey(pathname);
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();

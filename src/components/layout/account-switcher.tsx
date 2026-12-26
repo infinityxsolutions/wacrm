@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Building2, Check } from "lucide-react";
 import { toast } from "sonner";
+import { announceAccountSwitch } from "@/hooks/use-account-switch-sync";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -19,7 +20,8 @@ interface Switchable {
 /**
  * "Switch account" entries for the account menu. Renders nothing unless the
  * person can reach more than one account (they own several, or they are the
- * platform owner), so ordinary users never see it.
+ * platform owner), so ordinary users never see it. A switch applies to this
+ * browser only; other browsers and devices on the same login are left alone.
  */
 export function AccountSwitcher() {
   const t = useTranslations("Header");
@@ -57,6 +59,7 @@ export function AccountSwitcher() {
         toast.error(t("switchFailed"));
         return;
       }
+      announceAccountSwitch(id);
       // Everything on screen belongs to the old account: start clean.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full reload is the point: it drops every cached screen of the old account
       window.location.href = "/dashboard";

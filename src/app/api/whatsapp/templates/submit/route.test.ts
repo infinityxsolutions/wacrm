@@ -14,7 +14,7 @@ function makeSupabaseMock() {
     let write: Write | null = null
     const result = () => {
       switch (table) {
-        case 'profiles':
+        case 'my_membership':
           return { data: { account_id: 'acct-1', account_role: 'admin' }, error: null }
         case 'accounts':
           return { data: { id: 'acct-1', name: 'Acme' }, error: null }

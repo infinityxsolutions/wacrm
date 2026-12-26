@@ -25,7 +25,7 @@ function makeSupabaseMock() {
   function builder(table: string) {
     const result = () => {
       switch (table) {
-        case 'profiles':
+        case 'my_membership':
           return {
             data: { account_id: 'acct-1', account_role: callerRole },
             error: null,

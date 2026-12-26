@@ -220,7 +220,7 @@ function InboxPageInner() {
       // shared inbox even though the admin had it configured.
       // Resolve account_id via the profile and query by that.
       const { data: profile } = await supabase
-        .from("profiles")
+        .from("my_membership")
         .select("account_id")
         .eq("user_id", user.id)
         .maybeSingle();

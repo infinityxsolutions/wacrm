@@ -95,7 +95,7 @@ export interface AccountContext {
   supabase: SupabaseClient;
   /** `auth.uid()` for the caller. Always defined when this resolves. */
   userId: string;
-  /** Caller's account_id from their profile row. */
+  /** The account this sign-in session is working in (see migration 118). */
   accountId: string;
   /** Caller's role within their account. */
   role: AccountRole;
@@ -127,7 +127,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   }
 
   const { data, error } = await supabase
-    .from("profiles")
+    .from("my_membership")
     .select("account_id, account_role")
     .eq("user_id", user.id)
     .maybeSingle();

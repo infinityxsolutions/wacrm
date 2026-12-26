@@ -79,7 +79,7 @@ describe("getCurrentAccount", () => {
     const { client, calls } = makeClient({
       user: { id: "user-1" },
       byTable: {
-        profiles: {
+        my_membership: {
           data: { account_id: "acct-1", account_role: "owner" },
           error: null,
         },
@@ -97,9 +97,9 @@ describe("getCurrentAccount", () => {
       account: { id: "acct-1", name: "Acme" },
     });
 
-    // Two queries: profiles by user_id, then accounts by id. Neither
+    // Two queries: my_membership by user_id, then accounts by id. Neither
     // selects an embedded relationship — the regression guard.
-    expect(calls.map((c) => c.table)).toEqual(["profiles", "accounts"]);
+    expect(calls.map((c) => c.table)).toEqual(["my_membership", "accounts"]);
     expect(calls[0].columns).not.toMatch(/accounts!/);
     expect(calls[0].eqArgs).toEqual([["user_id", "user-1"]]);
     expect(calls[1].columns).not.toMatch(/accounts!/);
@@ -112,11 +112,11 @@ describe("getCurrentAccount", () => {
     await expect(getCurrentAccount()).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
-  it("maps a profiles query error to 'Could not load account context'", async () => {
+  it("maps a membership query error to 'Could not load account context'", async () => {
     const { client } = makeClient({
       user: { id: "user-1" },
       byTable: {
-        profiles: { data: null, error: { code: "PGRST200" } },
+        my_membership: { data: null, error: { code: "PGRST200" } },
       },
     });
     createClient.mockReturnValue(client);
@@ -131,7 +131,7 @@ describe("getCurrentAccount", () => {
     const { client } = makeClient({
       user: { id: "user-1" },
       byTable: {
-        profiles: {
+        my_membership: {
           data: { account_id: "acct-1", account_role: "admin" },
           error: null,
         },
@@ -148,7 +148,7 @@ describe("getCurrentAccount", () => {
     const { client } = makeClient({
       user: { id: "user-1" },
       byTable: {
-        profiles: { data: { account_id: null, account_role: null }, error: null },
+        my_membership: { data: { account_id: null, account_role: null }, error: null },
       },
     });
     createClient.mockReturnValue(client);
@@ -161,7 +161,7 @@ describe("getCurrentAccount", () => {
     const { client } = makeClient({
       user: { id: "user-1" },
       byTable: {
-        profiles: {
+        my_membership: {
           data: { account_id: "acct-1", account_role: "viewer" },
           error: null,
         },

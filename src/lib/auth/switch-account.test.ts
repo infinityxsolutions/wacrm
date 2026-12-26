@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   listSwitchable,
+  sessionIdFromToken,
   switchAccount,
   SwitchDeniedError,
   type SwitchStore,
@@ -18,10 +19,12 @@ function makeStore() {
     ['u-gloss', { accountId: 'a-gloss', role: 'owner' }],
     ['u-other', { accountId: 'a-other', role: 'owner' }],
   ])
+  const sessions = new Map<string, { userId: string; accountId: string; role: string }>()
   const audits: unknown[] = []
   const store: SwitchStore = {
-    async currentAccountId(u) {
-      return profiles.get(u)?.accountId ?? null
+    async currentAccountId(u, sessionId) {
+      const s = sessions.get(sessionId)
+      return (s?.userId === u ? s.accountId : profiles.get(u)?.accountId) ?? null
     },
     async ownedAccounts(u) {
       return accounts.filter((a) => a.ownerUserId === u).map(({ id, name }) => ({ id, name }))
@@ -32,32 +35,32 @@ function makeStore() {
     async account(id) {
       return accounts.find((a) => a.id === id) ?? null
     },
-    async setActiveAccount(u, accountId, role) {
-      profiles.set(u, { accountId, role })
+    async setActiveAccount(u, sessionId, accountId, role) {
+      sessions.set(sessionId, { userId: u, accountId, role })
     },
     async audit(e) {
       audits.push(e)
     },
   }
-  return { store, profiles, audits, accounts }
+  return { store, profiles, sessions, audits, accounts }
 }
 
-const me: SwitchUser = { id: 'u-me', email: 'Owner@Example.com', isPlatformAdmin: false }
+const me: SwitchUser = { id: 'u-me', email: 'Owner@Example.com', isPlatformAdmin: false, sessionId: 's-one' }
 const admin: SwitchUser = { ...me, isPlatformAdmin: true }
 
 describe('switchAccount', () => {
   it('lets a person switch to an account they own, as its owner', async () => {
-    const { store, profiles, accounts } = makeStore()
+    const { store, sessions, accounts } = makeStore()
     accounts.push({ id: 'a-second', name: 'Second Biz', ownerUserId: 'u-me' })
     const r = await switchAccount(store, me, 'a-second')
     expect(r).toEqual({ accountId: 'a-second', role: 'owner', changed: true })
-    expect(profiles.get('u-me')).toEqual({ accountId: 'a-second', role: 'owner' })
+    expect(sessions.get('s-one')).toEqual({ userId: 'u-me', accountId: 'a-second', role: 'owner' })
   })
 
   it('refuses an account the person does not own', async () => {
-    const { store, profiles } = makeStore()
+    const { store, sessions } = makeStore()
     await expect(switchAccount(store, me, 'a-gloss')).rejects.toBeInstanceOf(SwitchDeniedError)
-    expect(profiles.get('u-me')?.accountId).toBe('a-grow')
+    expect(sessions.size).toBe(0)
   })
 
   it('refuses an account that does not exist, without revealing why', async () => {
@@ -67,20 +70,20 @@ describe('switchAccount', () => {
   })
 
   it('lets a platform admin join any account as an admin, and writes an audit entry', async () => {
-    const { store, profiles, audits } = makeStore()
+    const { store, sessions, audits } = makeStore()
     const r = await switchAccount(store, admin, 'a-gloss')
     expect(r).toEqual({ accountId: 'a-gloss', role: 'admin', changed: true })
-    expect(profiles.get('u-me')).toEqual({ accountId: 'a-gloss', role: 'admin' })
+    expect(sessions.get('s-one')).toEqual({ userId: 'u-me', accountId: 'a-gloss', role: 'admin' })
     expect(audits).toEqual([{ actorEmail: 'owner@example.com', accountId: 'a-gloss', details: { from: 'a-grow', role: 'admin' } }])
   })
 
   it('returns a platform admin to their own account as owner, with no audit entry', async () => {
-    const { store, profiles, audits } = makeStore()
+    const { store, sessions, audits } = makeStore()
     await switchAccount(store, admin, 'a-gloss')
     audits.length = 0
     const r = await switchAccount(store, admin, 'a-grow')
     expect(r.role).toBe('owner')
-    expect(profiles.get('u-me')).toEqual({ accountId: 'a-grow', role: 'owner' })
+    expect(sessions.get('s-one')).toEqual({ userId: 'u-me', accountId: 'a-grow', role: 'owner' })
     expect(audits).toHaveLength(0)
   })
 
@@ -116,5 +119,42 @@ describe('listSwitchable', () => {
     expect(list.find((a) => a.id === 'a-gloss')?.access).toBe('platform')
     expect(list.find((a) => a.id === 'a-grow')?.access).toBe('owner')
     expect(list[0]?.current).toBe(true)
+  })
+})
+
+describe('two browsers on one login', () => {
+  const laptop: SwitchUser = { ...admin, sessionId: 's-laptop' }
+  const phone: SwitchUser = { ...admin, sessionId: 's-phone' }
+
+  it('keeps each browser in the business it chose', async () => {
+    const { store, profiles } = makeStore()
+    await switchAccount(store, laptop, 'a-gloss')
+    await switchAccount(store, phone, 'a-other')
+    expect((await listSwitchable(store, laptop)).find((a) => a.current)?.id).toBe('a-gloss')
+    expect((await listSwitchable(store, phone)).find((a) => a.current)?.id).toBe('a-other')
+    expect(profiles.get('u-me')?.accountId).toBe('a-grow')
+  })
+
+  it('leaves a browser that never switched in the home account', async () => {
+    const { store } = makeStore()
+    await switchAccount(store, laptop, 'a-gloss')
+    expect((await listSwitchable(store, phone)).find((a) => a.current)?.id).toBe('a-grow')
+  })
+})
+
+describe('sessionIdFromToken', () => {
+  const sid = '11111111-1111-4111-8111-111111111111'
+  const token = (claims: unknown) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`
+
+  it('reads the session of the verified user', () => {
+    expect(sessionIdFromToken(token({ sub: 'u-me', session_id: sid }), 'u-me')).toBe(sid)
+  })
+
+  it('refuses anything else', () => {
+    expect(sessionIdFromToken(token({ sub: 'u-other', session_id: sid }), 'u-me')).toBeNull()
+    expect(sessionIdFromToken(token({ sub: 'u-me' }), 'u-me')).toBeNull()
+    expect(sessionIdFromToken(token({ sub: 'u-me', session_id: 'x' }), 'u-me')).toBeNull()
+    expect(sessionIdFromToken('garbage', 'u-me')).toBeNull()
+    expect(sessionIdFromToken(undefined, 'u-me')).toBeNull()
   })
 })

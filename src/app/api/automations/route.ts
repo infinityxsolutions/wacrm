@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   // NULL post-017, so an INSERT without it trips the not-null constraint
   // even though the admin client bypasses RLS.
   const { data: profile } = await supabase
-    .from('profiles')
+    .from('my_membership')
     .select('account_id')
     .eq('user_id', user.id)
     .single()

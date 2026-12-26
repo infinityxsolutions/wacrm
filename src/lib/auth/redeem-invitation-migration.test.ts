@@ -21,6 +21,8 @@ const tablesWithoutDomainData = new Set([
   "platform_audit_log",
   // Razorpay payment history (064): billing records, not business data.
   "billing_payments",
+  // Which business each sign-in session has open (118): not business data.
+  "session_accounts",
 ]);
 
 function accountScopedTables(): Set<string> {

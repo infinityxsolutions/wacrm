@@ -48,7 +48,7 @@ async function resolveAccountId(
   userId: string,
 ): Promise<string | null> {
   const { data, error } = await supabase
-    .from('profiles')
+    .from('my_membership')
     .select('account_id')
     .eq('user_id', userId)
     .maybeSingle()

@@ -127,7 +127,11 @@ export async function POST(request: Request) {
       typeof body.handoff_agent_id === 'string' ? body.handoff_agent_id.trim() : ''
     const handoffProvided = 'handoff_agent_id' in body
     let handoffAgentId: string | null = null
-    if (rawHandoff) {
+    if (rawHandoff === userId) {
+      // The caller works here, perhaps from another home account, so they may
+      // have no profile row in this one.
+      handoffAgentId = rawHandoff
+    } else if (rawHandoff) {
       const { data: member } = await supabase
         .from('profiles')
         .select('user_id')

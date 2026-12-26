@@ -26,8 +26,9 @@ function lastMigrationMatching(pattern: RegExp): string | undefined {
   return migrations.filter(({ sql }) => pattern.test(sql)).at(-1)?.name;
 }
 
-const membershipCheck =
-  /select\s+1\s+from\s+profiles\s+where\s+user_id\s*=\s*new\.assigned_agent_id\s+and\s+account_id\s*=\s*new\.account_id/i;
+// Since 118 both triggers ask one helper, so the owner of several businesses can
+// be assigned in each of them; the helper itself is pinned below.
+const membershipCheck = /user_works_in_account\(\s*new\.assigned_agent_id\s*,\s*new\.account_id\s*\)/i;
 
 describe("account membership integrity migrations", () => {
   it("leaves no client INSERT policy on profiles", () => {
@@ -58,6 +59,14 @@ describe("account membership integrity migrations", () => {
 
   it("drops assignees who are not members of the conversation's account", () => {
     expect(latestFunctionBody("enforce_conversation_assignee_membership")).toMatch(membershipCheck);
+  });
+
+  it("counts only members, the owner and switched-in admins as working in an account", () => {
+    const body = latestFunctionBody("user_works_in_account");
+    expect(body).toMatch(/from\s+profiles\s+where\s+user_id\s*=\s*p_user_id\s+and\s+account_id\s*=\s*p_account_id/i);
+    expect(body).toMatch(/from\s+accounts\s+where\s+id\s*=\s*p_account_id\s+and\s+owner_user_id\s*=\s*p_user_id/i);
+    expect(body).toMatch(/from\s+session_accounts\s+where\s+user_id\s*=\s*p_user_id\s+and\s+account_id\s*=\s*p_account_id/i);
+    expect(body.match(/exists\s*\(/gi)).toHaveLength(3);
   });
 
   it("restricts media writes to agents and above", () => {

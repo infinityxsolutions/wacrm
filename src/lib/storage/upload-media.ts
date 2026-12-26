@@ -112,7 +112,7 @@ export async function uploadAccountMedia(
   // bucket's RLS write policy from migration 020/023). User-scoped
   // paths would be rejected.
   const { data: profile, error: profileErr } = await supabase
-    .from("profiles")
+    .from("my_membership")
     .select("account_id")
     .eq("user_id", user.id)
     .maybeSingle();
