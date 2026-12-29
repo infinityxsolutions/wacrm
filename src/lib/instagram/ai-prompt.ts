@@ -53,6 +53,8 @@ export function buildInstagramPrompt(args: {
   menu?: AgentMenu
   /** The owner's price list as text (list prices only, never the minimum). */
   priceList?: string
+  /** The ad or reel this customer was looking at (see shared-context). */
+  shared?: string
   /** Qualification questions, and what is already known about this lead. */
   qualification?: { fields: readonly QualField[]; answers: Answers; ready: boolean }
   /** Free appointment times, when booking is switched on; `hasContact` is whether a phone number was captured. */
@@ -65,6 +67,7 @@ export function buildInstagramPrompt(args: {
   if (args.goal?.trim()) rules.push(`The business owner's goal for these chats: ${args.goal.trim()}. Work toward it in every reply.`)
   if (args.guardrails?.trim()) rules.push(`Rules from the business owner that you must always follow:\n${args.guardrails.trim()}`)
   if (args.priceList?.trim()) rules.push(args.priceList.trim())
+  if (args.shared?.trim()) rules.push(args.shared.trim())
   if (args.qualification) rules.push(renderQualificationPrompt(args.qualification.fields, args.qualification.answers, args.qualification.ready))
   if (args.booking) rules.push(renderBookingPrompt(args.booking.context, args.booking.hasContact))
   if (args.askPhone) {

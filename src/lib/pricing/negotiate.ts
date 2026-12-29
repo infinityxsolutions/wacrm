@@ -132,6 +132,24 @@ export function findFloorBreach(
   return null
 }
 
+/** The amount that broke the floor is exactly another item's price: a wrong name, not a discount. */
+export function isMislabelledPrice(breach: FloorBreach, bands: readonly PriceBand[]): boolean {
+  return pricedAt(breach, bands).length > 0
+}
+
+const pricedAt = (breach: FloorBreach, bands: readonly PriceBand[]) =>
+  bands.filter((b) => b.name !== breach.item && b.maxMinor === breach.amountMinor)
+
+/** Asks for the same answer with the right name. Carries no minimum price. */
+export function mislabelledNudge(breach: FloorBreach, bands: readonly PriceBand[]): string {
+  const names = pricedAt(breach, bands).map((b) => `"${b.name}"`).join(' or ')
+  return [
+    `Your last reply was not sent: it gave ${formatRupees(breach.amountMinor)} as the price of "${breach.item}", but on the price list that amount belongs to ${names}.`,
+    `If ${names} is what this customer should be quoted, write the reply again, call it by that name, and do not mention "${breach.item}". If it does not apply to this customer, do not state that amount.`,
+    'Use the same JSON format, with an empty actions list: your earlier actions were already carried out.',
+  ].join(' ')
+}
+
 // ---------- prompt rendering ----------
 
 /** Whole-rupee display with Indian digit grouping, in a form the price guard recognises. */

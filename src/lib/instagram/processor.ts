@@ -21,7 +21,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiConfig, ChatMessage, GenerateResult, AiUsage } from '@/lib/ai/types'
 import { loadLeadQualification, loadQualificationFields, EMPTY_QUALIFICATION, type LeadQualification } from '@/lib/agent/qualification-store'
 import type { QualField } from '@/lib/agent/qualification'
-import { findFloorBreach, formatRupees, renderPriceList } from '@/lib/pricing/negotiate'
+import { findFloorBreach, formatRupees, isMislabelledPrice, mislabelledNudge, renderPriceList } from '@/lib/pricing/negotiate'
 import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
 import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
 import { bookSlot, markReadyToBook, moveDeal, saveAnswer, tagContact } from '@/lib/agent/crm-actions'
@@ -35,6 +35,7 @@ import { parseLeadPhone } from '@/lib/agent/lead-phone'
 import { captureLead, resolveOwnerUserId } from './leads'
 import { findIceBreaker, pickAutomation, type AutomationRule, type RuleSource } from './matching'
 import { getAccessToken } from './tokens'
+import { describeShared, renderSharedPrompt, sharedLines, stripMarks, type AdReferral, type MediaAttachment } from './shared-context'
 import { AI_PUBLIC_REPLY_PREFIX, draftPublicReply } from './public-reply'
 import { trackInbound } from '@/lib/nurture/track'
 import { notifyOwners } from '@/lib/owner-alerts/send'
@@ -130,14 +131,16 @@ const MAX_NUDGES = 1
 interface MessagingEvent {
   sender?: { id?: string }
   timestamp?: number
-  postback?: { mid?: string; payload?: string; title?: string }
+  referral?: AdReferral
+  postback?: { mid?: string; payload?: string; title?: string; referral?: AdReferral }
   message?: {
     mid?: string
     text?: string
     is_echo?: boolean
     quick_reply?: { payload?: string }
     reply_to?: { story?: { id?: string } }
-    attachments?: { type?: string }[]
+    attachments?: MediaAttachment[]
+    referral?: AdReferral
   }
 }
 
@@ -409,8 +412,10 @@ async function handleInbound(
 
   const isMention = msg?.attachments?.some((a) => a.type === 'story_mention') === true
   const storyId = msg?.reply_to?.story?.id ?? null
-  const text = isIce ? '' : (msg?.text?.trim() ?? '')
-  if (!text && !isMention && !isIce) return void s.skipped++
+  const text = isIce ? '' : stripMarks(msg?.text ?? '')
+  // The ad they tapped or the reel they shared: "How much?" means nothing without it.
+  const shared = describeShared(msg?.referral ?? event.postback?.referral ?? event.referral, msg?.attachments)
+  if (!text && !isMention && !isIce && !shared) return void s.skipped++
   if (isIce && !iceRule) return void s.skipped++
   if (!(await claim(deps.db, `dm:${mid}`))) return void s.skipped++
 
@@ -431,7 +436,7 @@ async function handleInbound(
       event: 'new_lead',
       contactId: '',
       source: 'instagram',
-      askedAbout: text || (isMention ? 'a story mention' : null),
+      askedAbout: text || (isMention ? 'a story mention' : shared || null),
       leadName: firstUsername ? `@${firstUsername}` : 'An Instagram user',
       refKey: `instagram:${convo.id}`,
     })
@@ -444,10 +449,13 @@ async function handleInbound(
       : storyId
         ? `📖 Story reply: ${text}`
         : text
-  if (await storeMessage(deps, conn, convo.id, { direction: 'in', source: 'user', content: label, igMessageId: mid }, now)) {
+  const content = [shared, label].filter(Boolean).join('\n')
+  if (await storeMessage(deps, conn, convo.id, { direction: 'in', source: 'user', content, igMessageId: mid }, now)) {
     s.stored++
   }
   if (!writable) return
+  // A reel on its own is only remembered: the question usually follows as its own message.
+  if (!text && !isMention && !isIce) return
 
   // Are we waiting for this person's phone number?
   const waiting =
@@ -686,6 +694,7 @@ async function agentReply(
   const messages = toChatMessages(stored)
   const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content ?? ''
   if (!lastUser) return void s.skipped++
+  const shared = sharedLines(stored)
 
   // The tags and stages the owner has allowed the AI to use (empty = none).
   const menu: AgentMenu = await loadAgentMenu(deps.db, conn.account_id, ai.allow_tag_ids ?? [], ai.allow_stage_ids ?? []).catch(
@@ -714,7 +723,7 @@ async function agentReply(
   const prices = await loadPrices(deps.db, conn.account_id).catch(() => ({ bands: [], listing: [] }) as LoadedPrices)
   const priceList = renderPriceList(prices.listing)
   try {
-    knowledge = await agent.retrieve(conn.account_id, config, lastUser).catch(() => [] as string[])
+    knowledge = await agent.retrieve(conn.account_id, config, [...shared.filter((l) => !lastUser.includes(l)), lastUser].join('\n')).catch(() => [] as string[])
     systemPrompt = buildInstagramPrompt({
       userPrompt: config.systemPrompt,
       knowledge,
@@ -723,6 +732,7 @@ async function agentReply(
       guardrails: ai.guardrails,
       menu,
       priceList,
+      shared: renderSharedPrompt(shared),
       qualification: qualFields.length > 0 ? { fields: qualFields, answers: qualState.answers, ready: qualState.ready } : undefined,
       booking: booking ? { context: booking, hasContact: bookingContactId !== null } : undefined,
     })
@@ -825,15 +835,30 @@ async function agentReply(
   // reply that breaks this is not sent and the chat goes to a person; in approve-first
   // mode a person reads the draft anyway, so it is kept and the log carries the warning.
   const ownerSources = [config.systemPrompt, ai.goal, ai.guardrails, ...knowledge]
-  const priceCheck = decision.reply
-    ? checkReplyPrices(decision.reply, [...ownerSources, priceList])
-    : ({ ok: true } as const)
+  const checkPrices = (reply: string | null) =>
+    reply ? checkReplyPrices(reply, [...ownerSources, priceList]) : ({ ok: true } as const)
   // The minimum price is a hard floor: a reply that names a priced item and states an
   // amount below its minimum is never sent, whatever mode the AI is in.
-  const floorBreach =
-    decision.reply && priceCheck.ok
-      ? findFloorBreach(decision.reply, prices.bands, extractAmounts(decision.reply).map((n) => n * 100))
-      : null
+  const checkFloor = (reply: string | null) =>
+    reply && checkPrices(reply).ok ? findFloorBreach(reply, prices.bands, extractAmounts(reply).map((n) => n * 100)) : null
+  let floorBreach = checkFloor(decision.reply)
+  if (floorBreach && isMislabelledPrice(floorBreach, prices.bands)) {
+    // A real listed price under the wrong name (the "Invisalign ad offer" price called "clear
+    // aligners"). Ask once for a corrected wording; only its text is used, and it must pass
+    // the same checks. Otherwise the hand-over below still applies.
+    try {
+      const retry = await agent.generate({ config, systemPrompt: `${systemPrompt}\n\n${mislabelledNudge(floorBreach, prices.bands)}`, messages })
+      void agent.logUsage({ accountId: conn.account_id, provider: config.provider, model: config.model, usage: retry.usage, keySource: config.keySource })
+      const fixed = read(retry)
+      if (!fixed.unreadable && !fixed.handoff && fixed.actions.length === 0 && fixed.reply && checkPrices(fixed.reply).ok && !checkFloor(fixed.reply)) {
+        decision.reply = fixed.reply
+        floorBreach = null
+      }
+    } catch (err) {
+      console.warn('[instagram ai] retry after a mislabelled price failed:', err instanceof Error ? err.message : err)
+    }
+  }
+  const priceCheck = checkPrices(decision.reply)
   if (floorBreach) {
     await logAction(deps, conn, convo.id, 'blocked', `Reply held back: it quoted ${formatRupees(floorBreach.amountMinor)} for ${floorBreach.item}, below your minimum`)
     await deps.db
