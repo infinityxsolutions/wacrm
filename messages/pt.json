@@ -3850,7 +3850,8 @@
           "draft": "Escreveu um rascunho para aprovação",
           "save_answer": "Guardou uma resposta",
           "ready_to_book": "Marcou como pronto para agendar",
-          "book_appointment": "Agendou um horário"
+          "book_appointment": "Agendou um horário",
+          "mark_refusal": "Registrou que a pessoa recusou"
         }
       },
       "allowTitle": "O que a IA pode alterar no seu CRM",
@@ -4408,6 +4409,7 @@
       "save_answer": "Salvou uma resposta",
       "ready_to_book": "Pronto para agendar",
       "book_appointment": "Agendou um horário",
+      "mark_refusal": "Registrou que a pessoa recusou",
       "tag": "Etiquetou um contato",
       "deal_move": "Moveu um negocio"
     }

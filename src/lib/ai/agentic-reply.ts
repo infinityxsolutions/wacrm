@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { bookSlot, markReadyToBook, moveDeal, saveAnswer } from '@/lib/agent/crm-actions'
 import { bookingRefused, parseDecision, UNREADABLE_NUDGE, type AgentDecision } from '@/lib/agent/decision'
 import { EMPTY_MENU, loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
+import { recordRefusal } from '@/lib/nurture/track'
 import { findOpenDealId } from '@/lib/pipeline/lead-deal'
 import { outputFormat } from '@/lib/agent/prompt'
 import { renderQualificationPrompt, type QualField } from '@/lib/agent/qualification'
@@ -77,7 +78,7 @@ export function mergeRetry(first: AgenticOutcome, second: AgenticOutcome): Agent
         (a.type !== 'save_answer' || (b.type === 'save_answer' && b.field.key === a.field.key)),
     )
   const learned = first.decision.actions.filter(
-    (a) => (a.type === 'save_answer' || a.type === 'ready_to_book') && !has(a),
+    (a) => (a.type === 'save_answer' || a.type === 'ready_to_book' || a.type === 'mark_refusal') && !has(a),
   )
   return { ...second, decision: { ...second.decision, actions: [...learned, ...second.decision.actions] } }
 }
@@ -103,6 +104,8 @@ export async function runQualificationActions(
     decision: AgentDecision
     booking?: BookingContext | null
     channel?: string
+    /** The WhatsApp chat, so a refusal can stop its follow-ups. */
+    conversationId?: string
   },
 ): Promise<{ replyOverride: string | null }> {
   let replyOverride: string | null = null
@@ -116,6 +119,8 @@ export async function runQualificationActions(
     } else if (action.type === 'ready_to_book') {
       const r = await markReadyToBook(db, { accountId: args.accountId, contactId: args.contactId, fields: args.fields })
       if (!r.ok) console.warn('[ai auto-reply] ready_to_book failed:', r.detail)
+    } else if (action.type === 'mark_refusal' && args.conversationId) {
+      await recordRefusal(db, { accountId: args.accountId, channel: 'whatsapp', conversationId: args.conversationId, level: action.level, now: new Date() })
     } else if (action.type === 'move_deal') {
       // Only stages the owner allowed ever reach here (parseDecision matched the name against the menu).
       const dealId = await findOpenDealId(db, args.accountId, args.contactId).catch(() => null)

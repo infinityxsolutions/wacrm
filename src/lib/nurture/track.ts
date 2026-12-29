@@ -9,10 +9,11 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Channel, NurtureStage } from './engine'
+import { detectRefusal, isAcknowledgement, type Refusal } from './refusal'
 
 export async function trackInbound(
   db: SupabaseClient,
-  args: { accountId: string; channel: Channel; conversationId: string; now: Date; contactId?: string | null },
+  args: { accountId: string; channel: Channel; conversationId: string; now: Date; contactId?: string | null; text?: string | null },
   ): Promise<void> {
   try {
     const { data: existing } = await db
@@ -27,6 +28,7 @@ export async function trackInbound(
     .from('nurture_contacts')
     .update({ last_inbound_at: args.now.toISOString(), engaged_since_last_nudge: true })
     .eq('id', (existing as { id: string }).id)
+    await trackRefusal(db, args)
     return
   }
 
@@ -38,8 +40,63 @@ export async function trackInbound(
     stage: args.channel === 'whatsapp' ? 'lead' : 'cold',
     last_inbound_at: args.now.toISOString(),
   })
+  await trackRefusal(db, args)
   } catch (err) {
     console.error('[nurture track] inbound tracking failed:', err instanceof Error ? err.message : err)
+  }
+}
+
+/** Record a refusal in this message, or forget an earlier soft one when they are talking to us again. */
+async function trackRefusal(
+  db: SupabaseClient,
+  args: { accountId: string; channel: Channel; conversationId: string; now: Date; text?: string | null },
+): Promise<void> {
+  const text = args.text ?? ''
+  const level = detectRefusal(text)
+  if (level) return recordRefusal(db, { ...args, level })
+  if (isAcknowledgement(text)) return
+  const { error } = await db
+    .from('nurture_contacts')
+    .update({ refusal: null, refused_at: null })
+    .eq('channel', args.channel)
+    .eq('conversation_id', args.conversationId)
+    .eq('refusal', 'soft')
+  if (error) console.error('[nurture track] could not clear a refusal:', error.message)
+}
+
+/**
+ * The person turned us down. Hard: no more follow-ups on any channel, for good.
+ * Soft: the engine waits about a month and then follows up once. Never throws.
+ */
+export async function recordRefusal(
+  db: SupabaseClient,
+  args: { accountId: string; channel: Channel; conversationId: string; level: Refusal; now: Date },
+): Promise<void> {
+  try {
+    const { data } = await db
+      .from('nurture_contacts')
+      .select('id, contact_id, opted_out')
+      .eq('account_id', args.accountId)
+      .eq('channel', args.channel)
+      .eq('conversation_id', args.conversationId)
+      .maybeSingle()
+    const row = data as { id: string; contact_id: string | null; opted_out: boolean | null } | null
+    if (!row || row.opted_out) return
+    const at = args.now.toISOString()
+
+    if (args.level === 'hard') {
+      // On its own, so stopping never depends on the columns below.
+      const stop = { opted_out: true, opted_out_at: at }
+      const { error } = await db.from('nurture_contacts').update(stop).eq('id', row.id)
+      if (error) console.error('[nurture track] could not stop follow-ups:', error.message)
+      if (row.contact_id) {
+        await db.from('nurture_contacts').update(stop).eq('account_id', args.accountId).eq('contact_id', row.contact_id).eq('opted_out', false)
+      }
+    }
+    const { error } = await db.from('nurture_contacts').update({ refusal: args.level, refused_at: at }).eq('id', row.id)
+    if (error) console.error('[nurture track] could not record a refusal:', error.message)
+  } catch (err) {
+    console.error('[nurture track] refusal tracking failed:', err instanceof Error ? err.message : err)
   }
 }
 

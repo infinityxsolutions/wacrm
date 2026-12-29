@@ -577,6 +577,18 @@ describe('AI public replies to comments', () => {
     expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, expect.stringContaining('Thank you'))
   })
 
+  it('records a refusal the AI recognised, still replies kindly, and stops follow-ups when it hands over', async () => {
+    const soft = aiWorld({ reply: 'No problem at all!', actions: [{ type: 'mark_refusal', level: 'soft' }] })
+    await soft.run(dm('m1', 'we are good for this year'))
+    expect(soft.tables.nurture_contacts![0]).toMatchObject({ channel: 'instagram', refusal: 'soft' })
+    expect(soft.a.sendDm).toHaveBeenCalledTimes(1)
+    expect(soft.tables.instagram_ai_actions!.map((r) => r.action)).toContain('mark_refusal')
+
+    const hard = aiWorld({ reply: '', actions: [{ type: 'mark_refusal', level: 'hard' }, { type: 'handoff', reason: 'upset' }] })
+    await hard.run(dm('m1', 'enough of this'))
+    expect(hard.tables.nurture_contacts![0]).toMatchObject({ opted_out: true, refusal: 'hard' })
+  })
+
   it('asks once more when the answer cannot be read, and sends the second answer', async () => {
     const t = aiWorld({ reply: 'Which day suits you?', actions: [] })
     t.agent.generate.mockImplementationOnce(async () => ({ text: '{"reply": "Thank you for', handoff: false, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } }))

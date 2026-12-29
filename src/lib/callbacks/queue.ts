@@ -156,6 +156,8 @@ async function processAttempt(deps: RunDeps, row: AttemptRow, settings: Callback
     return 'skipped'
   }
   const { data: optedRows } = await db.from('nurture_contacts').select('id').eq('contact_id', contact.id).eq('opted_out', true).limit(1)
+  // A polite "no thanks" is not a reason to ring them either.
+  const { data: refusedRows } = await db.from('nurture_contacts').select('id').eq('contact_id', contact.id).eq('refusal', 'soft').limit(1)
 
   const verdict = checkEligibility({
     settings,
@@ -163,7 +165,7 @@ async function processAttempt(deps: RunDeps, row: AttemptRow, settings: Callback
     contact: {
       phone: contact.phone,
       callOptOut: contact.call_opt_out === true,
-      messagingOptedOut: Array.isArray(optedRows) && optedRows.length > 0,
+      messagingOptedOut: (optedRows?.length ?? 0) > 0 || (refusedRows?.length ?? 0) > 0,
     },
     attemptNo: row.attempt_no,
     now,

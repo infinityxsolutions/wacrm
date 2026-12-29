@@ -27,6 +27,9 @@ export function outputFormat(menu?: AgentMenu, opts: OutputFormatOptions = {}): 
   lines.push(
     '- {"type":"handoff","reason":"<why a person should take over>"} when you cannot help, the customer asks for a person, or they are upset. Then leave "reply" empty.',
   )
+  lines.push(
+    '- {"type":"mark_refusal","level":"<soft or hard>"} when the customer turns us down, judged from the whole chat and not the words alone. "soft": a polite no such as "no thanks, it is ok". "hard": they ask us to stop messaging or say clearly they are not interested. If unsure, use "soft". Do NOT use it when they are postponing, say no to only one question, time or treatment, or just have nothing more to ask. Still write a short, kind "reply" and do not try to change their mind.',
+  )
   if (menu && menu.tags.length > 0) {
     lines.push(
       `- {"type":"tag_contact","tag":"<one of: ${menu.tags.map((t) => JSON.stringify(t.name)).join(', ')}>"} to label the customer when it clearly fits. Use only a name from that list.`,
