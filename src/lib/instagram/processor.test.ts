@@ -577,6 +577,34 @@ describe('AI public replies to comments', () => {
     expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, expect.stringContaining('Thank you'))
   })
 
+  it('asks once more when the answer cannot be read, and sends the second answer', async () => {
+    const t = aiWorld({ reply: 'Which day suits you?', actions: [] })
+    t.agent.generate.mockImplementationOnce(async () => ({ text: '{"reply": "Thank you for', handoff: false, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } }))
+    const s = await t.run(dm('m1', 'I filled out your form'))
+    expect(s.aiReplies).toBe(1)
+    expect(t.agent.generate).toHaveBeenCalledTimes(2)
+    expect(t.agent.logUsage).toHaveBeenCalledTimes(2)
+    expect(t.a.sendDm).toHaveBeenCalledTimes(1)
+    expect(t.a.sendDm).toHaveBeenCalledWith('tok', { id: 'U1' }, 'Which day suits you?')
+    expect(t.tables.instagram_conversations![0]!.ai_disabled).not.toBe(true)
+  })
+
+  it('hands over when the second answer cannot be read either, or the second call fails', async () => {
+    const bad = aiWorld('{"reply": "oops')
+    await bad.run(dm('m1', 'hello'))
+    expect(bad.agent.generate).toHaveBeenCalledTimes(2)
+    expect(bad.a.sendDm).not.toHaveBeenCalled()
+    expect(bad.tables.instagram_conversations![0]).toMatchObject({ ai_disabled: true })
+
+    const down = aiWorld('{"reply": "oops')
+    down.agent.generate
+      .mockImplementationOnce(async () => ({ text: '{"reply": "oops', handoff: false, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } }))
+      .mockImplementationOnce(async () => { throw new Error('provider down') })
+    await down.run(dm('m1', 'hello'))
+    expect(down.a.sendDm).not.toHaveBeenCalled()
+    expect(down.tables.instagram_conversations![0]).toMatchObject({ ai_disabled: true })
+  })
+
   it('survives a provider failure without sending anything', async () => {
     const t = aiWorld({ reply: 'x', actions: [] }, { ai: { generate: vi.fn(async () => { throw new Error('provider down') }) } })
     const s = await t.run(dm('m1', 'hello'))

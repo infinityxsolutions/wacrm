@@ -52,6 +52,18 @@ describe('parseDecision', () => {
     expect(parseDecision('{"handoff":true,"reply":"x"}')).toMatchObject({ handoff: true, reply: '' })
   })
 
+  it('reads JSON whose reply has real line breaks or tabs in it, actions included', () => {
+    const d = parseDecision('{\n "reply": "Thank you!\nGap closure starts from ₹1,599.\r\n\tWhich \\"day\\" suits you?",\n "actions": [{"type":"capture_phone","phone":"98765 43210"}]\n}')
+    expect(d).toMatchObject({ handoff: false, unreadable: false, actions: [{ type: 'capture_phone', phone: '919876543210' }] })
+    expect(d.reply).toBe('Thank you!\nGap closure starts from ₹1,599.\r\n\tWhich "day" suits you?')
+  })
+
+  it('marks a reply it cannot read, but not a real hand-over', () => {
+    expect(parseDecision('{"reply": "oops')).toMatchObject({ handoff: true, unreadable: true })
+    expect(parseDecision('[[HANDOFF]]')).toMatchObject({ handoff: true, unreadable: false })
+    expect(parseDecision('{"reply":"","actions":[{"type":"handoff","reason":"upset"}]}').unreadable).toBe(false)
+  })
+
   it('accepts a plain-text reply but never sends broken JSON to a customer', () => {
     expect(parseDecision('Sure, we open at 9.')).toMatchObject({ reply: 'Sure, we open at 9.', handoff: false })
     expect(parseDecision('{"reply": "oops')).toMatchObject({ handoff: true, reply: '' })

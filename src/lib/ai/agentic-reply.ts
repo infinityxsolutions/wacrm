@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bookSlot, markReadyToBook, moveDeal, saveAnswer } from '@/lib/agent/crm-actions'
-import { bookingRefused, parseDecision, type AgentDecision } from '@/lib/agent/decision'
+import { bookingRefused, parseDecision, UNREADABLE_NUDGE, type AgentDecision } from '@/lib/agent/decision'
 import { EMPTY_MENU, loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
 import { findOpenDealId } from '@/lib/pipeline/lead-deal'
 import { outputFormat } from '@/lib/agent/prompt'
@@ -53,12 +53,16 @@ export function readAgenticReply(
 }
 
 /** Appended to the prompt when the model saved something but wrote no reply. */
-export const EMPTY_REPLY_NUDGE =
+const EMPTY_REPLY_NUDGE =
   'Your previous answer had an empty "reply" and no handoff, so the customer would hear nothing. Answer again with the same JSON shape and a non-empty "reply" that moves the conversation forward.'
 
-/** The model neither answered nor asked for a person: worth one more try. */
-export function isSilent(outcome: AgenticOutcome): boolean {
-  return !outcome.handoff && !outcome.text
+/**
+ * What to add to the prompt for one more try, or null when none is needed: the
+ * model neither answered nor asked for a person, or its answer was unreadable.
+ */
+export function retryNudge(outcome: AgenticOutcome): string | null {
+  if (outcome.decision.unreadable) return UNREADABLE_NUDGE
+  return !outcome.handoff && !outcome.text ? EMPTY_REPLY_NUDGE : null
 }
 
 /**

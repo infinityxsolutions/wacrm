@@ -27,6 +27,8 @@ export interface AgentDecision {
   reply: string
     actions: AgentAction[]
     handoff: boolean
+    /** The answer was broken JSON, so this hand-over is a glitch, not the model's choice: worth one more try. */
+  unreadable: boolean
     /** Actions the model proposed that failed validation (logged, never run). */
   rejected: string[]
 }
@@ -36,12 +38,32 @@ const MAX_NOTE = 200
 const MAX_SERVICE = 80
 const MAX_ACTIONS = 6
 
+/**
+ * Models often write a multi-line reply with real line breaks inside the JSON
+ * string, which JSON forbids. Escape control characters found inside strings so
+ * such an answer parses; everything outside strings is left alone.
+ */
+function escapeControlChars(json: string): string {
+  let out = ''
+  let inString = false
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i]!
+    if (inString && c === '\\') {
+      out += c + (json[++i] ?? '')
+      continue
+    }
+    if (c === '"') inString = !inString
+    out += inString && c < ' ' ? JSON.stringify(c).slice(1, -1) : c
+  }
+  return out
+}
+
 function extractJson(raw: string): unknown | null {
     const start = raw.indexOf('{')
     const end = raw.lastIndexOf('}')
     if (start === -1 || end <= start) return null
     try {
-          return JSON.parse(raw.slice(start, end + 1))
+          return JSON.parse(escapeControlChars(raw.slice(start, end + 1)))
     } catch {
           return null
     }
@@ -60,7 +82,7 @@ function recoverReply(raw: string): string | null {
     const m = raw.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/)
     if (!m) return null
     try {
-          const text = JSON.parse(`"${m[1]}"`)
+          const text = JSON.parse(escapeControlChars(`"${m[1]}"`))
           return typeof text === 'string' ? text : null
     } catch {
           return null
@@ -88,13 +110,17 @@ export function bookingRefused(decision: AgentDecision): boolean {
     return decision.rejected.includes(SLOT_NOT_FREE) && !decision.actions.some((a) => a.type === 'book_appointment')
 }
 
+/** Added to the prompt when the previous answer could not be read. */
+export const UNREADABLE_NUDGE =
+  'Your previous answer was not valid JSON and could not be read. Answer again with ONE complete JSON object in the shape above. Write line breaks inside "reply" as \\n.'
+
 export function parseDecision(
     raw: string,
     menu: AgentMenu = EMPTY_MENU,
     fields: readonly QualField[] = [],
     booking: BookingChoices | null = null,
 ): AgentDecision {
-    const decision: AgentDecision = { reply: '', actions: [], handoff: false, rejected: [] }
+    const decision: AgentDecision = { reply: '', actions: [], handoff: false, unreadable: false, rejected: [] }
     if (raw.includes(HANDOFF_SENTINEL)) {
           decision.handoff = true
           decision.actions.push({ type: 'handoff', reason: 'The AI was not confident it could help.' })
@@ -115,6 +141,7 @@ export function parseDecision(
                             decision.reply = recovered.trim().slice(0, MAX_REPLY)
                   } else {
                             decision.handoff = true
+                            decision.unreadable = true
                             decision.actions.push({ type: 'handoff', reason: 'The AI reply could not be read.' })
                   }
           } else {

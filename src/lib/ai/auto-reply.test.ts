@@ -554,6 +554,16 @@ describe('dispatchInboundToAiReply — lead qualification (agentic)', () => {
     })
   })
 
+  it('asks once more when the answer cannot be read', async () => {
+    h.generateReply
+      .mockResolvedValueOnce({ text: '{"reply": "Thank you for', handoff: false })
+      .mockResolvedValueOnce({ text: JSON.stringify({ reply: 'Which day suits you?', actions: [] }), handoff: false })
+    await dispatchInboundToAiReply({ ...ARGS, accountId: 'acct-unreadable' })
+    expect(h.generateReply).toHaveBeenCalledTimes(2)
+    expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Which day suits you?' }))
+    expect(h.state.updatePayload).toBeNull()
+  })
+
   it('honours the hand-over marker without sending anything', async () => {
     h.generateReply.mockResolvedValue({ text: '', handoff: true })
     await dispatchInboundToAiReply(ARGS)

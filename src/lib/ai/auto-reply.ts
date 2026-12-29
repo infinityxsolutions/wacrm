@@ -23,9 +23,8 @@ import { findFloorBreach, formatRupees, renderPriceList } from '@/lib/pricing/ne
 import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
 import { checkReplyPrices, describeUnlisted, extractAmounts } from '@/lib/instagram/price-guard'
 import {
-  EMPTY_REPLY_NUDGE,
   handoffReason,
-  isSilent,
+  retryNudge,
   loadAllowedStages,
   mergeRetry,
   readAgenticReply,
@@ -197,14 +196,16 @@ export async function dispatchInboundToAiReply(
     let reason = ''
     if (agentic) {
       let outcome = readAgenticReply(generated.text, generated.handoff, qualFields, booking, menu)
-      if (isSilent(outcome)) {
-        // It noted the answer (say, a name) but wrote nothing back. Ask once
+      const nudge = retryNudge(outcome)
+      if (nudge) {
+        // It noted the answer (say, a name) but wrote nothing back, or its
+        // answer could not be read. Ask once
         // more rather than dropping the customer into the human queue. If the
         // retry fails, the hand-over below still applies.
         try {
           const retry = await generateReply({
             config,
-            systemPrompt: `${systemPrompt}\n\n${EMPTY_REPLY_NUDGE}`,
+            systemPrompt: `${systemPrompt}\n\n${nudge}`,
             messages,
           })
           void logAiUsage(db, {
@@ -218,7 +219,7 @@ export async function dispatchInboundToAiReply(
           })
           outcome = mergeRetry(outcome, readAgenticReply(retry.text, retry.handoff, qualFields, booking, menu))
         } catch (err) {
-          console.warn('[ai auto-reply] retry after an empty reply failed:', err)
+          console.warn('[ai auto-reply] retry after an empty or unreadable reply failed:', err)
         }
       }
       text = outcome.text

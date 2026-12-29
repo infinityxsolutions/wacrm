@@ -26,7 +26,7 @@ import { loadPrices, type LoadedPrices } from '@/lib/pricing/store'
 import { buildInstagramPrompt, handoffSummary, toChatMessages } from './ai-prompt'
 import { bookSlot, markReadyToBook, moveDeal, saveAnswer, tagContact } from '@/lib/agent/crm-actions'
 import { loadAgentMenu, type AgentMenu } from '@/lib/agent/menu'
-import { bookingRefused, parseDecision } from '@/lib/agent/decision'
+import { bookingRefused, parseDecision, UNREADABLE_NUDGE } from '@/lib/agent/decision'
 import { loadBookingContext, bookingTakenReply, type BookingContext } from '@/lib/appointments/context'
 import { checkReplyPrices, describeUnlisted, extractAmounts } from './price-guard'
 import { createDraft, supersedePendingDraft } from './drafts'
@@ -707,6 +707,7 @@ async function agentReply(
   const booking: BookingContext | null = await loadBookingContext(deps.db, conn.account_id, bookingContactId, now).catch(() => null)
 
   let raw: GenerateResult
+  let systemPrompt: string
   let knowledge: string[] = []
   // The owner's price list. Read with the service-role client; only the list prices
   // reach the model, the minimums stay in code (see lib/pricing).
@@ -714,7 +715,7 @@ async function agentReply(
   const priceList = renderPriceList(prices.listing)
   try {
     knowledge = await agent.retrieve(conn.account_id, config, lastUser).catch(() => [] as string[])
-    const systemPrompt = buildInstagramPrompt({
+    systemPrompt = buildInstagramPrompt({
       userPrompt: config.systemPrompt,
       knowledge,
       askPhone: ai.ask_phone,
@@ -734,7 +735,20 @@ async function agentReply(
   void agent.logUsage({ accountId: conn.account_id, provider: config.provider, model: config.model, usage: raw.usage, keySource: config.keySource })
 
   // generateReply strips the hand-over marker and flags it; keep the flag.
-  const decision = parseDecision(raw.handoff ? '[[HANDOFF]]' : raw.text, menu, qualFields, booking ? { slots: booking.slots, timeZone: booking.settings.timezone } : null)
+  const read = (g: GenerateResult) =>
+    parseDecision(g.handoff ? '[[HANDOFF]]' : g.text, menu, qualFields, booking ? { slots: booking.slots, timeZone: booking.settings.timezone } : null)
+  let decision = read(raw)
+  if (decision.unreadable) {
+    // A garbled answer is not a reason to leave the customer without a reply: ask
+    // once more. If that fails too, the hand-over below still applies.
+    try {
+      const retry = await agent.generate({ config, systemPrompt: `${systemPrompt}\n\n${UNREADABLE_NUDGE}`, messages })
+      void agent.logUsage({ accountId: conn.account_id, provider: config.provider, model: config.model, usage: retry.usage, keySource: config.keySource })
+      decision = read(retry)
+    } catch (err) {
+      console.warn('[instagram ai] retry after an unreadable reply failed:', err instanceof Error ? err.message : err)
+    }
+  }
   // A refused time was never booked, so a reply that claims it must not go out.
   if (booking && !decision.handoff && bookingRefused(decision)) decision.reply = bookingTakenReply(booking)
   for (const note of decision.rejected) await logAction(deps, conn, convo.id, 'blocked', note)
