@@ -1,55 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   CheckCircle2,
   HelpCircle,
   Loader2,
-  Mic,
-  MicOff,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { MicButton } from "@/components/voice/mic-button";
+import { useDictation } from "@/components/voice/use-dictation";
 import type { AiKnowledgeQuestion } from "@/types";
-
-// Minimal shape for the Web Speech API — not in lib.dom.d.ts, and only
-// needed here, so it's typed locally rather than pulled in as a dependency.
-interface SpeechRecognitionLike extends EventTarget {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((event: unknown) => void) | null;
-  onerror: ((event: unknown) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-function getSpeechRecognition(): (new () => SpeechRecognitionLike) | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as {
-    SpeechRecognition?: new () => SpeechRecognitionLike;
-    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-function extractTranscript(event: unknown): string {
-  // SpeechRecognitionEvent.results is a SpeechRecognitionResultList —
-  // array-like, not a real array, so index into it directly.
-  const results = (event as { results?: ArrayLike<ArrayLike<{ transcript: string }>> })
-    .results;
-  if (!results) return "";
-  let out = "";
-  for (let i = 0; i < results.length; i++) {
-    out += results[i][0]?.transcript ?? "";
-  }
-  return out;
-}
 
 function QuestionCard({
   question,
@@ -61,44 +25,12 @@ function QuestionCard({
   const t = useTranslations("KnowledgeGaps");
   const [answer, setAnswer] = useState("");
   const [submitting, setSubmitting] = useState<"answer" | "dismiss" | null>(null);
-  const [listening, setListening] = useState(false);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const speechSupported = getSpeechRecognition() !== null;
-
-  const toggleMic = useCallback(() => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      return;
-    }
-    const Recognition = getSpeechRecognition();
-    if (!Recognition) {
-      toast.error(t("micUnsupported"));
-      return;
-    }
-    const recognition = new Recognition();
-    recognition.lang = typeof navigator !== "undefined" ? navigator.language || "en-US" : "en-US";
-    recognition.interimResults = true;
-    recognition.continuous = true;
-    // Start from whatever's already typed so dictation appends rather
-    // than overwrites a partial manual edit.
-    const base = answer.trim();
-    recognition.onresult = (event: unknown) => {
-      const transcript = extractTranscript(event);
-      setAnswer(base ? `${base} ${transcript}` : transcript);
-    };
-    recognition.onerror = () => {
-      setListening(false);
-      toast.error(t("micError"));
-    };
-    recognition.onend = () => setListening(false);
-    recognitionRef.current = recognition;
-    setListening(true);
-    recognition.start();
-  }, [listening, answer, t]);
-
-  useEffect(() => {
-    return () => recognitionRef.current?.stop();
-  }, []);
+  const onMicError = useCallback(() => toast.error(t("micError")), [t]);
+  const { supported: speechSupported, listening, toggle: toggleMic } = useDictation({
+    value: answer,
+    onChange: setAnswer,
+    onError: onMicError,
+  });
 
   const submit = useCallback(
     async (action: "answer" | "dismiss") => {
@@ -146,21 +78,7 @@ function QuestionCard({
               className="pr-11"
             />
             {speechSupported && (
-              <button
-                type="button"
-                onClick={toggleMic}
-                aria-pressed={listening}
-                aria-label={listening ? t("micStop") : t("micStart")}
-                title={listening ? t("micStop") : t("micStart")}
-                className={cn(
-                  "absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full transition-colors",
-                  listening
-                    ? "animate-pulse bg-destructive text-destructive-foreground"
-                    : "bg-muted text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-              </button>
+              <MicButton listening={listening} onToggle={toggleMic} />
             )}
           </div>
           <div className="flex items-center gap-2">

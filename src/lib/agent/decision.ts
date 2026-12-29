@@ -58,7 +58,7 @@ function escapeControlChars(json: string): string {
   return out
 }
 
-function extractJson(raw: string): unknown | null {
+export function extractJson(raw: string): unknown | null {
     const start = raw.indexOf('{')
     const end = raw.lastIndexOf('}')
     if (start === -1 || end <= start) return null

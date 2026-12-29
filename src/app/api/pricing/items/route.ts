@@ -38,6 +38,8 @@ export async function POST(request: Request) {
         details: v.details,
         max_price_minor: v.maxMinor,
         min_price_minor: v.minMinor,
+        offer_price_minor: v.offerMinor,
+        starts_from: v.startsFrom,
         active: v.active,
       })
       .select(PRICE_COLUMNS)

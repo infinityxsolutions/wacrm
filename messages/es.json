@@ -2389,7 +2389,13 @@
       "reindexTooltip": "Volver a generar los embeddings de todos los documentos (p. ej. después de agregar una clave de embeddings)",
       "editDoc": "Editar",
       "deleteDoc": "Eliminar",
-      "loading": "Cargando…"
+      "loading": "Cargando…",
+      "voiceTitle": "Cámbiala con la voz",
+      "voicePlaceholder": "Toca el micrófono y di qué cambiar, por ejemplo: ahora cerramos los domingos",
+      "voiceApply": "Preparar el cambio",
+      "voiceHint": "Revisas el cambio antes de guardarlo.",
+      "proposeFailed": "No se pudo preparar el cambio. Inténtalo de nuevo.",
+      "reviewTitle": "Revisa este cambio y guárdalo"
     },
     "quickReplies": {
       "nameRequired": "Ponle un nombre a la respuesta rápida.",
@@ -3051,7 +3057,9 @@
         "saveDocFailed": "Error al guardar el documento",
         "savedIndexFailed": "Guardado, pero la indexación semántica falló ({message}). La búsqueda por palabras clave sigue funcionando; usa Reindexar para reintentar.",
         "savedNotIndexed": "Guardado, pero la indexación falló ({message}). El documento aún no aparece en las búsquedas; usa Reindexar para reintentar.",
-        "savedKeywordOnly": "Guardado solo con búsqueda por palabras clave: no se pudo descifrar tu clave de embeddings (revisa ENCRYPTION_KEY y vuelve a ingresar la clave)."
+        "savedKeywordOnly": "Guardado solo con búsqueda por palabras clave: no se pudo descifrar tu clave de embeddings (revisa ENCRYPTION_KEY y vuelve a ingresar la clave).",
+        "instructionRequired": "Di o escribe qué cambiar, con un máximo de {max} caracteres.",
+        "instructionUnclear": "La IA no entendió el cambio. Di qué dato cambiar y cómo debe quedar."
       },
       "platformAiUnavailable": "GrowthXAi's built-in AI isn't available right now. Add your own AI key instead, or contact support."
     },
@@ -3223,7 +3231,7 @@
     },
     "pricing": {
       "errors": {
-        "invalid": "Revisa el nombre y los precios. El mínimo no puede superar el precio de lista.",
+        "invalid": "Revisa el nombre y los precios. El mínimo no puede superar el precio de lista y la oferta debe estar entre ambos.",
         "duplicate": "Ya tienes un servicio con ese nombre.",
         "not_found": "Precio no encontrado."
       }
@@ -3956,12 +3964,11 @@
   },
   "PricesUi": {
     "title": "Lista de precios",
-    "subtitle": "Los precios que cotiza tu IA. Indica el precio de lista, nunca baja del mínimo y te pasa el chat si el cliente insiste en menos.",
+    "subtitle": "Los precios que cotiza tu IA. Indica el precio de oferta si lo hay o, si no, el de lista, nunca baja del mínimo y te pasa el chat si el cliente insiste en menos.",
     "rule": "El mínimo es privado. Solo los administradores de la cuenta lo ven y la IA nunca lo recibe.",
     "adminOnly": "Solo los administradores de la cuenta pueden gestionar la lista de precios.",
     "loadFailed": "No se pudo cargar la lista de precios.",
     "addItem": "Añadir un servicio",
-    "editItem": "Editar servicio",
     "name": "Servicio",
     "namePlaceholder": "Recubrimiento cerámico",
     "details": "Detalles (opcional)",
@@ -3978,7 +3985,13 @@
     "paused": "En pausa",
     "empty": "Aún no hay precios. Añade tu primer servicio arriba.",
     "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
-    "confirmDelete": "¿Eliminar {name} de la lista de precios?"
+    "confirmDelete": "¿Eliminar {name} de la lista de precios?",
+    "offerPrice": "Precio de oferta (Rs, opcional)",
+    "startsFrom": "Es un precio \"desde\"",
+    "startsFromBadge": "Desde",
+    "offerAboveMax": "El precio de oferta no puede superar el precio de lista.",
+    "offerBelowMin": "El precio de oferta no puede ser inferior al mínimo.",
+    "offerLabel": "Precio de oferta"
   },
   "QualificationUi": {
     "title": "Preguntas de leads",

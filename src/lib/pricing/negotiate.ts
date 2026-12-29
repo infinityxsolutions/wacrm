@@ -11,8 +11,11 @@
 
 export interface PriceBand {
   name: string
+  /** The most the AI asks: the offer price when there is one, else the list price. */
   maxMinor: number
   minMinor: number
+  /** The regular list price while an offer runs. It may be mentioned, never asked. */
+  listMinor?: number
 }
 
 /** How many concessions the AI makes between the list price and the floor. */
@@ -98,7 +101,7 @@ function isAnotherItemsPrice(amount: number, band: PriceBand, bands: readonly Pr
   return bands.some(
     (other) =>
       other !== band &&
-      other.maxMinor === amount &&
+      (other.maxMinor === amount || other.listMinor === amount) &&
       words(other.name).some((w) => !GENERIC.has(w) && !own.has(w) && replyWords.has(w)),
   )
 }
@@ -136,17 +139,36 @@ export function formatRupees(minor: number): string {
   return `Rs ${Math.round(minor / RUPEE).toLocaleString('en-IN')}`
 }
 
+/** A price as the AI may see it. It never carries the minimum. */
+export interface PriceListing {
+  name: string
+  details: string
+  /** The regular list price. */
+  maxMinor: number
+  offerMinor?: number | null
+  startsFrom?: boolean
+}
+
 /**
  * The price list as written into the AI's instructions. It carries the list
- * price only and never the minimum, so the model cannot reveal or undercut a
+ * and offer prices only and never the minimum, so the model cannot reveal or undercut a
  * number it was never given.
  */
-export function renderPriceList(items: readonly { name: string; details: string; maxMinor: number }[]): string {
+export function renderPriceList(items: readonly PriceListing[]): string {
   if (items.length === 0) return ''
-  const lines = items.map((i) => `- ${i.name}: ${formatRupees(i.maxMinor)}${i.details.trim() ? ` (${i.details.trim()})` : ''}`)
+  const lines = items.map((i) => {
+    const from = i.startsFrom ? 'starts from ' : ''
+    const price =
+      i.offerMinor != null
+        ? `${from}${formatRupees(i.offerMinor)} on offer now, regular price ${formatRupees(i.maxMinor)}`
+        : `${from}${formatRupees(i.maxMinor)}`
+    return `- ${i.name}: ${price}${i.details.trim() ? ` (${i.details.trim()})` : ''}`
+  })
   return [
     "The business's price list (the only prices you may state):",
     ...lines,
+    ...(items.some((i) => i.startsFrom) ? ['Where a price "starts from" an amount, always say it is a starting price: the final price can be higher.'] : []),
+    ...(items.some((i) => i.offerMinor != null) ? ['Where a service is on offer, quote the offer price and mention the regular price. Never invent an end date for an offer.'] : []),
     'Never offer a discount or any price that is not on this list. If the customer asks for a lower price, say the team will check and hand the chat over.',
   ].join('\n')
 }

@@ -95,6 +95,16 @@ describe('renderPriceList', () => {
     expect(text).not.toContain('9,000')
     expect(text).toMatch(/Never offer a discount/)
   })
+  it('quotes the offer price beside the regular one, and says when a price is a starting price', () => {
+    const text = renderPriceList([
+      { name: 'Implant', details: '', maxMinor: 35_000_00, offerMinor: 15_999_00, startsFrom: true },
+      { name: 'X-ray', details: '', maxMinor: 300_00, startsFrom: true },
+    ])
+    expect(text).toContain('- Implant: starts from Rs 15,999 on offer now, regular price Rs 35,000')
+    expect(text).toContain('- X-ray: starts from Rs 300')
+    expect(text).toMatch(/always say it is a starting price/)
+    expect(renderPriceList([{ name: 'X-ray', details: '', maxMinor: 300_00 }])).not.toMatch(/starting price|on offer/)
+  })
   it('is empty with no items', () => {
     expect(renderPriceList([])).toBe('')
   })

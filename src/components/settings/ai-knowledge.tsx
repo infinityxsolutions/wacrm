@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, Plus, Trash2, Pencil, RefreshCw, BookOpen } from 'lucide-react';
+import { Loader2, Plus, Trash2, Pencil, RefreshCw, BookOpen, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,9 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
+import { MicButton } from '@/components/voice/mic-button';
+import { useDictation } from '@/components/voice/use-dictation';
+import type { KnowledgeProposal } from '@/lib/ai/knowledge-edit';
 import { useTranslations } from 'next-intl';
 
 interface DocSummary {
@@ -41,8 +44,17 @@ export function AiKnowledgeCard({
   const [content, setContent] = useState('');
   const [saving, setSaving] = useState(false);
   const [reindexing, setReindexing] = useState(false);
+  const [instruction, setInstruction] = useState('');
+  const [proposing, setProposing] = useState(false);
+  /** What a spoken instruction would change; shown above the editor until saved. */
+  const [changes, setChanges] = useState<KnowledgeProposal['changes']>([]);
   const loadedAccountIdRef = useRef<string | null>(null);
   const t = useTranslations('Settings.aiKnowledge');
+
+  const tMic = useTranslations('KnowledgeGaps');
+  const onMicError = useCallback(() => toast.error(tMic('micError')), [tMic]);
+  const instructionMic = useDictation({ value: instruction, onChange: setInstruction, onError: onMicError });
+  const contentMic = useDictation({ value: content, onChange: setContent, onError: onMicError });
 
   const fetchDocs = useCallback(async () => {
     setLoading(true);
@@ -65,6 +77,7 @@ export function AiKnowledgeCard({
   }, [accountId, fetchDocs]);
 
   const openNew = () => {
+    setChanges([]);
     setEditing('new');
     setTitle('');
     setContent('');
@@ -78,6 +91,7 @@ export function AiKnowledgeCard({
         toast.error(data.error ?? t('openFailed'));
         return;
       }
+      setChanges([]);
       setEditing(id);
       setTitle(data.title ?? '');
       setContent(data.content ?? '');
@@ -86,7 +100,36 @@ export function AiKnowledgeCard({
     }
   };
 
+  /** Ask the AI to turn the instruction into a change, and open it for checking. Saves nothing. */
+  const propose = async () => {
+    instructionMic.cancel();
+    setProposing(true);
+    try {
+      const res = await fetch('/api/ai/knowledge/voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instruction: instruction.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? t('proposeFailed'));
+        return;
+      }
+      const proposal = data.proposal as KnowledgeProposal;
+      setEditing(proposal.id ?? 'new');
+      setTitle(proposal.title);
+      setContent(proposal.content);
+      setChanges(proposal.changes);
+    } catch {
+      toast.error(t('proposeFailed'));
+    } finally {
+      setProposing(false);
+    }
+  };
+
   const cancelEdit = () => {
+    contentMic.cancel();
+    setChanges([]);
     setEditing(null);
     setTitle('');
     setContent('');
@@ -97,6 +140,7 @@ export function AiKnowledgeCard({
       toast.error(t('titleContentRequired'));
       return;
     }
+    contentMic.cancel();
     setSaving(true);
     try {
       const isNew = editing === 'new';
@@ -113,6 +157,7 @@ export function AiKnowledgeCard({
         // A 200 with `warning` means saved but indexing degraded.
         if (data.warning) toast.warning(data.warning);
         else toast.success(isNew ? t('saveSuccessNew') : t('saveSuccessUpdate'));
+        if (changes.length > 0) setInstruction('');
         cancelEdit();
         await fetchDocs();
       } else {
@@ -195,6 +240,36 @@ export function AiKnowledgeCard({
           </div>
         ) : (
           <>
+            {canEdit && editing === null && (
+              <div className="space-y-2 rounded-md border border-border bg-muted/40 p-3">
+                <Label htmlFor="kb-instruction">{t('voiceTitle')}</Label>
+                <div className="relative">
+                  <Textarea
+                    id="kb-instruction"
+                    value={instruction}
+                    onChange={(e) => setInstruction(e.target.value)}
+                    placeholder={t('voicePlaceholder')}
+                    maxLength={2000}
+                    rows={3}
+                    className="pr-11"
+                    disabled={proposing}
+                  />
+                  {instructionMic.supported && (
+                    <MicButton listening={instructionMic.listening} onToggle={instructionMic.toggle} disabled={proposing} />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button size="sm" onClick={() => void propose()} disabled={proposing || !instruction.trim()}>
+                    {proposing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                    {t('voiceApply')}
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    {instructionMic.listening ? tMic('micListening') : t('voiceHint')}
+                  </span>
+                </div>
+              </div>
+            )}
+
             {docs.length === 0 && editing === null && (
               <p className="text-sm text-muted-foreground">
                 {t('noDocs')}
@@ -240,6 +315,19 @@ export function AiKnowledgeCard({
 
             {editing !== null ? (
               <div className="space-y-3 rounded-md border border-border p-3">
+                {changes.length > 0 && (
+                  <div className="space-y-2 rounded-md bg-muted/50 p-3 text-sm">
+                    <p className="font-medium">{t('reviewTitle')}</p>
+                    <ul className="space-y-2">
+                      {changes.map((c, i) => (
+                        <li key={i} className="space-y-1 whitespace-pre-wrap break-words">
+                          {c.from && <del className="block text-muted-foreground">{c.from}</del>}
+                          {c.to && <ins className="block text-foreground no-underline">+ {c.to}</ins>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label htmlFor="kb-title">{t('editDocTitle')}</Label>
                   <Input
@@ -252,14 +340,20 @@ export function AiKnowledgeCard({
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="kb-content">{t('editDocContent')}</Label>
-                  <Textarea
-                    id="kb-content"
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    placeholder={t('editDocContentPlaceholder')}
-                    rows={8}
-                    disabled={saving}
-                  />
+                  <div className="relative">
+                    <Textarea
+                      id="kb-content"
+                      value={content}
+                      onChange={(e) => setContent(e.target.value)}
+                      placeholder={t('editDocContentPlaceholder')}
+                      rows={8}
+                      className="pr-11"
+                      disabled={saving}
+                    />
+                    {contentMic.supported && (
+                      <MicButton listening={contentMic.listening} onToggle={contentMic.toggle} disabled={saving} />
+                    )}
+                  </div>
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button variant="ghost" onClick={cancelEdit} disabled={saving}>

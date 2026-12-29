@@ -2389,7 +2389,13 @@
       "reindexTooltip": "Re-embed all documents (e.g. after adding an embeddings key)",
       "editDoc": "Edit",
       "deleteDoc": "Delete",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "voiceTitle": "Change it by voice",
+      "voicePlaceholder": "Tap the mic and say what to change, for example: we are now closed on Sundays",
+      "voiceApply": "Prepare the change",
+      "voiceHint": "You check the change before it is saved.",
+      "proposeFailed": "Could not prepare the change. Please try again.",
+      "reviewTitle": "Check this change, then save"
     },
     "quickReplies": {
       "nameRequired": "Give the quick reply a name.",
@@ -3051,7 +3057,9 @@
         "saveDocFailed": "Failed to save document",
         "savedIndexFailed": "Saved, but semantic indexing failed ({message}). Lexical search still works; use Reindex to retry.",
         "savedNotIndexed": "Saved, but indexing failed ({message}). The document is not searchable yet; use Reindex to retry.",
-        "savedKeywordOnly": "Saved with keyword search only — your embeddings key could not be decrypted (check ENCRYPTION_KEY, then re-enter the key)."
+        "savedKeywordOnly": "Saved with keyword search only — your embeddings key could not be decrypted (check ENCRYPTION_KEY, then re-enter the key).",
+        "instructionRequired": "Say or type what to change, up to {max} characters.",
+        "instructionUnclear": "The AI could not work out that change. Say which detail to change and what it should be now."
       },
       "platformAiUnavailable": "GrowthXAi's built-in AI isn't available right now. Add your own AI key instead, or contact support."
     },
@@ -3223,7 +3231,7 @@
     },
     "pricing": {
       "errors": {
-        "invalid": "Check the name and the prices. The minimum cannot be above the list price.",
+        "invalid": "Check the name and the prices. The minimum cannot be above the list price, and an offer must sit between the two.",
         "duplicate": "You already have a service with that name.",
         "not_found": "Price not found."
       }
@@ -3956,12 +3964,11 @@
   },
   "PricesUi": {
     "title": "Price list",
-    "subtitle": "The prices your AI quotes. It states the list price, never goes below the minimum, and hands the chat to you if a customer pushes lower.",
+    "subtitle": "The prices your AI quotes. It states the offer price if there is one, otherwise the list price, never goes below the minimum, and hands the chat to you if a customer pushes lower.",
     "rule": "The minimum is private. Only account admins can see it, and the AI is never shown it.",
     "adminOnly": "Only account admins can manage the price list.",
     "loadFailed": "Could not load the price list.",
     "addItem": "Add a service",
-    "editItem": "Edit service",
     "name": "Service",
     "namePlaceholder": "Ceramic coating",
     "details": "Details (optional)",
@@ -3978,7 +3985,13 @@
     "paused": "Paused",
     "empty": "No prices yet. Add your first service above.",
     "saveFailed": "Could not save. Please try again.",
-    "confirmDelete": "Delete {name} from the price list?"
+    "confirmDelete": "Delete {name} from the price list?",
+    "offerPrice": "Offer price (Rs, optional)",
+    "startsFrom": "This is a \"starting from\" price",
+    "startsFromBadge": "Starting from",
+    "offerAboveMax": "The offer price cannot be above the list price.",
+    "offerBelowMin": "The offer price cannot be below the minimum price.",
+    "offerLabel": "Offer price"
   },
   "QualificationUi": {
     "title": "Lead questions",

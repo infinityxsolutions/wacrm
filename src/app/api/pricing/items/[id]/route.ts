@@ -20,7 +20,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
     const v = parsed.value
     const { data, error } = await supabase
       .from('price_items')
-      .update({ name: v.name, details: v.details, max_price_minor: v.maxMinor, min_price_minor: v.minMinor, active: v.active })
+      .update({ name: v.name, details: v.details, max_price_minor: v.maxMinor, min_price_minor: v.minMinor, offer_price_minor: v.offerMinor, starts_from: v.startsFrom, active: v.active })
       .eq('id', id)
       .eq('account_id', accountId)
       .select(PRICE_COLUMNS)

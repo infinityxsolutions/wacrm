@@ -6,6 +6,10 @@ export interface PriceInput {
   details: string
   maxMinor: number
   minMinor: number
+  /** What it sells for right now, or null when there is no offer. */
+  offerMinor: number | null
+  /** The price is a "starting from" price. */
+  startsFrom: boolean
   active: boolean
 }
 
@@ -28,6 +32,10 @@ export function parsePriceInput(body: unknown): PriceParse {
   const minMinor = toMinor(b.min)
   if (name.length < 1 || name.length > 100 || details.length > 300) return { ok: false }
   if (maxMinor === null || minMinor === null || minMinor > maxMinor) return { ok: false }
+  const noOffer = b.offer === undefined || b.offer === null || (typeof b.offer === 'string' && b.offer.trim() === '')
+  const offerMinor = noOffer ? null : toMinor(b.offer)
+  if (!noOffer && (offerMinor === null || offerMinor < minMinor || offerMinor > maxMinor)) return { ok: false }
+  if (b.startsFrom !== undefined && typeof b.startsFrom !== 'boolean') return { ok: false }
   if (b.active !== undefined && typeof b.active !== 'boolean') return { ok: false }
-  return { ok: true, value: { name, details, maxMinor, minMinor, active: b.active !== false } }
+  return { ok: true, value: { name, details, maxMinor, minMinor, offerMinor, startsFrom: b.startsFrom === true, active: b.active !== false } }
 }

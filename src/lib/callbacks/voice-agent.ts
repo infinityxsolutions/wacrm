@@ -1,6 +1,6 @@
 import { EMPTY_MENU, matchByName, type AgentMenu } from '@/lib/agent/menu'
 import { extractAmounts } from '@/lib/instagram/price-guard'
-import { askAtRound, evaluateOffer, findFloorBreach, type PriceBand } from '@/lib/pricing/negotiate'
+import { askAtRound, evaluateOffer, findFloorBreach, type PriceBand, type PriceListing } from '@/lib/pricing/negotiate'
 import type { ChatMessage } from '@/lib/ai/types'
 import { wantsNoCall } from './optout'
 import { LINES } from './script'
@@ -178,6 +178,7 @@ function allowedRupees(bands: readonly PriceBand[], state: CallState): Set<numbe
   const set = new Set<number>()
   for (const b of bands) {
     set.add(Math.round(b.maxMinor / 100))
+    if (b.listMinor !== undefined) set.add(Math.round(b.listMinor / 100))
     set.add(Math.round(currentAsk(b, state) / 100))
   }
   for (const q of Object.values(state.quotes)) set.add(Math.round(q / 100))
@@ -290,7 +291,7 @@ export function applyDecision(decision: VoiceDecision, previous: CallState, band
 export function buildCallRules(a: {
   business: string
   service: string
-  listing: readonly { name: string; details: string; maxMinor: number }[]
+  listing: readonly PriceListing[]
   bands: readonly PriceBand[]
   state: CallState
   menu?: AgentMenu
@@ -298,9 +299,11 @@ export function buildCallRules(a: {
   const priceLines = a.listing.length
     ? a.listing.map((i) => {
         const band = a.bands.find((b) => key(b.name) === key(i.name))
-        const now = band ? currentAsk(band, a.state) : i.maxMinor
+        const now = band ? currentAsk(band, a.state) : (i.offerMinor ?? i.maxMinor)
         const details = i.details.trim() ? ` (${i.details.trim()})` : ''
-        return `- ${i.name}${details}: list price ${rupeesSpoken(i.maxMinor)}; the price you may quote right now is ${rupeesSpoken(now)}`
+        const offer = i.offerMinor != null ? `, on offer now at ${rupeesSpoken(i.offerMinor)}` : ''
+        const from = i.startsFrom ? '; this is a STARTING price, so always say "starting from" and that the final price can be higher' : ''
+        return `- ${i.name}${details}: list price ${rupeesSpoken(i.maxMinor)}${offer}; the price you may quote right now is ${rupeesSpoken(now)}${from}`
       })
     : ['- (no prices are set: do not state any price, say the team will confirm it)']
   const menu = a.menu ?? EMPTY_MENU
@@ -335,7 +338,7 @@ export async function computeTurn(a: {
   baseSystem: string
   business: string
   service: string
-  listing: readonly { name: string; details: string; maxMinor: number }[]
+  listing: readonly PriceListing[]
   bands: readonly PriceBand[]
   state: CallState
   transcript: readonly ChatMessage[]
