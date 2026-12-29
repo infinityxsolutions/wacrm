@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { ForbiddenError, UnauthorizedError, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import {
+  canReadAds,
   GraphApiError,
   pageWebhookFields,
   resolvePageAccessToken,
@@ -9,6 +10,7 @@ import {
   verifyPageAccessToken,
 } from '@/lib/facebook-leads/graph'
 import { supabaseAdmin } from '@/lib/facebook-leads/config'
+import { retryCampaigns } from '@/lib/leads/campaigns'
 
 function toPublicShape(row: {
   page_id: string
@@ -117,6 +119,23 @@ export async function POST(req: Request) {
     )
     if (error) throw error
 
+    // Keep the pasted token too: the Page token stored above is not told which campaign a lead
+    // came from. Saved on its own, so a failure here never loses the connection.
+    let campaignAccess: boolean | undefined
+    if (pageAccessToken) {
+      campaignAccess = await canReadAds(pageAccessToken)
+      const { error: adsError } = await db
+        .from('facebook_leads_config')
+        .update({ ads_token_encrypted: encrypt(pageAccessToken) })
+        .eq('account_id', accountId)
+      if (adsError) {
+        campaignAccess = false
+        console.error('[facebook-leads/config POST] saving the ads token failed:', adsError.message)
+      } else {
+        await retryCampaigns(db, accountId)
+      }
+    }
+
     // Subscribe the app to this Page's webhooks so leads, messages and
     // comments actually arrive. The settings are saved either way; the
     // result is shown to the user.
@@ -131,7 +150,7 @@ export async function POST(req: Request) {
       .select('page_id, is_active, messenger_enabled, messenger_ai_enabled, comments_ai_enabled')
       .eq('account_id', accountId)
       .single()
-    return NextResponse.json({ config: toPublicShape(data), subscription })
+    return NextResponse.json({ config: toPublicShape(data), subscription, campaignAccess })
   } catch (err) {
     if (err instanceof UnauthorizedError || err instanceof ForbiddenError) return toErrorResponse(err)
     console.error('[facebook-leads/config POST]', err)

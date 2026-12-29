@@ -52,6 +52,16 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
       update: (p: Row) => ((op = 'update'), (payload = p), b),
       upsert: (p: Row, o?: { onConflict?: string }) => ((op = 'upsert'), (payload = p), (conflictKey = o?.onConflict ?? 'id'), b),
       eq: (k: string, v: unknown) => (preds.push((r) => r[k] === v), b),
+      // As in SQL, a NULL is neither equal nor unequal.
+      neq: (k: string, v: unknown) => (preds.push((r) => r[k] != null && r[k] !== v), b),
+      /** Only `not(column, 'is', null)`. */
+      not: (k: string, _op: 'is', v: null) => (preds.push((r) => (r[k] ?? null) !== v), b),
+      /** Only the `col.is.null` and `col.lt.value` terms. */
+      or: (expr: string) => {
+        const terms = expr.split(',').map((t) => /^(\w+)\.(is|lt)\.(.*)$/.exec(t)!)
+        preds.push((r) => terms.some(([, k, o, v]) => (o === 'is' ? r[k!] == null : r[k!] != null && String(r[k!]) < v!)))
+        return b
+      },
       gte: (k: string, v: string) => (preds.push((r) => String(r[k]) >= v), b),
       is: (k: string, v: unknown) => (preds.push((r) => (r[k] ?? null) === v), b),
       lte: (k: string, v: string) => (preds.push((r) => String(r[k]) <= v), b),

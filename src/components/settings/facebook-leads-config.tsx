@@ -95,6 +95,12 @@ export function FacebookLeadsConfig() {
       } else {
         toast.success('Leads from Meta Ads settings saved');
       }
+      if (data.campaignAccess === false) {
+        toast.warning(
+          'Leads will arrive, but without campaign names: this token has no ads_read permission. Create a system user token with ads_read, give that system user access to the ad account, and paste it here.',
+          { duration: 15000 },
+        );
+      }
     } catch {
       toast.error('Failed to save settings');
     } finally {
@@ -124,7 +130,8 @@ export function FacebookLeadsConfig() {
           Paste a system user token (expiry Never) or the Page&apos;s own token: on Save, GrowthXAi fetches the Page token from Meta and stores that. It needs{' '}
           <code>pages_manage_metadata</code>, <code>pages_read_engagement</code> and{' '}
           <code>leads_retrieval</code>, plus <code>pages_messaging</code> for Messenger and{' '}
-          <code>pages_manage_engagement</code> for comment replies. Saving subscribes the Page to the
+          <code>pages_manage_engagement</code> for comment replies. To see which campaign each lead came from,
+          use a system user token that also has <code>ads_read</code> and access to the ad account. Saving subscribes the Page to the
           webhooks it needs automatically.
         </AlertDescription>
       </Alert>

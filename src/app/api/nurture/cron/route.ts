@@ -14,6 +14,7 @@ import { REMINDER_TEMPLATE, reminderText, sendDueReminders } from '@/lib/appoint
 import { hasActiveBooking } from '@/lib/appointments/store'
 import { buildRunDeps } from '@/lib/callbacks/deps'
 import { runDueCallbacks } from '@/lib/callbacks/queue'
+import { resolveMissingCampaigns } from '@/lib/leads/campaigns'
 import { runOwnerDailySummaries } from '@/lib/owner-alerts/summary'
 
 export async function GET(request: Request) {
@@ -152,7 +153,13 @@ export async function GET(request: Request) {
 
   // The 9 PM WhatsApp summary to each business's owners (once a day, never throws).
   const ownerSummaries = await runOwnerDailySummaries({ db })
-  return NextResponse.json({ ...summary, reminders, callbacks, ownerSummaries })
+
+  // Campaign names for ad leads, looked up last so a slow Meta never delays a message.
+  const campaigns = await resolveMissingCampaigns(db).catch((err) => {
+    console.error('[leads] campaign look-up failed:', err instanceof Error ? err.message : err)
+    return null
+  })
+  return NextResponse.json({ ...summary, reminders, callbacks, ownerSummaries, campaigns })
 }
 
 async function sendNudge(

@@ -118,6 +118,9 @@ export interface Contact {
   /** The ad this person last came from (migration 115). */
   ad_id?: string | null;
   ad_headline?: string | null;
+  /** Names of that ad's campaign, once Meta has given them (migration 119). */
+  campaign_name?: string | null;
+  source?: string | null;
   name?: string;
   email?: string;
   company?: string;

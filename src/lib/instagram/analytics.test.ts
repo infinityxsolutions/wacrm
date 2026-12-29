@@ -73,8 +73,11 @@ describe('getInstagramAnalytics', () => {
   })
 
   it('throws on database errors', async () => {
-    const bad = { from: () => ({ select: () => ({ eq: () => ({ gte: () => Promise.resolve({ count: null, error: new Error('boom') }) }) }) }) }
-    await expect(getInstagramAnalytics(bad as never, A, 30, NOW)).rejects.toBeDefined()
+    // Every filter returns the same query, so all the counts start and fail together, as on a real outage.
+    const query: Record<string, unknown> = {}
+    for (const method of ['select', 'eq', 'gte', 'like', 'order', 'limit']) query[method] = () => query
+    query.then = (resolve: (v: unknown) => void) => resolve({ count: null, data: null, error: new Error('boom') })
+    await expect(getInstagramAnalytics({ from: () => query } as never, A, 30, NOW)).rejects.toThrow('boom')
   })
 })
 

@@ -143,7 +143,20 @@ const trimName = (v: string | undefined): string | null => {
  * grouped by campaign. Those extra fields can be refused when the token lacks
  * ads access, so the lead is retried with the basic fields rather than lost.
  */
-export async function fetchLead(leadgenId: string, pageAccessToken: string): Promise<FetchedLead> {
+export async function fetchLead(
+  leadgenId: string,
+  pageAccessToken: string,
+  /** The owner's own token. A Page token is answered without the ad and campaign, so this one is tried first. */
+  adsToken: string | null = null,
+): Promise<FetchedLead> {
+  if (adsToken) {
+    try {
+      const withAd = (await graphFetch(`/${leadgenId}?fields=${BASE_LEAD_FIELDS},${ATTRIBUTION_FIELDS}`, adsToken)) as RawLead
+      if (withAd.field_data) return toFetchedLead(withAd)
+    } catch {
+      // Fall through to the Page token: the lead matters more than its campaign.
+    }
+  }
   let data: RawLead
   try {
     data = (await graphFetch(
@@ -153,6 +166,10 @@ export async function fetchLead(leadgenId: string, pageAccessToken: string): Pro
   } catch {
     data = (await graphFetch(`/${leadgenId}?fields=${BASE_LEAD_FIELDS}`, pageAccessToken)) as RawLead
   }
+  return toFetchedLead(data)
+}
+
+function toFetchedLead(data: RawLead): FetchedLead {
   return {
     id: data.id,
     formId: data.form_id ?? null,
@@ -164,6 +181,40 @@ export async function fetchLead(leadgenId: string, pageAccessToken: string): Pro
     platform: trimName(data.platform)?.slice(0, 40) ?? null,
     createdTime: data.created_time ?? null,
     fieldData: data.field_data ?? [],
+  }
+}
+
+export interface AdInfo {
+  campaignId: string | null
+  campaignName: string | null
+  adsetName: string | null
+  adName: string | null
+}
+
+/** The ad's own, ad set and campaign names. Needs a token with ads_read on the ad account. Null when Meta names no campaign. */
+export async function fetchAdInfo(adId: string, token: string): Promise<AdInfo | null> {
+  const data = (await graphFetch(`/${encodeURIComponent(adId)}?fields=name,adset{name},campaign{id,name}`, token)) as {
+    name?: string
+    adset?: { name?: string }
+    campaign?: { id?: string; name?: string }
+  }
+  const campaignName = trimName(data.campaign?.name)
+  if (!campaignName) return null
+  return {
+    campaignId: data.campaign?.id ?? null,
+    campaignName,
+    adsetName: trimName(data.adset?.name),
+    adName: trimName(data.name),
+  }
+}
+
+/** Whether this token was given permission to read ads, which campaign names need. */
+export async function canReadAds(token: string): Promise<boolean> {
+  try {
+    const { data } = (await graphFetch('/me/permissions', token)) as { data?: { permission: string; status: string }[] }
+    return (data ?? []).some((p) => p.status === 'granted' && (p.permission === 'ads_read' || p.permission === 'ads_management'))
+  } catch {
+    return false
   }
 }
 

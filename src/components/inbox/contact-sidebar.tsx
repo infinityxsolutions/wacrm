@@ -266,7 +266,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                 <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
                   <p className="break-words">{tSidebar("cameFromAd", { ad: contact.ad_headline || contact.ad_id })}</p>
-                  <p className="text-xs break-all">{contact.ad_id}</p>
+                  <p className="text-xs break-words">{contact.campaign_name || contact.ad_id}</p>
                 </div>
               </div>
             )}

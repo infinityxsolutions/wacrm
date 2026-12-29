@@ -62,7 +62,8 @@
     "funnel": "Sales funnel",
     "captureLeads": "Website & Google leads",
     "callbacks": "AI call-backs",
-    "aiControl": "AI control"
+    "aiControl": "AI control",
+    "leads": "All leads"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -4181,7 +4182,9 @@
       "whatsapp": "WhatsApp",
       "unknown": "Not recorded",
       "website": "Website",
-      "google_lead_form": "Google lead forms"
+      "google_lead_form": "Google lead forms",
+      "whatsapp_ad": "WhatsApp ad",
+      "facebook_messenger": "Messenger"
     },
     "lostTitle": "Leads to win back",
     "lostHint": "Added more than {hours} hours ago, with no booking and no sale. Best prospects first.",
@@ -4478,6 +4481,57 @@
       "booked": "Booked",
       "call_back": "Call back",
       "not_interested": "Not interested"
+    }
+  },
+  "LeadsUi": {
+    "title": "All leads",
+    "subtitle": "Every lead from every channel in one list, with the campaign it came from.",
+    "period": "Period",
+    "days": "{days} days",
+    "allChannels": "All",
+    "allCampaigns": "All campaigns",
+    "allTags": "All tags",
+    "search": "Search name or phone",
+    "count": "{count, plural, =1 {1 lead} other {# leads}}",
+    "campaignsTitle": "Campaigns",
+    "campaignsHint": "Click a campaign to see its leads. A won lead also counts as booked, and a booked lead as qualified.",
+    "noCampaign": "Campaign not known",
+    "ad": "Ad: {ad}",
+    "adId": "Ad ID {id}",
+    "unnamed": "No name",
+    "noPhone": "No phone yet",
+    "openChat": "Open chat",
+    "empty": "No leads match.",
+    "loading": "Loading leads…",
+    "loadFailed": "Could not load the leads.",
+    "retry": "Try again",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}",
+    "col": {
+      "lead": "Lead",
+      "channel": "Channel",
+      "campaign": "Campaign",
+      "tags": "Tags",
+      "stage": "Stage",
+      "received": "Received",
+      "leads": "Leads"
+    },
+    "stage": {
+      "new": "New",
+      "qualified": "Qualified",
+      "booked": "Booked",
+      "won": "Won"
+    },
+    "channel": {
+      "whatsapp_ad": "WhatsApp ad",
+      "facebook_lead_ad": "Meta lead form",
+      "whatsapp": "WhatsApp (direct)",
+      "instagram": "Instagram",
+      "facebook_messenger": "Messenger",
+      "website": "Website",
+      "google_lead_form": "Google lead form",
+      "unknown": "Not recorded"
     }
   }
 }

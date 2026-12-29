@@ -36,6 +36,7 @@ import {
   Shield,
   User,
   UserCog,
+  UserPlus,
   Users,
   UsersRound,
   Workflow,
@@ -139,6 +140,7 @@ const navGroups: NavGroup[] = [
   {
     headingKey: "groupPipeline",
     items: [
+      { href: "/leads", labelKey: "leads", icon: UserPlus },
       { href: "/contacts", labelKey: "contacts", icon: Users },
       { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
       { href: "/calls", labelKey: "calls", icon: Phone },
@@ -314,7 +316,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 const itemPath = item.href.split(/[?#]/)[0];
                 const isActive =
                   pathname === itemPath ||
-                  (itemPath !== "/dashboard" && pathname.startsWith(itemPath));
+                  // /leads has its own sub-pages in this menu (/leads/capture).
+                  (itemPath !== "/dashboard" && itemPath !== "/leads" && pathname.startsWith(itemPath));
 
                 const showUnreadDot =
                   item.href === "/inbox" && totalUnread > 0 && !isActive;
