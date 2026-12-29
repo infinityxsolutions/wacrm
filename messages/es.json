@@ -62,7 +62,8 @@
     "funnel": "Embudo de ventas",
     "captureLeads": "Leads web y Google",
     "callbacks": "Llamadas con IA",
-    "aiControl": "Control de la IA"
+    "aiControl": "Control de la IA",
+    "leads": "Todos los leads"
   },
   "Header": {
     "dashboard": "Panel",
@@ -4181,7 +4182,9 @@
       "whatsapp": "WhatsApp",
       "unknown": "Sin registrar",
       "website": "Sitio web",
-      "google_lead_form": "Formularios de Google"
+      "google_lead_form": "Formularios de Google",
+      "whatsapp_ad": "Anuncio de WhatsApp",
+      "facebook_messenger": "Messenger"
     },
     "lostTitle": "Leads para recuperar",
     "lostHint": "Añadidos hace más de {hours} horas, sin cita y sin venta. Los mejores primero.",
@@ -4478,6 +4481,57 @@
       "booked": "Reservado",
       "call_back": "Devolver llamada",
       "not_interested": "No interesado"
+    }
+  },
+  "LeadsUi": {
+    "title": "Todos los leads",
+    "subtitle": "Todos los leads de todos los canales en una lista, con la campaña de la que vienen.",
+    "period": "Período",
+    "days": "{days} días",
+    "allChannels": "Todos",
+    "allCampaigns": "Todas las campañas",
+    "allTags": "Todas las etiquetas",
+    "search": "Buscar nombre o teléfono",
+    "count": "{count, plural, =1 {1 lead} other {# leads}}",
+    "campaignsTitle": "Campañas",
+    "campaignsHint": "Haz clic en una campaña para ver sus leads. Un lead ganado también cuenta como reservado, y uno reservado como calificado.",
+    "noCampaign": "Campaña desconocida",
+    "ad": "Anuncio: {ad}",
+    "adId": "ID del anuncio {id}",
+    "unnamed": "Sin nombre",
+    "noPhone": "Sin teléfono todavía",
+    "openChat": "Abrir chat",
+    "empty": "Ningún lead coincide.",
+    "loading": "Cargando leads…",
+    "loadFailed": "No se pudieron cargar los leads.",
+    "retry": "Reintentar",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "page": "Página {page} de {pages}",
+    "col": {
+      "lead": "Lead",
+      "channel": "Canal",
+      "campaign": "Campaña",
+      "tags": "Etiquetas",
+      "stage": "Etapa",
+      "received": "Recibido",
+      "leads": "Leads"
+    },
+    "stage": {
+      "new": "Nuevo",
+      "qualified": "Calificado",
+      "booked": "Reservado",
+      "won": "Ganado"
+    },
+    "channel": {
+      "whatsapp_ad": "Anuncio de WhatsApp",
+      "facebook_lead_ad": "Formulario de Meta",
+      "whatsapp": "WhatsApp (directo)",
+      "instagram": "Instagram",
+      "facebook_messenger": "Messenger",
+      "website": "Sitio web",
+      "google_lead_form": "Formulario de Google",
+      "unknown": "Sin registrar"
     }
   }
 }

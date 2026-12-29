@@ -25,6 +25,8 @@ import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { adSourceFromReferral, type WhatsAppReferral } from '@/lib/whatsapp/ad-referral'
+import { tagAdLead } from '@/lib/leads/auto-tag'
+import { clearCampaignOfOtherAd } from '@/lib/leads/campaigns'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { trackInbound } from '@/lib/nurture/track'
 import { alertOwnersForInbound } from '@/lib/owner-alerts/inbound'
@@ -669,11 +671,17 @@ async function processMessage(
     new Date(parseInt(message.timestamp) * 1000).toISOString()
   )
   if (adSource) {
+    await clearCampaignOfOtherAd(supabaseAdmin(), contactRecord.id, adSource.ad_id)
     const { error: adError } = await supabaseAdmin()
       .from('contacts')
       .update(adSource)
       .eq('id', contactRecord.id)
     if (adError) console.error('[webhook] saving the ad source failed:', adError.message)
+    await tagAdLead(supabaseAdmin(), {
+      accountId,
+      contactId: contactRecord.id,
+      texts: [adSource.ad_headline, message.text?.body],
+    })
   }
 
   // Find or create conversation

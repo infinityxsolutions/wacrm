@@ -18,6 +18,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
+import { LeadSourceLine } from './lead-source-line';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -474,6 +475,7 @@ export function ContactDetailView({
                         {contact.company}
                       </span>
                     )}
+                    <LeadSourceLine contact={contact} />
                   </div>
                 </div>
               </div>

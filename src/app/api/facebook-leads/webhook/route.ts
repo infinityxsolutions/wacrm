@@ -9,6 +9,8 @@ import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { pickServiceFromAd, pickServiceFromFields } from '@/lib/first-touch/first-touch'
 import { onNewLead } from '@/lib/callbacks/new-lead'
+import { formQuestions, tagAdLead } from '@/lib/leads/auto-tag'
+import { loadAdsToken, saveContactCampaign } from '@/lib/leads/campaigns'
 import { handleFeedChange } from '@/lib/facebook-comments/handle'
 import type { FeedValue } from '@/lib/facebook-comments/comment'
 import { handleMessagingEvents, type MessagingEvent } from '@/lib/facebook-messenger/inbound'
@@ -117,7 +119,7 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
     .maybeSingle()
   if (already) return
 
-  const lead = await fetchLead(value.leadgen_id, lookup.pageAccessToken)
+  const lead = await fetchLead(value.leadgen_id, lookup.pageAccessToken, await loadAdsToken(db, lookup.accountId))
   const { name, phone, email } = extractContactFields(lead.fieldData)
   const service = pickServiceFromAd([lead.adName, lead.adsetName, lead.campaignName]) ?? pickServiceFromFields(lead.fieldData)
 
@@ -182,6 +184,16 @@ async function handleLead(value: LeadgenChange['value']): Promise<void> {
       .update({ ad_id: lead.adId, ad_headline: service ?? lead.adName, ad_clicked_at: new Date().toISOString() })
       .eq('id', contactId)
     if (adError) console.error('[facebook-leads/webhook] saving the ad source failed:', adError.message)
+  }
+
+  // Campaign and tags, so the lead shows up under its ad. Both best-effort.
+  if (contactId) {
+    if (lead.adId || lead.formId) await saveContactCampaign(db, contactId, lead)
+    await tagAdLead(db, {
+      accountId: lookup.accountId,
+      contactId,
+      texts: [formQuestions(lead.fieldData), service, lead.adName, lead.adsetName, lead.campaignName],
+    })
   }
 
   // Only a NEW contact should fire new_contact_created — an existing
