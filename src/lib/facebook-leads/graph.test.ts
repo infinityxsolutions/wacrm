@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchLead, GraphApiError, pageWebhookFields, resolvePageAccessToken, subscribePageWebhooks } from './graph'
+import { extractContactFields, fetchLead, GraphApiError, pageWebhookFields, resolvePageAccessToken, subscribePageWebhooks } from './graph'
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body })
 const fail = (status: number, message: string) => ({ ok: false, status, json: async () => ({ error: { message } }) })
@@ -111,5 +111,18 @@ describe('resolvePageAccessToken', () => {
     expect(await resolvePageAccessToken('123', 'tok')).toBeNull()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail(400, 'nope')))
     expect(await resolvePageAccessToken('123', 'tok')).toBeNull()
+  })
+})
+
+describe('extractContactFields', () => {
+  it('ignores fields Meta sends without values', () => {
+    expect(
+      extractContactFields([
+        { name: 'inbox_url' },
+        { name: 'email' },
+        { name: 'full_name', values: ['Asha'] },
+        { name: 'phone_number', values: ['+919800000001'] },
+      ]),
+    ).toEqual({ name: 'Asha', phone: '+919800000001', email: null })
   })
 })

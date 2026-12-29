@@ -72,7 +72,7 @@ export interface FirstTouchDeps {
 }
 
 /** A service named in a lead form field ("service", "interested in", ...), tidied for a message. */
-export function pickServiceFromFields(fieldData: readonly { name: string; values: string[] }[]): string | null {
+export function pickServiceFromFields(fieldData: readonly { name: string; values?: string[] }[]): string | null {
   const skip = /^(full_name|first_name|last_name|name|phone|phone_number|email|city|state|zip|post_code|street_address)$/i
   for (const f of fieldData) {
     if (skip.test(f.name)) continue

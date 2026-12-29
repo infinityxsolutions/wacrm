@@ -11,7 +11,8 @@ import { FacebookLeadsConfig } from '@/components/settings/facebook-leads-config
 
 interface FieldDatum {
   name: string;
-  values: string[];
+  /** Meta leaves this out for some fields, such as `inbox_url`. */
+  values?: string[];
 }
 
 interface MetaLead {
@@ -105,7 +106,9 @@ export function MetaAdsLeadsList() {
           {state === 'ready' && leads && leads.length > 0 && (
             <Accordion className="w-full">
               {leads.map((lead) => {
-                const customFields = (lead.field_data ?? []).filter((f) => !CORE_FIELDS.has(f.name));
+                const customFields = (lead.field_data ?? []).filter(
+                  (f) => !CORE_FIELDS.has(f.name) && f.values?.length,
+                );
                 return (
                   <AccordionItem key={lead.id} value={lead.id}>
                     <AccordionTrigger className="hover:no-underline">
@@ -162,7 +165,7 @@ export function MetaAdsLeadsList() {
                             customFields.map((f) => (
                               <div key={f.name} className="flex flex-col">
                                 <span className="text-xs text-muted-foreground">{humanizeFieldName(f.name)}</span>
-                                <span className="font-medium">{f.values.join(', ') || '—'}</span>
+                                <span className="font-medium">{f.values?.join(', ') || '—'}</span>
                               </div>
                             ))
                           )}

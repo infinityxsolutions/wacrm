@@ -99,7 +99,8 @@ export async function verifyPageAccessToken(pageId: string, accessToken: string)
 
 export interface LeadFieldDatum {
   name: string
-  values: string[]
+  /** Meta leaves this out for some fields, such as `inbox_url`. */
+  values?: string[]
 }
 
 export interface FetchedLead {
@@ -232,7 +233,8 @@ export function extractContactFields(fieldData: LeadFieldDatum[]): {
 } {
   const get = (names: string[]): string | null => {
     for (const f of fieldData) {
-      if (names.includes(f.name.toLowerCase()) && f.values[0]) return f.values[0]
+      const value = f.values?.[0]
+      if (names.includes(f.name.toLowerCase()) && value) return value
     }
     return null
   }
