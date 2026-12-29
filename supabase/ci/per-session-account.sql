@@ -124,10 +124,13 @@ SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-0000000
 SELECT pg_temp.expect('token without a session id', pg_temp.seen(), 'in-home');
 SELECT pg_temp.expect('  both rules agree', pg_temp.agree(), 'true');
 
--- Signed out.
+-- Signed out: refused outright, or an empty list where the platform auto-grants tables to anon.
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
-SELECT pg_temp.expect('signed out sees nothing', pg_temp.seen(), '');
+DO $$ BEGIN
+  PERFORM pg_temp.expect('signed out sees nothing', pg_temp.seen(), '');
+EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'ok: signed out is refused';
+END $$;
 RESET ROLE;
 
 -- The owner can take a conversation in a business that is not their home account.

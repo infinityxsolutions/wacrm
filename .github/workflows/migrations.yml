@@ -72,5 +72,11 @@ jobs:
 
       # One login can be in a different business per browser (migration 118).
       # Prove the tenants stay apart. Rolls itself back.
+      # psql, because `supabase db query` runs one statement per file and
+      # this is a whole transaction. ON_ERROR_STOP makes a failed check
+      # fail the job. The login is the CLI's fixed local default.
       - name: Verify per-session accounts stay apart
-        run: supabase db query --local --file supabase/ci/per-session-account.sql
+        run: >-
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          -X -q -v ON_ERROR_STOP=1 -o /dev/null
+          -f supabase/ci/per-session-account.sql
