@@ -54,3 +54,11 @@ describe('WhatsApp AI deal moves', () => {
     expect(f.tables.deals[0].stage_id).toBe('st-new')
   })
 })
+
+it('records a refusal the AI recognised in a WhatsApp chat', async () => {
+  const f = fakeDb({ nurture_contacts: [{ id: 'n1', account_id: A, channel: 'whatsapp', conversation_id: 'cv1', contact_id: 'c1', opted_out: false }] })
+  const out = readAgenticReply('{"reply":"No problem!","actions":[{"type":"mark_refusal","level":"soft"}]}', false, [])
+  await runQualificationActions(f.db, { accountId: A, contactId: 'c1', fields: [], decision: out.decision, conversationId: 'cv1' })
+  expect(f.tables.nurture_contacts![0]).toMatchObject({ refusal: 'soft', opted_out: false })
+  expect(out.text).toBe('No problem!')
+})

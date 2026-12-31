@@ -18,7 +18,7 @@ interface DbMessage {
  * naturally and the most recent customer message lands last.
  *
  * `handledUntil`: the team dealt with the customer's requests at this moment
- * (they cancelled a booking, say). Unanswered customer messages from before it
+ * (they cancelled a booking, say). Customer messages we hadn't answered by then
  * are left out, so the model doesn't take the old request for a new one. The
  * newest message always stays.
  */
@@ -39,10 +39,18 @@ export async function buildConversationContext(
   if (error) throw error
 
   const newestFirst = (data ?? []) as DbMessage[]
-  const answered = newestFirst.findIndex((m) => m.sender_type !== 'customer')
-  const unanswered = answered === -1 ? newestFirst.length : answered
+  // Walking back in time, `answeredAt` is when we next replied after each message.
+  let answeredAt: Date | null = null
   const rows = newestFirst
-    .filter((m, i) => i === 0 || i >= unanswered || !handledUntil || new Date(m.created_at) >= handledUntil)
+    .filter((m, i) => {
+      const at = new Date(m.created_at)
+      if (m.sender_type !== 'customer') {
+        answeredAt = at
+        return true
+      }
+      if (i === 0 || !handledUntil || at >= handledUntil) return true
+      return answeredAt !== null && answeredAt < handledUntil
+    })
     .reverse()
   return rows
     .filter((m) => m.content_text && m.content_text.trim())

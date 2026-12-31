@@ -39,6 +39,10 @@ export async function loadBookingContext(
   return { settings, slots, now, upcoming, cancelled }
 }
 
+function cancelledLine(c: CancelledAppointment, zone: string): string {
+  return `Their booking for ${c.service || 'an appointment'} on ${formatSlot(c.startsAt, zone)} is ALREADY CANCELLED in the system. Any request to cancel it is done: do not hand over for it. Answer what they are asking now.`
+}
+
 /** Days whose free times are written out one by one. */
 const SPELLED_OUT_DAYS = 7
 
@@ -47,8 +51,11 @@ export function renderBookingPrompt(ctx: BookingContext, hasContact: boolean): s
   const lines = ['Appointments. You can book the customer into a free time.']
   if (ctx.upcoming) {
     lines.push(
-      `This customer already has a booking: ${ctx.upcoming.service || 'appointment'} on ${formatSlot(ctx.upcoming.startsAt, ctx.settings.timezone)}. Do not book another one; if they want to change it, hand over to a person.`,
+      `This customer already has a booking: ${ctx.upcoming.service || 'appointment'} on ${formatSlot(ctx.upcoming.startsAt, ctx.settings.timezone)}. Do not book another one.`,
+      'If they ask for that same day and time again, or ask whether it is booked, it is done: confirm the booking in "reply" and do not hand over. Answer any other question as usual, prices included.',
+      'Hand over only if their newest message asks to cancel it or move it to a different day or time.',
     )
+    if (ctx.cancelled) lines.push(cancelledLine(ctx.cancelled, ctx.settings.timezone))
     return lines.join('\n')
   }
   if (!hasContact) {
@@ -71,7 +78,7 @@ export function renderBookingPrompt(ctx: BookingContext, hasContact: boolean): s
       ? ['This customer has NO upcoming booking. If this chat mentions one, it was already cancelled or is over, so there is nothing to cancel: just book the new time. Never hand over to cancel or change a booking they do not have.']
       : []),
     ...(ctx.cancelled
-      ? [`Their booking for ${ctx.cancelled.service || 'an appointment'} on ${formatSlot(ctx.cancelled.startsAt, zone)} is ALREADY CANCELLED in the system. Any request to cancel it is done: do not hand over for it. Answer what they are asking now.`]
+      ? [cancelledLine(ctx.cancelled, zone)]
       : []),
     'If the customer names a day and a time that is free, do not offer other times: book it once you know the service. If that time is not free, offer the two or three free times closest to it, the same day first.',
     'If they name only a day, or say any time is fine, offer two or three times on that day, spread over morning, afternoon and evening. If they have not said when, ask which day and time suits them, or offer a few varied times.',

@@ -58,6 +58,12 @@ describe('parseDecision', () => {
     expect(d.reply).toBe('Thank you!\nGap closure starts from ₹1,599.\r\n\tWhich "day" suits you?')
   })
 
+  it('accepts a refusal only as soft or hard', () => {
+    const d = parseDecision(JSON.stringify({ reply: 'No problem!', actions: [{ type: 'mark_refusal', level: 'soft' }, { type: 'mark_refusal', level: 'maybe' }] }))
+    expect(d.actions).toEqual([{ type: 'mark_refusal', level: 'soft' }])
+    expect(d.rejected).toEqual(['mark_refusal: level must be soft or hard'])
+  })
+
   it('marks a reply it cannot read, but not a real hand-over', () => {
     expect(parseDecision('{"reply": "oops')).toMatchObject({ handoff: true, unreadable: true })
     expect(parseDecision('[[HANDOFF]]')).toMatchObject({ handoff: true, unreadable: false })

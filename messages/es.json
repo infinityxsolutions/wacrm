@@ -55,6 +55,8 @@
     "groupPipeline": "Pipeline y contactos",
     "groupAutomation": "Centro de automatización",
     "groupGrowth": "Crecimiento",
+    "groupMessagingContent": "Mensajes y contenido",
+    "groupLeadsBooking": "Leads y reservas",
     "socialPosts": "Publicaciones con fotos",
     "priceList": "Lista de precios",
     "leadQuestions": "Preguntas de leads",
@@ -3858,7 +3860,8 @@
           "draft": "Escribió un borrador para aprobación",
           "save_answer": "Guardó una respuesta",
           "ready_to_book": "Marcó como listo para reservar",
-          "book_appointment": "Reservó una cita"
+          "book_appointment": "Reservó una cita",
+          "mark_refusal": "Anotó que dijo que no"
         }
       },
       "allowTitle": "Qué puede cambiar la IA en tu CRM",
@@ -4421,6 +4424,7 @@
       "save_answer": "Guardó una respuesta",
       "ready_to_book": "Listo para reservar",
       "book_appointment": "Reservó una cita",
+      "mark_refusal": "Anotó que dijo que no",
       "tag": "Etiqueto un contacto",
       "deal_move": "Movio una negociacion"
     }

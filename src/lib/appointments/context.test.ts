@@ -109,6 +109,9 @@ describe('renderBookingPrompt', () => {
     const ctx = { ...(await slotCtx()), upcoming: { id: 'x', service: 'PPF', startsAt: new Date('2026-12-12T05:30:00Z'), endsAt: new Date('2026-12-12T06:30:00Z'), status: 'booked' as const } }
     const text = renderBookingPrompt(ctx, true)
     expect(text).toContain('already has a booking')
+    expect(text).toContain('same day and time again')
+    const cancelled = { service: 'PPF', startsAt: new Date('2026-12-12T04:30:00Z'), cancelledAt: now }
+    expect(renderBookingPrompt({ ...ctx, cancelled }, true)).toContain('10:00 am is ALREADY CANCELLED')
     expect(text).not.toContain('Free times')
   })
 })

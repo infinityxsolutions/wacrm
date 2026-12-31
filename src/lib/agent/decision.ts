@@ -3,6 +3,7 @@ import { EMPTY_MENU, matchByName, type AgentMenu, type MenuStage, type MenuTag }
 import { parseLeadPhone } from './lead-phone'
 import { findField, normalizeAnswer, type QualField } from './qualification'
 import { findSlot, type Slot } from '@/lib/appointments/slots'
+import type { Refusal } from '@/lib/nurture/refusal'
 
 // ============================================================
 // The AI does not act directly. It proposes a decision as JSON; this module
@@ -21,6 +22,7 @@ export type AgentAction =
   | { type: 'save_answer'; field: QualField; value: string }
   | { type: 'ready_to_book' }
   | { type: 'book_appointment'; slot: Slot; service: string }
+  | { type: 'mark_refusal'; level: Refusal }
 
 export interface AgentDecision {
     /** Text to send to the customer (may be empty when handing over). */
@@ -190,6 +192,9 @@ export function parseDecision(
                   else if (!slot) decision.rejected.push(SLOT_NOT_FREE)
                   else if (decision.actions.some((x) => x.type === 'book_appointment')) decision.rejected.push('book_appointment: only one booking per message')
                   else decision.actions.push({ type: 'book_appointment', slot, service: str(a.service, MAX_SERVICE) })
+          } else if (a.type === 'mark_refusal') {
+                  if (a.level === 'soft' || a.level === 'hard') decision.actions.push({ type: 'mark_refusal', level: a.level })
+                  else decision.rejected.push('mark_refusal: level must be soft or hard')
           } else if (a.type === 'handoff') {
                   decision.actions.push({ type: 'handoff', reason: str(a.reason, MAX_NOTE) || 'The AI asked for a person to take over.' })
           } else {

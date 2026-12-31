@@ -232,6 +232,7 @@ export async function dispatchInboundToAiReply(
         decision: outcome.decision,
         booking,
         channel: 'whatsapp',
+        conversationId,
       })
       if (ran.replyOverride && !handoff) text = ran.replyOverride
     }

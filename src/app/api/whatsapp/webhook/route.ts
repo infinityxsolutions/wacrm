@@ -842,6 +842,7 @@ async function processMessage(
               conversationId: conversation.id,
               now: new Date(receivedAt),
               contactId: contactRecord.id,
+              text: contentText,
       })
 
   // "STOP" or "don't call me" in reply to an AI call-back message: never call this person, and cancel
