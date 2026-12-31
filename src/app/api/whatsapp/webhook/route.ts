@@ -31,6 +31,7 @@ import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { trackInbound } from '@/lib/nurture/track'
 import { alertOwnersForInbound } from '@/lib/owner-alerts/inbound'
 import { handleOwnerReply } from '@/lib/owner-alerts/reply'
+import { onNewLead } from '@/lib/callbacks/new-lead'
 import {
   applyBroadcastRecipientStatus,
   flagBroadcastReply,
@@ -656,10 +657,12 @@ async function processMessage(
   }
 
   // Find or create contact
+  const isCtwaAd = message.referral?.source_type === 'ad'
   const contactOutcome = await findOrCreateContact(
     accountId,
     configOwnerUserId,
-    identity
+    identity,
+    isCtwaAd ? 'whatsapp_ctwa' : 'whatsapp'
   )
   if (!contactOutcome) return
   const contactRecord = contactOutcome.contact
@@ -682,6 +685,28 @@ async function processMessage(
       contactId: contactRecord.id,
       texts: [adSource.ad_headline, message.text?.body],
     })
+  }
+
+  // A brand-new contact whose very first message came from tapping a
+  // Click-to-WhatsApp ad gets the same "we'll call you back" treatment as a
+  // Facebook/website/Google lead — gated on CALLBACK_SOURCES's
+  // 'whatsapp_ctwa' entry, same as every other source, and off by default
+  // until the owner switches it on. A plain "Hi" from someone who found the
+  // number organically never triggers this (no `referral`, or a
+  // `source_type` other than `'ad'`). Runs alongside the normal AI
+  // auto-reply below, never in place of it, and is best-effort: a failure
+  // here must never drop the inbound message itself.
+  if (contactOutcome.wasCreated && isCtwaAd) {
+    try {
+      await onNewLead(supabaseAdmin(), {
+        accountId,
+        contactId: contactRecord.id,
+        source: 'whatsapp_ctwa',
+        service: message.referral?.headline ?? null,
+      })
+    } catch (err) {
+      console.error('[webhook] call-back trigger for Click-to-WhatsApp lead failed:', err instanceof Error ? err.message : err)
+    }
   }
 
   // Find or create conversation
@@ -1402,7 +1427,12 @@ function contactIdentityPatch(
 async function findOrCreateContact(
   accountId: string,
   configOwnerUserId: string,
-  identity: WaIdentity
+  identity: WaIdentity,
+  // 'whatsapp_ctwa' for a brand-new contact's first message when it carries
+  // Meta's Click-to-WhatsApp ad referral, 'whatsapp' otherwise (issue: callbacks
+  // previously only fired for Facebook/website/Google/Instagram leads, never
+  // for someone who tapped a WhatsApp ad and messaged in).
+  source: 'whatsapp' | 'whatsapp_ctwa' = 'whatsapp'
 ): Promise<ContactOutcome | null> {
   // BSUID first when we have one. It's stable per (user, business
   // portfolio) and, unlike the phone number, Meta will keep sending it
@@ -1467,7 +1497,7 @@ async function findOrCreateContact(
       wa_parent_user_id: identity.waParentUserId,
       wa_username: identity.waUsername,
       // Where this person came from, so the funnel report can group by channel.
-      source: 'whatsapp',
+      source,
     })
     .select()
     .single()

@@ -4316,7 +4316,8 @@
       "website": "Website form",
       "google_lead_form": "Google lead forms",
       "instagram": "Instagram chats",
-      "flow_qualified": "Qualified via flow"
+      "flow_qualified": "Qualified via flow",
+      "whatsapp_ctwa": "Click-to-WhatsApp ads"
     },
     "hoursTitle": "Calling hours",
     "hoursHint": "Calls are only placed inside these hours. A lead outside them waits for the next morning.",
