@@ -31,7 +31,7 @@ export interface NurtureCandidate {
   lastNudgeAt: string | null
   nudgesSent: number
   engagedSinceLastNudge: boolean
-  /** When they politely said no, if they did (120_lead_refusals.sql). */
+  /** When they politely said no, if they did (121_lead_refusals.sql). */
   softRefusedAt: string | null
 }
 

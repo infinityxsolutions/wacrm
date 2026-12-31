@@ -1,4 +1,4 @@
--- 120: remember when a lead turned us down.
+-- 121: remember when a lead turned us down.
 --
 -- "No thanks" and even "STOP" did not stop automatic follow-ups. A hard refusal
 -- now sets the existing opted_out flag. A soft one ("no thanks, it's ok") is kept
