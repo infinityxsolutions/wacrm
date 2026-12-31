@@ -16,6 +16,7 @@ import { buildRunDeps } from '@/lib/callbacks/deps'
 import { runDueCallbacks } from '@/lib/callbacks/queue'
 import { resolveMissingCampaigns } from '@/lib/leads/campaigns'
 import { runOwnerDailySummaries } from '@/lib/owner-alerts/summary'
+import { syncDuePages } from '@/lib/facebook-leads/sync'
 
 export async function GET(request: Request) {
     const expected = process.env.NURTURE_CRON_SECRET
@@ -153,13 +154,15 @@ export async function GET(request: Request) {
 
   // The 9 PM WhatsApp summary to each business's owners (once a day, never throws).
   const ownerSummaries = await runOwnerDailySummaries({ db })
+  // Lead form leads the webhook missed, pulled from each Page's forms (each Page every 30 min, never throws).
+  const leadAdsSync = await syncDuePages(db)
 
   // Campaign names for ad leads, looked up last so a slow Meta never delays a message.
   const campaigns = await resolveMissingCampaigns(db).catch((err) => {
     console.error('[leads] campaign look-up failed:', err instanceof Error ? err.message : err)
     return null
   })
-  return NextResponse.json({ ...summary, reminders, callbacks, ownerSummaries, campaigns })
+  return NextResponse.json({ ...summary, reminders, callbacks, ownerSummaries, leadAdsSync, campaigns })
 }
 
 async function sendNudge(
