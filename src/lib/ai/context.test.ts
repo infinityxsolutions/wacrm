@@ -66,6 +66,16 @@ describe('buildConversationContext', () => {
     it('leaves out an unanswered request the team has already acted on', async () => {
       expect(await texts(at('11:21'))).toEqual(['9:30 is fine', 'Booked for 9:30', 'Book me tomorrow at 5 pm', 'What is the price of aligners?'])
     })
+    it('still leaves it out once we have replied to something newer', async () => {
+      const later = [
+        { sender_type: 'customer', content_text: 'Tomorrow at 5 pm please', created_at: at('12:33') },
+        { sender_type: 'bot', content_text: 'Booked for 5 pm. From 1 lakh.', created_at: at('12:32') },
+        ...rows,
+      ]
+      const out = await texts(at('11:21'), later)
+      expect(out).not.toContain('Cancel it')
+      expect(out).toEqual(expect.arrayContaining(['9:30 is fine', 'Book me tomorrow at 5 pm', 'Tomorrow at 5 pm please']))
+    })
     it('keeps everything when nothing was handled', async () => {
       expect(await texts(null)).toHaveLength(5)
     })
