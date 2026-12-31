@@ -3858,7 +3858,8 @@
           "draft": "Wrote a draft for approval",
           "save_answer": "Saved an answer",
           "ready_to_book": "Marked as ready to book",
-          "book_appointment": "Booked an appointment"
+          "book_appointment": "Booked an appointment",
+          "mark_refusal": "Noted that they said no"
         }
       },
       "allowTitle": "What the AI may change in your CRM",
@@ -4421,6 +4422,7 @@
       "save_answer": "Saved an answer",
       "ready_to_book": "Ready to book",
       "book_appointment": "Booked an appointment",
+      "mark_refusal": "Noted that they said no",
       "tag": "Tagged a contact",
       "deal_move": "Moved a deal"
     }

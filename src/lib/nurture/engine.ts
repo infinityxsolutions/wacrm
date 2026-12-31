@@ -43,6 +43,8 @@ export interface NurtureState {
   engagedSinceLastNudge?: boolean
   optedOut?: boolean
   outsideServiceWindow?: boolean
+  /** They politely said no: how long ago, and whether we have followed up since. */
+  softRefusal?: { sinceMs: number; nudgedSince: boolean }
 }
 
 export interface NurtureDecision {
@@ -57,6 +59,9 @@ export const MAX_NUDGES = 4
 const FIRST_NUDGE_AFTER_MS = 24 * 60 * 60 * 1000
 
 const FOLLOWUP_GAPS_MS = [3, 5, 7].map((d) => d * 24 * 60 * 60 * 1000)
+
+/** How long to leave someone alone after a polite no. */
+export const SOFT_REFUSAL_PAUSE_MS = 30 * 24 * 60 * 60 * 1000
 
 const STAGE_SPEED = { lead: 1, cold: 1.6 } as const
 
@@ -81,6 +86,18 @@ export function decideNurture(state: NurtureState): NurtureDecision {
 
 if (state.nudgesSent >= MAX_NUDGES) {
   return { act: false, reason: `hit the ${MAX_NUDGES}-nudge cap - stop for good rather than nag` }
+}
+
+// "No thanks" replaces the usual cadence: a long pause, one easy way back, then nothing.
+if (state.softRefusal) {
+  if (state.softRefusal.nudgedSince) return { act: false, reason: 'said no and was followed up once - leave them be' }
+  if (state.softRefusal.sinceMs < SOFT_REFUSAL_PAUSE_MS) return { act: false, reason: 'said no recently - waiting about a month' }
+  return {
+    act: true,
+    kind: 'final_call',
+    requiresTemplate: state.channel === 'whatsapp' && !!state.outsideServiceWindow,
+    reason: 'said no about a month ago - one last gentle follow-up',
+  }
 }
 
 const requiredGap = gapForNudge(state.stage, state.nudgesSent, state.engagedSinceLastNudge ?? false)

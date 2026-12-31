@@ -18,7 +18,7 @@ GrowthXAi is a multi-tenant WhatsApp, Instagram and Facebook CRM with a controll
 - AI call rules I approved: message first with the reason and benefit; the call opens by saying it is an AI; call only people who gave a number; hours about 9am to 8pm; there is an opt-out; quote only from the price list and knowledge base; never go below the private minimum price.
 
 ## Rules of the codebase
-- Migrations are additive and numbered. `main` has everything through **118**; 119 = unified leads (campaign names on contacts, `lead_list` and `lead_summary`). The next free number is 120. Check `ls supabase/migrations` before picking a number: another branch may have taken it. Never edit a shipped migration.
+- Migrations are additive and numbered. `main` has everything through **118**; 119 = unified leads (campaign names on contacts, `lead_list` and `lead_summary`). 120 = lead refusals (`refusal`, `refused_at` on `nurture_contacts`). The next free number is 121. Check `ls supabase/migrations` before picking a number: another branch may have taken it. Never edit a shipped migration.
 - **Every new table needs explicit GRANTs** (`GRANT ... TO authenticated` matching the policies, `GRANT ALL ... TO service_role`). This Supabase project does not auto-grant. Missing grants broke a whole page once.
 - Every new account-scoped table must also be added to `redeem_invitation` through a new migration. A test (`src/lib/auth/redeem-invitation-migration.test.ts`) enforces it.
 - Do not run the full `071_nurture.sql` again. Its second half overwrites `redeem_invitation` with an old version.

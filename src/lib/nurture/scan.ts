@@ -31,6 +31,8 @@ export interface NurtureCandidate {
   lastNudgeAt: string | null
   nudgesSent: number
   engagedSinceLastNudge: boolean
+  /** When they politely said no, if they did (120_lead_refusals.sql). */
+  softRefusedAt: string | null
 }
 
 export interface NurtureScanDeps {
@@ -64,7 +66,7 @@ export async function scanNurtureCandidates(deps: NurtureScanDeps): Promise<Nurt
 
 const { data, error } = await deps.db
   .from('nurture_contacts')
-  .select('id, account_id, channel, conversation_id, contact_id, stage, last_inbound_at, last_nudge_at, nudges_sent, engaged_since_last_nudge')
+  .select('id, account_id, channel, conversation_id, contact_id, stage, last_inbound_at, last_nudge_at, nudges_sent, engaged_since_last_nudge, refusal, refused_at')
   .eq('opted_out', false)
   .lt('nudges_sent', MAX_NUDGES)
   .order('last_inbound_at', { ascending: true })
@@ -86,6 +88,8 @@ for (const row of (data ?? []) as Array<{
   last_nudge_at: string | null
   nudges_sent: number
   engaged_since_last_nudge: boolean
+  refusal: 'soft' | 'hard' | null
+  refused_at: string | null
 }>) {
   s.scanned++
   const c: NurtureCandidate = {
@@ -99,6 +103,7 @@ for (const row of (data ?? []) as Array<{
     lastNudgeAt: row.last_nudge_at,
     nudgesSent: row.nudges_sent,
     engagedSinceLastNudge: row.engaged_since_last_nudge,
+    softRefusedAt: row.refusal === 'soft' ? row.refused_at : null,
   }
 
   try {
@@ -116,6 +121,12 @@ if (deps.isEnabled && !(await deps.isEnabled(c))) {
       sinceLastNudgeMs: c.lastNudgeAt ? now.getTime() - new Date(c.lastNudgeAt).getTime() : undefined,
       engagedSinceLastNudge: c.engagedSinceLastNudge,
       outsideServiceWindow: outsideWindow,
+      softRefusal: c.softRefusedAt
+        ? {
+            sinceMs: now.getTime() - new Date(c.softRefusedAt).getTime(),
+            nudgedSince: !!c.lastNudgeAt && new Date(c.lastNudgeAt) > new Date(c.softRefusedAt),
+          }
+        : undefined,
     })
 
   if (!decision.act || !decision.kind) {

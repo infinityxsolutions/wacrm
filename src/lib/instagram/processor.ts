@@ -37,7 +37,7 @@ import { findIceBreaker, pickAutomation, type AutomationRule, type RuleSource } 
 import { getAccessToken } from './tokens'
 import { describeShared, renderSharedPrompt, sharedLines, stripMarks, type AdReferral, type MediaAttachment } from './shared-context'
 import { AI_PUBLIC_REPLY_PREFIX, draftPublicReply } from './public-reply'
-import { trackInbound } from '@/lib/nurture/track'
+import { recordRefusal, trackInbound } from '@/lib/nurture/track'
 import { notifyOwners } from '@/lib/owner-alerts/send'
 
 /** The business's AI agent, injected so the processor stays testable. */
@@ -328,7 +328,7 @@ async function storeMessage(
   await deps.db.from('instagram_conversations').update(patch).eq('id', conversationId)
 // Any inbound customer message (DM or comment) resets the nurture clock.
       if (m.source === 'user' && m.direction === 'in') {
-              await trackInbound(deps.db, { accountId: conn.account_id, channel: 'instagram', conversationId, now })
+              await trackInbound(deps.db, { accountId: conn.account_id, channel: 'instagram', conversationId, now, text: m.content })
       }
       return true
 }
@@ -762,6 +762,13 @@ async function agentReply(
   // A refused time was never booked, so a reply that claims it must not go out.
   if (booking && !decision.handoff && bookingRefused(decision)) decision.reply = bookingTakenReply(booking)
   for (const note of decision.rejected) await logAction(deps, conn, convo.id, 'blocked', note)
+
+  // Before any hand-over: a refusal counts even when a person takes the chat.
+  for (const action of decision.actions) {
+    if (action.type !== 'mark_refusal') continue
+    await recordRefusal(deps.db, { accountId: conn.account_id, channel: 'instagram', conversationId: convo.id, level: action.level, now })
+    await logAction(deps, conn, convo.id, 'mark_refusal', action.level === 'hard' ? 'Asked us to stop: no more follow-ups' : 'Said no politely: one follow-up in about a month')
+  }
 
   if (decision.handoff) {
     const reason = decision.actions.find((a) => a.type === 'handoff')
