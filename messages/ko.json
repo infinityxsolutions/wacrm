@@ -4316,7 +4316,8 @@
       "website": "웹사이트 양식",
       "google_lead_form": "Google 리드 양식",
       "instagram": "Instagram 채팅",
-      "flow_qualified": "플로우로 검증됨"
+      "flow_qualified": "플로우로 검증됨",
+      "whatsapp_ctwa": "WhatsApp 클릭 광고"
     },
     "hoursTitle": "통화 가능 시간",
     "hoursHint": "이 시간 안에서만 전화합니다. 시간 밖의 문의는 다음 날 아침까지 기다립니다.",
