@@ -57,7 +57,7 @@
     "groupGrowth": "Crescimento",
     "groupMessagingContent": "Mensagens e conteúdo",
     "groupLeadsBooking": "Leads e agendamentos",
-    "socialPosts": "Posts com fotos",
+    "socialPosts": "Posts nas redes",
     "priceList": "Lista de preços",
     "leadQuestions": "Perguntas de leads",
     "appointments": "Agendamentos",
@@ -3992,8 +3992,8 @@
     "dismiss": "Descartar"
   },
   "SocialUi": {
-    "title": "Posts com fotos",
-    "subtitle": "Envie as fotos originais do antes e depois. A IA escreve a legenda, você aprova e ela é publicada no Instagram e na sua Página do Facebook.",
+    "title": "Posts nas redes",
+    "subtitle": "Adicione suas fotos e a IA escreve as legendas e as hashtags. Você revisa e publica no Instagram e na sua Página do Facebook agora ou no horário que escolher.",
     "needAi": "Configure primeiro o seu agente de IA para que ele possa escrever as legendas.",
     "openAgents": "Abrir agentes de IA",
     "instagram": "Instagram",
@@ -4024,16 +4024,17 @@
     },
     "posts": {
       "title": "Seus posts",
-      "empty": "Ainda não há posts. Envie duas fotos acima para criar o primeiro.",
+      "empty": "Ainda não há posts. Adicione fotos acima para criar o primeiro.",
       "status": {
         "draft": "Rascunho",
         "publishing": "Publicando",
         "published": "Publicado",
-        "failed": "Precisa de atenção"
+        "failed": "Precisa de atenção",
+        "scheduled": "Agendado"
       },
       "caption": "Legenda",
-      "saveCaption": "Salvar legenda",
-      "captionSaved": "Legenda salva.",
+      "saveCaption": "Salvar alterações",
+      "captionSaved": "Salvo.",
       "publish": "Publicar…",
       "publishTo": "Publicar em",
       "publishNow": "Publicar agora",
@@ -4046,14 +4047,92 @@
       "deleted": "Post excluído.",
       "pickNetwork": "Escolha pelo menos uma rede.",
       "noNetworks": "Conecte primeiro o Instagram ou uma Página do Facebook.",
-      "partial": "Algumas redes não publicaram. Resolva o problema e publique novamente. As redes que já publicaram não se repetem."
+      "partial": "Algumas redes não publicaram. Resolva o problema e publique novamente. As redes que já publicaram não se repetem.",
+      "kinds": {
+        "before_after": "Antes e depois",
+        "image": "Foto",
+        "carousel": "Carrossel"
+      },
+      "captionInstagram": "Legenda do Instagram",
+      "captionFacebook": "Legenda do Facebook",
+      "hashtags": "Hashtags",
+      "scheduleFor": "Agendar para",
+      "scheduleHint": "No seu fuso horário. Os posts saem poucos minutos depois deste horário.",
+      "schedule": "Agendar",
+      "scheduling": "Agendando…",
+      "scheduledOk": "Agendado.",
+      "scheduledFor": "Agendado para {date} em {networks}",
+      "reschedule": "Mudar horário…",
+      "unschedule": "Cancelar agendamento",
+      "unscheduled": "De volta a rascunho.",
+      "pickTime": "Escolha uma data e hora.",
+      "storyNote": "Um story é publicado apenas com a foto, sem legenda."
     },
     "failure": {
       "not_connected": "{network}: não conectado. Conecte primeiro.",
       "token_invalid": "{network}: a conexão expirou. Reconecte.",
       "permission": "{network}: a Meta ainda não aprovou a publicação para este aplicativo.",
       "not_ready": "{network}: ainda estava processando a foto. Tente novamente em um minuto.",
-      "other": "{network}: não foi possível publicar. Tente novamente."
+      "other": "{network}: não foi possível publicar. Tente novamente.",
+      "missed": "{network}: o horário agendado passou enquanto as publicações estavam em pausa, então não foi publicado. Agende de novo."
+    },
+    "mode": {
+      "label": "Tipo de post",
+      "media": "Foto ou carrossel",
+      "beforeAfter": "Antes e depois"
+    },
+    "media": {
+      "title": "Novo post",
+      "hint": "Adicione 1 foto para um post simples, ou de 2 a 10 para um carrossel. A IA lê as fotos e suas anotações; usa apenas o que enxerga e os fatos que você informar.",
+      "photos": "Fotos",
+      "count": "{count} de {max}",
+      "photoN": "Foto {n}",
+      "remove": "Remover foto",
+      "moveEarlier": "Mover para antes",
+      "moveLater": "Mover para depois",
+      "add": "Adicionar fotos",
+      "tooMany": "Um post pode ter no máximo {max} fotos.",
+      "carouselNote": "Estas fotos são publicadas juntas como carrossel, nesta ordem.",
+      "singleNote": "Uma foto é publicada como imagem única.",
+      "storyOne": "Um story só pode ter uma foto. Remova as outras ou escolha outro formato.",
+      "format": "Tamanho",
+      "formats": {
+        "square": "Quadrado 1:1 (feed)",
+        "portrait": "Retrato 4:5 (feed)",
+        "landscape": "Paisagem 1,91:1 (feed)",
+        "story": "Story 9:16 (uma foto)"
+      },
+      "formatShort": {
+        "square": "1:1",
+        "portrait": "4:5",
+        "landscape": "1,91:1",
+        "story": "Story"
+      },
+      "fit": "Ajuste da foto",
+      "fits": {
+        "cover": "Preencher o quadro (corta as bordas)",
+        "fit": "Mostrar a foto inteira"
+      },
+      "goal": "Para que serve o post?",
+      "goals": {
+        "showcase": "Mostrar nosso trabalho",
+        "offer": "Uma oferta",
+        "tip": "Uma dica útil",
+        "announcement": "Uma novidade ou aviso",
+        "testimonial": "Um cliente satisfeito"
+      },
+      "topic": "Assunto (opcional)",
+      "topicPlaceholder": "Oferta de revestimento cerâmico do fim de semana",
+      "details": "Fatos que a IA pode usar (opcional)",
+      "detailsPlaceholder": "Por exemplo: 20% de desconto até domingo, agende pelo WhatsApp",
+      "detailsHint": "Preços, ofertas, datas e garantias só aparecem se você escrevê-los aqui.",
+      "create": "Escrever meu post",
+      "creating": "Escrevendo as legendas…",
+      "created": "Rascunho pronto. Confira abaixo.",
+      "needPhotos": "Adicione pelo menos uma foto."
+    },
+    "calendar": {
+      "title": "Próximos"
     }
   },
   "PricesUi": {

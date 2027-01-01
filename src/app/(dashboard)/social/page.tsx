@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { MediaPostForm } from '@/components/social/media-post-form';
 import { NewPostForm } from '@/components/social/new-post-form';
 import { PostCard } from '@/components/social/post-card';
 import type { SocialPost } from '@/components/social/types';
@@ -21,6 +23,8 @@ export default function SocialPostsPage() {
   const [data, setData] = useState<Overview | null>(null);
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
+  const [mode, setMode] = useState<'media' | 'before_after'>('media');
+  const format = useFormatter();
 
   useEffect(() => {
     let cancelled = false;
@@ -38,6 +42,11 @@ export default function SocialPostsPage() {
 
   const replace = (post: SocialPost) => setData((d) => (d ? { ...d, posts: d.posts.map((p) => (p.id === post.id ? post : p)) } : d));
   const connected = { instagram: !!data?.instagram, facebook: !!data?.facebook };
+  // The calendar: scheduled posts, soonest first.
+  const upcoming = useMemo(
+    () => (data?.posts ?? []).filter((p) => p.status === 'scheduled' && p.scheduled_at).sort((a, b) => a.scheduled_at!.localeCompare(b.scheduled_at!)),
+    [data],
+  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
@@ -59,11 +68,38 @@ export default function SocialPostsPage() {
       )}
 
       {data && (
-        <NewPostForm
-          aiReady={data.ai_ready}
-          hasLogo={data.has_logo}
-          onCreated={() => setReload((n) => n + 1)}
-        />
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('mode.label')}>
+            <Button type="button" size="sm" variant={mode === 'media' ? 'default' : 'outline'} onClick={() => setMode('media')}>{t('mode.media')}</Button>
+            <Button type="button" size="sm" variant={mode === 'before_after' ? 'default' : 'outline'} onClick={() => setMode('before_after')}>{t('mode.beforeAfter')}</Button>
+          </div>
+          {mode === 'media' ? (
+            <MediaPostForm aiReady={data.ai_ready} onCreated={() => setReload((n) => n + 1)} />
+          ) : (
+            <NewPostForm aiReady={data.ai_ready} hasLogo={data.has_logo} onCreated={() => setReload((n) => n + 1)} />
+          )}
+        </div>
+      )}
+
+      {data && upcoming.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">{t('calendar.title')}</h2>
+          <ul className="divide-y rounded-lg border">
+            {upcoming.map((p) => (
+              <li key={p.id} className="flex items-center gap-3 p-3 text-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.composite_url} alt="" className="h-10 w-10 shrink-0 rounded object-cover" loading="lazy" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{format.dateTime(new Date(p.scheduled_at!), { dateStyle: 'full', timeStyle: 'short' })}</p>
+                  <p className="truncate text-muted-foreground">
+                    {p.targets.map((n) => t(n === 'instagram' ? 'instagram' : 'facebook')).join(', ')} · {p.caption.split('\n')[0] || p.service}
+                  </p>
+                </div>
+                <Badge variant="secondary">{t(`posts.kinds.${p.kind}`)}</Badge>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {data && (

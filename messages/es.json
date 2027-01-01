@@ -57,7 +57,7 @@
     "groupGrowth": "Crecimiento",
     "groupMessagingContent": "Mensajes y contenido",
     "groupLeadsBooking": "Leads y reservas",
-    "socialPosts": "Publicaciones con fotos",
+    "socialPosts": "Publicaciones en redes",
     "priceList": "Lista de precios",
     "leadQuestions": "Preguntas de leads",
     "appointments": "Citas",
@@ -3992,8 +3992,8 @@
     "dismiss": "Descartar"
   },
   "SocialUi": {
-    "title": "Publicaciones con fotos",
-    "subtitle": "Sube las fotos originales del antes y el después. La IA escribe el texto, tú lo apruebas y se publica en Instagram y en tu página de Facebook.",
+    "title": "Publicaciones en redes",
+    "subtitle": "Añade tus fotos y la IA escribe los textos y los hashtags. Tú los revisas y publicas en Instagram y en tu página de Facebook ahora o a la hora que elijas.",
     "needAi": "Configura primero tu agente de IA para que pueda escribir los textos.",
     "openAgents": "Abrir agentes de IA",
     "instagram": "Instagram",
@@ -4024,16 +4024,17 @@
     },
     "posts": {
       "title": "Tus publicaciones",
-      "empty": "Aún no hay publicaciones. Sube dos fotos arriba para crear la primera.",
+      "empty": "Aún no hay publicaciones. Añade fotos arriba para crear la primera.",
       "status": {
         "draft": "Borrador",
         "publishing": "Publicando",
         "published": "Publicada",
-        "failed": "Requiere atención"
+        "failed": "Requiere atención",
+        "scheduled": "Programada"
       },
       "caption": "Texto",
-      "saveCaption": "Guardar texto",
-      "captionSaved": "Texto guardado.",
+      "saveCaption": "Guardar cambios",
+      "captionSaved": "Guardado.",
       "publish": "Publicar…",
       "publishTo": "Publicar en",
       "publishNow": "Publicar ahora",
@@ -4046,14 +4047,92 @@
       "deleted": "Publicación eliminada.",
       "pickNetwork": "Elige al menos una red.",
       "noNetworks": "Conecta primero Instagram o una página de Facebook.",
-      "partial": "Algunas redes no se publicaron. Soluciona el problema y vuelve a publicar. Las redes que ya publicaron no se repiten."
+      "partial": "Algunas redes no se publicaron. Soluciona el problema y vuelve a publicar. Las redes que ya publicaron no se repiten.",
+      "kinds": {
+        "before_after": "Antes y después",
+        "image": "Foto",
+        "carousel": "Carrusel"
+      },
+      "captionInstagram": "Texto de Instagram",
+      "captionFacebook": "Texto de Facebook",
+      "hashtags": "Hashtags",
+      "scheduleFor": "Programar para",
+      "scheduleHint": "En tu zona horaria. Las publicaciones salen pocos minutos después de esta hora.",
+      "schedule": "Programar",
+      "scheduling": "Programando…",
+      "scheduledOk": "Programada.",
+      "scheduledFor": "Programada para {date} en {networks}",
+      "reschedule": "Cambiar hora…",
+      "unschedule": "Quitar de la programación",
+      "unscheduled": "De vuelta a borrador.",
+      "pickTime": "Elige una fecha y hora.",
+      "storyNote": "Una historia se publica solo con la foto, sin texto."
     },
     "failure": {
       "not_connected": "{network}: no conectado. Conéctalo primero.",
       "token_invalid": "{network}: la conexión caducó. Vuelve a conectarla.",
       "permission": "{network}: Meta aún no ha aprobado la publicación para esta aplicación.",
       "not_ready": "{network}: aún estaba procesando la foto. Inténtalo de nuevo en un minuto.",
-      "other": "{network}: no se pudo publicar. Inténtalo de nuevo."
+      "other": "{network}: no se pudo publicar. Inténtalo de nuevo.",
+      "missed": "{network}: la hora programada pasó mientras la publicación estaba en pausa, así que no se publicó. Prográmala de nuevo."
+    },
+    "mode": {
+      "label": "Tipo de publicación",
+      "media": "Foto o carrusel",
+      "beforeAfter": "Antes y después"
+    },
+    "media": {
+      "title": "Nueva publicación",
+      "hint": "Añade 1 foto para una publicación simple, o de 2 a 10 para un carrusel. La IA lee las fotos y tus notas; usa solo lo que ve y los datos que le des.",
+      "photos": "Fotos",
+      "count": "{count} de {max}",
+      "photoN": "Foto {n}",
+      "remove": "Quitar foto",
+      "moveEarlier": "Mover antes",
+      "moveLater": "Mover después",
+      "add": "Añadir fotos",
+      "tooMany": "Una publicación puede tener como máximo {max} fotos.",
+      "carouselNote": "Estas fotos se publican juntas como carrusel, en este orden.",
+      "singleNote": "Una foto se publica como imagen única.",
+      "storyOne": "Una historia solo puede tener una foto. Quita las demás o elige otro formato.",
+      "format": "Tamaño",
+      "formats": {
+        "square": "Cuadrado 1:1 (feed)",
+        "portrait": "Vertical 4:5 (feed)",
+        "landscape": "Horizontal 1,91:1 (feed)",
+        "story": "Historia 9:16 (una foto)"
+      },
+      "formatShort": {
+        "square": "1:1",
+        "portrait": "4:5",
+        "landscape": "1,91:1",
+        "story": "Historia"
+      },
+      "fit": "Ajuste de la foto",
+      "fits": {
+        "cover": "Llenar el marco (recorta los bordes)",
+        "fit": "Mostrar la foto completa"
+      },
+      "goal": "¿Para qué es la publicación?",
+      "goals": {
+        "showcase": "Mostrar nuestro trabajo",
+        "offer": "Una oferta",
+        "tip": "Un consejo útil",
+        "announcement": "Una novedad o anuncio",
+        "testimonial": "Un cliente satisfecho"
+      },
+      "topic": "Tema (opcional)",
+      "topicPlaceholder": "Oferta de recubrimiento cerámico del fin de semana",
+      "details": "Datos que la IA puede usar (opcional)",
+      "detailsPlaceholder": "Por ejemplo: 20 % de descuento hasta el domingo, reserva por WhatsApp",
+      "detailsHint": "Los precios, ofertas, fechas y garantías solo aparecen si los escribes aquí.",
+      "create": "Escribir mi publicación",
+      "creating": "Escribiendo los textos…",
+      "created": "Borrador listo. Revísalo abajo.",
+      "needPhotos": "Añade al menos una foto."
+    },
+    "calendar": {
+      "title": "Próximamente"
     }
   },
   "PricesUi": {
