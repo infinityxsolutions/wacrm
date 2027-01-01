@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { AftercareCard } from '@/components/appointments/aftercare-card';
 import { formatSlot, STUDIO_HOURS, type OpeningHours, type Weekday } from '@/lib/appointments/slots';
 
 const DAYS: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -303,6 +304,8 @@ export default function AppointmentsPage() {
           </Button>
         </CardContent>
       </Card>
+
+      <AftercareCard />
     </div>
   );
 }

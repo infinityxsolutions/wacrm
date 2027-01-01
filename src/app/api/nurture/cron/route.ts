@@ -12,6 +12,7 @@ import { getAccessToken } from '@/lib/instagram/tokens'
 import { createInstagram } from '@/lib/instagram'
 import { REMINDER_TEMPLATE, reminderText, sendDueReminders } from '@/lib/appointments/reminders'
 import { hasActiveBooking } from '@/lib/appointments/store'
+import { runAftercare } from '@/lib/appointments/aftercare'
 import { buildRunDeps } from '@/lib/callbacks/deps'
 import { runDueCallbacks } from '@/lib/callbacks/queue'
 import { resolveMissingCampaigns } from '@/lib/leads/campaigns'
@@ -173,6 +174,25 @@ async function run() {
     return null
   })
 
+  // After-visit check-ins, review requests and recalls (approved templates, off until switched on per business).
+  // A failure here must never cost the nurture run its result.
+  const aftercare = await runAftercare({
+    db,
+    send: async (m) => {
+      await sendMessageToConversation(db, m.accountId, {
+        conversationId: m.conversationId,
+        messageType: 'template',
+        templateName: m.template,
+        templateLanguage: 'en',
+        templateParams: m.params,
+      })
+      return true
+    },
+  }).catch((err) => {
+    console.error('[aftercare] run failed:', err instanceof Error ? err.message : err)
+    return null
+  })
+
   // Due AI call-backs ride on the same schedule, so no second cron job is needed. A failure here
   // must never break the nurture run.
   const callbacks = await runDueCallbacks(buildRunDeps(db)).catch((err) => {
@@ -190,7 +210,7 @@ async function run() {
     console.error('[leads] campaign look-up failed:', err instanceof Error ? err.message : err)
     return null
   })
-  return { ...summary, reminders, callbacks, ownerSummaries, leadAdsSync, campaigns }
+  return { ...summary, reminders, aftercare, callbacks, ownerSummaries, leadAdsSync, campaigns }
 }
 
 async function sendNudge(

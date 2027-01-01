@@ -4201,7 +4201,18 @@
     "remindersHint": "A WhatsApp message before the appointment. Outside WhatsApp’s 24-hour window it needs the approved appointment reminder template.",
     "reminderLead": "Remind this many hours before",
     "reminderLeadHint": "For example 24 sends the reminder the day before.",
-    "save": "Save settings"
+    "save": "Save settings",
+    "aftercareTitle": "After-visit care",
+    "aftercareHint": "When a visit is marked completed, send a check-in, a review request and a check-up reminder on WhatsApp. Approved templates only, between 9 am and 8 pm, and never to someone who opted out.",
+    "aftercareEnabled": "Send after-visit messages",
+    "checkInAfter": "Check-in, hours after the visit",
+    "reviewEnabled": "Ask for a review",
+    "reviewEnabledHint": "Not sent if the person has written back after the visit. Needs the approved review_request template.",
+    "reviewAfter": "Review request, hours after the visit",
+    "recallEnabled": "Remind them when a check-up is due",
+    "recallAfter": "Check-up reminder, days after the visit",
+    "aftercareTemplates": "Needs these approved WhatsApp templates: treatment_check_in, review_request and checkup_recall. A message whose template is missing is simply not sent.",
+    "aftercareLoadFailed": "Could not load the after-visit settings."
   },
   "FirstTouchUi": {
     "title": "Message new leads straight away",
