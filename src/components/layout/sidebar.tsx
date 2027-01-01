@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
+import { URGENT_EVENT } from "@/components/layout/urgent-bar";
 import { useNeedsPerson } from "@/hooks/use-needs-person";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
@@ -134,6 +135,8 @@ const navGroups: NavGroup[] = [
   {
     headingKey: "groupConversations",
     items: [
+      // Who to call now. The alert bar tells this row how many are urgent.
+      { href: "/call-list", labelKey: "callList", icon: PhoneCall },
       // Every channel in one list. Shows how many chats need a person.
       { href: "/messages", labelKey: "allMessages", icon: Inbox },
       { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
@@ -206,6 +209,12 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
   const needsPerson = useNeedsPerson();
+  const [urgent, setUrgent] = useState(0);
+  useEffect(() => {
+    const update = (e: Event) => setUrgent((e as CustomEvent<number>).detail);
+    window.addEventListener(URGENT_EVENT, update);
+    return () => window.removeEventListener(URGENT_EVENT, update);
+  }, []);
   // The platform console link is shown only to PLATFORM_ADMIN_EMAILS;
   // the API enforces it, this just hides the link from everyone else.
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
@@ -371,6 +380,15 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         >
                           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
                           <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                        </span>
+                      )}
+                      {item.href === "/call-list" && urgent > 0 && (
+                        <span
+                          aria-label={t("urgentLeads", { count: urgent })}
+                          title={t("urgentLeads", { count: urgent })}
+                          className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white"
+                        >
+                          {urgent > 99 ? "99+" : urgent}
                         </span>
                       )}
                       {item.href === "/messages" && needsPerson > 0 && (

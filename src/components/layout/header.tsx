@@ -32,6 +32,8 @@ import { AccountSwitcher } from "@/components/layout/account-switcher";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "dashboard",
+  "/call-list": "callList",
+  "/messages": "allMessages",
   "/inbox": "inbox",
   "/notifications": "notifications",
   "/contacts": "contacts",

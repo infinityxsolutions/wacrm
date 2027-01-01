@@ -67,7 +67,9 @@
     "aiControl": "AI control",
     "leads": "All leads",
     "allMessages": "All messages",
-    "needsPerson": "{count, plural, =1 {1 chat needs} other {# chats need}} a person"
+    "needsPerson": "{count, plural, =1 {1 chat needs} other {# chats need}} a person",
+    "callList": "Call list",
+    "urgentLeads": "{count, plural, =1 {1 lead needs} other {# leads need}} action now"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -91,7 +93,9 @@
     "switchFailed": "Could not switch account",
     "quickLinks": "Quick links",
     "quickInbox": "Inbox",
-    "quickAutomation": "Automation hub"
+    "quickAutomation": "Automation hub",
+    "callList": "Call list",
+    "allMessages": "All messages"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -4678,5 +4682,74 @@
     "retry": "Try again",
     "alertTitle": "{name} needs a person",
     "igComment": "Answer this comment in the Instagram app."
+  },
+  "CallList": {
+    "title": "Call list",
+    "subtitle": "Leads who are ready to talk or visit, most urgent first. It updates by itself.",
+    "download": "Download",
+    "barTitle": "{count, plural, =1 {1 lead needs} other {# leads need}} action now.",
+    "barDeadline": "{name}: free reply ends at {time}.",
+    "barSnooze": "Hide for 15 minutes",
+    "barOpen": "Open call list",
+    "replyBy": "Reply by {time}",
+    "callNow": "Good time to call: {time}",
+    "call": "Call {phone}",
+    "said": "They said:",
+    "preferred": "Preferred time: {time}",
+    "notePlaceholder": "Add a comment for the team",
+    "unnamed": "Unknown customer",
+    "saved": "Saved",
+    "saveFailed": "Could not save. Try again.",
+    "loading": "Loading the call list",
+    "loadFailed": "Could not load the call list.",
+    "retry": "Try again",
+    "empty": "Nobody to call right now",
+    "emptyHint": "People who ask for a call or a visit show up here by themselves.",
+    "chat": "{channel, select, whatsapp {WhatsApp} instagram {Instagram} messenger {Messenger} other {Chat}}",
+    "level": {
+      "urgent": "Act now",
+      "ready": "Ready to book",
+      "later": "Follow up later"
+    },
+    "levelHint": {
+      "urgent": "reply or call before the free reply time ends",
+      "ready": "call and fix a time",
+      "later": "call when you have time"
+    },
+    "reason": {
+      "reply_ending": "Free reply ends soon",
+      "reply_waiting": "Waiting for your reply",
+      "asked_call": "Asked for a call",
+      "asked_visit": "Asked about a visit",
+      "form_soon": "Form: wants it soon",
+      "form_later": "Form: wants it later",
+      "qualified": "Answered your lead questions"
+    },
+    "todo": {
+      "call": "Call and fix a time. Reply in the chat if they do not answer.",
+      "reply": "No phone number yet. Reply in the chat and ask for it."
+    },
+    "status": {
+      "to_do": "To call",
+      "no_answer": "No answer",
+      "call_later": "Call back later",
+      "booked": "Visit booked",
+      "visited": "Visited",
+      "not_interested": "Not interested"
+    },
+    "col": {
+      "level": "Priority",
+      "name": "Name",
+      "phone": "Phone",
+      "interest": "Interested in",
+      "why": "Why",
+      "said": "What they said",
+      "form": "Form answers",
+      "callTime": "Call time",
+      "replyBy": "Reply by",
+      "status": "Call status",
+      "note": "Comments",
+      "source": "Came from"
+    }
   }
 }

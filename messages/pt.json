@@ -67,7 +67,9 @@
     "aiControl": "Controle da IA",
     "leads": "Todos os leads",
     "allMessages": "Todas as mensagens",
-    "needsPerson": "{count, plural, =1 {1 conversa precisa} other {# conversas precisam}} de uma pessoa"
+    "needsPerson": "{count, plural, =1 {1 conversa precisa} other {# conversas precisam}} de uma pessoa",
+    "callList": "Lista de ligações",
+    "urgentLeads": "{count, plural, =1 {1 lead precisa} other {# leads precisam}} de ação agora"
   },
   "Header": {
     "dashboard": "Painel",
@@ -91,7 +93,9 @@
     "switchFailed": "Não foi possível trocar de conta",
     "quickLinks": "Acessos rápidos",
     "quickInbox": "Caixa de entrada",
-    "quickAutomation": "Central de automação"
+    "quickAutomation": "Central de automação",
+    "callList": "Lista de ligações",
+    "allMessages": "Todas as mensagens"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -4678,5 +4682,74 @@
     "retry": "Tentar de novo",
     "alertTitle": "{name} precisa de uma pessoa",
     "igComment": "Responda a este comentário no app do Instagram."
+  },
+  "CallList": {
+    "title": "Lista de ligações",
+    "subtitle": "Leads prontos para conversar ou visitar, os mais urgentes primeiro. Ela se atualiza sozinha.",
+    "download": "Baixar",
+    "barTitle": "{count, plural, =1 {1 lead precisa} other {# leads precisam}} de ação agora.",
+    "barDeadline": "{name}: a resposta gratuita termina às {time}.",
+    "barSnooze": "Ocultar por 15 minutos",
+    "barOpen": "Abrir a lista",
+    "replyBy": "Responder até {time}",
+    "callNow": "Boa hora para ligar: {time}",
+    "call": "Ligar para {phone}",
+    "said": "Disse:",
+    "preferred": "Horário preferido: {time}",
+    "notePlaceholder": "Adicione um comentário para a equipe",
+    "unnamed": "Cliente desconhecido",
+    "saved": "Salvo",
+    "saveFailed": "Não foi possível salvar. Tente de novo.",
+    "loading": "Carregando a lista",
+    "loadFailed": "Não foi possível carregar a lista.",
+    "retry": "Tentar de novo",
+    "empty": "Ninguém para ligar agora",
+    "emptyHint": "Quem pede uma ligação ou uma visita aparece aqui sozinho.",
+    "chat": "{channel, select, whatsapp {WhatsApp} instagram {Instagram} messenger {Messenger} other {Conversa}}",
+    "level": {
+      "urgent": "Agir agora",
+      "ready": "Prontos para agendar",
+      "later": "Acompanhar depois"
+    },
+    "levelHint": {
+      "urgent": "responda ou ligue antes que a resposta gratuita termine",
+      "ready": "ligue e marque um horário",
+      "later": "ligue quando tiver tempo"
+    },
+    "reason": {
+      "reply_ending": "A resposta gratuita termina em breve",
+      "reply_waiting": "Esperando sua resposta",
+      "asked_call": "Pediu uma ligação",
+      "asked_visit": "Perguntou sobre uma visita",
+      "form_soon": "Formulário: quer logo",
+      "form_later": "Formulário: quer mais tarde",
+      "qualified": "Respondeu às suas perguntas"
+    },
+    "todo": {
+      "call": "Ligue e marque um horário. Responda na conversa se não atender.",
+      "reply": "Ainda sem telefone. Responda na conversa e peça o número."
+    },
+    "status": {
+      "to_do": "Para ligar",
+      "no_answer": "Não atendeu",
+      "call_later": "Ligar depois",
+      "booked": "Visita marcada",
+      "visited": "Já veio",
+      "not_interested": "Sem interesse"
+    },
+    "col": {
+      "level": "Prioridade",
+      "name": "Nome",
+      "phone": "Telefone",
+      "interest": "Interesse",
+      "why": "Motivo",
+      "said": "O que disse",
+      "form": "Respostas do formulário",
+      "callTime": "Horário para ligar",
+      "replyBy": "Responder até",
+      "status": "Situação",
+      "note": "Comentários",
+      "source": "Origem"
+    }
   }
 }
