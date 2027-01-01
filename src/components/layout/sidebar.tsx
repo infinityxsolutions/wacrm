@@ -130,6 +130,8 @@ const navGroups: NavGroup[] = [
       // than nested under AI Agents > Setup so detailers/owners can
       // find and update pricing/discount-cap answers without digging.
       { href: "/agents?tab=setup#knowledge-base", labelKey: "knowledgeBase", icon: BookOpen },
+      // Questions the AI could not answer: each answer goes into the knowledge base.
+      { href: "/knowledge-gaps", labelKey: "knowledgeGaps", icon: HelpCircle },
     ],
   },
   {
@@ -137,17 +139,18 @@ const navGroups: NavGroup[] = [
     items: [
       // Who to call now. The alert bar tells this row how many are urgent.
       { href: "/call-list", labelKey: "callList", icon: PhoneCall },
+      { href: "/leads", labelKey: "leads", icon: UserPlus },
       // Every channel in one list. Shows how many chats need a person.
       { href: "/messages", labelKey: "allMessages", icon: Inbox },
       { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
+      { href: "/instagram", labelKey: "instagram", icon: Camera },
+      { href: "/messenger", labelKey: "messenger", icon: MessageCircle },
       { href: "/notifications", labelKey: "notifications", icon: Bell },
-      { href: "/knowledge-gaps", labelKey: "knowledgeGaps", icon: HelpCircle },
     ],
   },
   {
     headingKey: "groupPipeline",
     items: [
-      { href: "/leads", labelKey: "leads", icon: UserPlus },
       { href: "/contacts", labelKey: "contacts", icon: Users },
       { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
       { href: "/calls", labelKey: "calls", icon: Phone },
@@ -168,8 +171,6 @@ const navGroups: NavGroup[] = [
     // below for the other half).
     headingKey: "groupMessagingContent",
     items: [
-      { href: "/messenger", labelKey: "messenger", icon: MessageCircle },
-      { href: "/instagram", labelKey: "instagram", icon: Camera },
       { href: "/social", labelKey: "socialPosts", icon: ImagePlus },
       { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
       { href: "/email", labelKey: "email", icon: Mail },
