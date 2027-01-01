@@ -15,6 +15,7 @@ import { Skeleton } from './skeleton'
 export function NextStepsCard({ data }: { data: DashboardOverview | null }) {
   const t = useTranslations('Dashboard.overview.nextSteps')
   const [questions, setQuestions] = useState(0)
+  const [needsPerson, setNeedsPerson] = useState(0)
   const generatedAt = data?.generatedAt
 
   useEffect(() => {
@@ -27,12 +28,18 @@ export function NextStepsCard({ data }: { data: DashboardOverview | null }) {
         setQuestions((body.questions as AiKnowledgeQuestion[]).filter((q) => q.status === 'pending').length)
       })
       .catch((err) => console.error('[dashboard] questions failed:', err))
+    fetch('/api/messages?counts=1')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (!cancelled && body?.counts) setNeedsPerson(body.counts.needsPerson)
+      })
+      .catch((err) => console.error('[dashboard] messages failed:', err))
     return () => {
       cancelled = true
     }
   }, [generatedAt])
 
-  const steps = data ? nextSteps(data, questions) : []
+  const steps = data ? nextSteps(data, questions, needsPerson) : []
 
   return (
     <Card>

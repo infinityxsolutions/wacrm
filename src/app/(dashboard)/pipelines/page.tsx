@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { Suspense, useState, useEffect, useRef, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Pipeline, PipelineStage, Deal } from "@/types";
 import { PipelineBoard } from "@/components/pipelines/pipeline-board";
@@ -30,6 +31,7 @@ import { useCan } from "@/hooks/use-can";
 import { useAuth } from "@/hooks/use-auth";
 import { GatedButton } from "@/components/ui/gated-button";
 import { useTranslations } from "next-intl";
+import { dealFilter, parseDealFilter } from "@/lib/pipelines/deal-filter";
 
 // Pipeline creation is admin-class (settings-tier write under
 // the new RLS); deal creation is operational and only requires
@@ -48,6 +50,19 @@ const SPEC_DEFAULT_STAGES = [
 ] as const;
 
 export default function PipelinesPage() {
+  return (
+    <Suspense fallback={null}>
+      <Pipelines />
+    </Suspense>
+  );
+}
+
+function Pipelines() {
+  // The dashboard links here with ?show=idle or ?show=no_amount, and ?pipeline=.
+  const router = useRouter();
+  const params = useSearchParams();
+  const show = parseDealFilter(params.get("show"));
+  const linkedPipeline = params.get("pipeline");
   const t = useTranslations("Pipelines.page");
   const tGate = useTranslations("GatedButton");
   const supabase = createClient();
@@ -56,7 +71,7 @@ export default function PipelinesPage() {
   const { accountId } = useAuth();
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
-  const [selectedPipelineId, setSelectedPipelineId] = useState<string>("");
+  const [selectedPipelineId, setSelectedPipelineId] = useState<string>(linkedPipeline ?? "");
   const [stages, setStages] = useState<PipelineStage[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -298,6 +313,8 @@ export default function PipelinesPage() {
     toast.success(t("toastPipelineCreated"));
   }
 
+  const [openedAt] = useState(() => Date.now());
+  const shownDeals = show ? deals.filter((d) => dealFilter(show, d, openedAt)) : deals;
   const selectedPipeline = pipelines.find((p) => p.id === selectedPipelineId);
 
   if (loading) {
@@ -415,10 +432,21 @@ export default function PipelinesPage() {
         </div>
       ) : (
         <>
+          {show ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm text-foreground">
+              <span>
+                <b className="font-medium">{t(`show.${show}`, { count: shownDeals.length })}</b>{" "}
+                <span className="text-muted-foreground">{t(`show.${show}_how`)}</span>
+              </span>
+              <Button size="sm" variant="outline" onClick={() => router.replace("/pipelines")}>
+                {t("show.all")}
+              </Button>
+            </div>
+          ) : null}
           <PipelineAnalytics stages={stages} deals={deals} />
           <PipelineBoard
             stages={stages}
-            deals={deals}
+            deals={shownDeals}
             onDealMoved={handleDealMoved}
             onAddDeal={handleAddDeal}
             onEditDeal={handleEditDeal}

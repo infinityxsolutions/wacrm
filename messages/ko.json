@@ -65,7 +65,9 @@
     "captureLeads": "웹사이트·Google 리드",
     "callbacks": "AI 콜백",
     "aiControl": "AI 제어",
-    "leads": "전체 리드"
+    "leads": "전체 리드",
+    "allMessages": "모든 메시지",
+    "needsPerson": "담당자가 필요한 대화 {count}건"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -424,10 +426,6 @@
           "title": "답변이 필요한 질문 {count}건",
           "how": "답변은 저장되어 AI가 다음 고객에게 사용합니다."
         },
-        "waiting": {
-          "title": "답장을 기다리는 고객 {count}명",
-          "how": "가장 오래 기다린 고객부터 답장하세요."
-        },
         "failed": {
           "title": "전달되지 않은 메시지 {count}건",
           "how": "대화를 열어 이유를 확인하고 다시 보내세요."
@@ -443,7 +441,31 @@
         "unassigned": {
           "title": "담당자가 없는 대화 {count}건",
           "how": "팀원에게 대화를 배정하세요."
+        },
+        "needsPerson": {
+          "title": "담당자가 필요한 대화 {count}건",
+          "how": "WhatsApp, Instagram, Messenger 또는 댓글입니다. 하나씩 열어 답장하세요."
         }
+      },
+      "report": {
+        "title": "일일 보고서",
+        "today": "오늘 현재",
+        "yesterday": "어제",
+        "total": "{date}부터 합계",
+        "spend": "지출 금액",
+        "leads": "새 리드",
+        "withPhone": "전화번호 있음",
+        "messages": "받은 메시지",
+        "cost": "리드당 비용",
+        "booked": "예약된 방문",
+        "how": "리드당 비용은 지출 금액을 전체 새 리드 수로 나눈 값입니다.",
+        "adAccount": "광고 지출 계정: {names}",
+        "no_token": "Meta 광고를 연결하면 지출 금액과 리드당 비용을 볼 수 있습니다.",
+        "no_permission": "저장된 Meta 토큰으로 광고를 읽을 수 없습니다. ads_read 권한이 있는 토큰을 붙여넣으세요.",
+        "no_ads": "아직 광고로 들어온 리드가 없어 읽을 광고 계정이 없습니다.",
+        "failed": "Meta에서 광고 지출을 받지 못했습니다. 다시 시도합니다.",
+        "connect": "Meta 광고 연결",
+        "whatsapp": "WhatsApp 보고서 설정"
       }
     }
   },
@@ -953,6 +975,13 @@
         "proposalSent": "제안서 발송",
         "negotiation": "협상",
         "won": "성사"
+      },
+      "show": {
+        "idle": "7일 넘게 활동이 없는 잠재 고객 {count}명.",
+        "idle_how": "전화한 뒤 알맞은 단계로 옮기세요.",
+        "no_amount": "금액이 없는 잠재 고객 {count}명.",
+        "no_amount_how": "카드를 눌러 예상 금액을 입력하세요.",
+        "all": "전체 잠재 고객 보기"
       }
     },
     "board": {
@@ -4606,5 +4635,48 @@
       "google_lead_form": "Google 리드 양식",
       "unknown": "기록 없음"
     }
+  },
+  "AllMessages": {
+    "title": "모든 메시지",
+    "subtitle": "지난 30일간의 WhatsApp, Instagram, Messenger, 댓글을 한곳에서 봅니다.",
+    "show": "보기",
+    "platform": "플랫폼",
+    "filter": {
+      "needs_person": "담당자 필요",
+      "waiting": "AI 답장 중",
+      "all": "전체"
+    },
+    "channel": {
+      "every": "전체",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger",
+      "facebook_comment": "Facebook 댓글",
+      "comments": "댓글"
+    },
+    "comment": "댓글",
+    "reason": {
+      "handed_off": "AI가 넘김",
+      "ai_off": "이 대화는 AI 꺼짐",
+      "no_reply": "아직 답장 없음"
+    },
+    "aiReplying": "AI 답장 중",
+    "unnamed": "알 수 없는 고객",
+    "noText": "텍스트가 없습니다. 대화를 열어 확인하세요.",
+    "late": "무료 답장 시간이 지났습니다. 번호가 있으면 전화해 보세요.",
+    "lateWhatsapp": "24시간이 지났습니다. 승인된 템플릿을 보낼 수 있습니다.",
+    "done": "완료",
+    "doneHint": "답장이 필요 없습니다. 고객이 다시 쓰면 다시 표시됩니다.",
+    "doneFailed": "완료로 표시하지 못했습니다. 다시 시도하세요.",
+    "reply": "답장",
+    "open": "열기",
+    "emptyNeeds": "기다리는 고객이 없습니다",
+    "empty": "메시지가 없습니다",
+    "emptyHint": "새 대화는 자동으로 여기에 표시됩니다.",
+    "loading": "메시지 불러오는 중",
+    "loadFailed": "메시지를 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "alertTitle": "{name}님에게 담당자가 필요합니다",
+    "igComment": "이 댓글은 Instagram 앱에서 답장하세요."
   }
 }

@@ -38,11 +38,13 @@ describe('pipelineTotals', () => {
 })
 
 describe('nextSteps', () => {
-  it('lists only what needs doing, most urgent first', () => {
-    const steps = nextSteps(overview({ waiting: 11, windowsClosing: 1, unassigned: 88 }, [stage(118, 0)], 7), 2)
-    expect(steps.map((s) => s.id)).toEqual(['closing', 'questions', 'waiting', 'idle', 'noValue', 'unassigned'])
+  it('lists only what needs doing, most urgent first, each with a link to the exact place', () => {
+    const steps = nextSteps(overview({ windowsClosing: 1, unassigned: 88 }, [stage(118, 0)], 7), 2, 11)
+    expect(steps.map((s) => s.id)).toEqual(['needsPerson', 'closing', 'questions', 'idle', 'noValue', 'unassigned'])
+    expect(steps[0]!.href).toBe('/messages?filter=needs_person')
+    expect(steps[4]!.href).toBe('/pipelines?show=no_amount&pipeline=p')
   })
   it('does not ask for deal values once some are set', () => {
-    expect(nextSteps(overview({}, [stage(3, 5000)]), 0)).toEqual([])
+    expect(nextSteps(overview({}, [stage(3, 5000)]), 0, 0)).toEqual([])
   })
 })

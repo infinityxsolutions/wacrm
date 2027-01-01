@@ -269,6 +269,22 @@ export default function InstagramPage() {
     if (ok) setMsgs((data as { messages: Msg[] }).messages ?? []);
   };
 
+  // /instagram?c=<id> opens that chat (links from All messages).
+  const linkedChat = params.get('c');
+  useEffect(() => {
+    if (!linkedChat) return;
+    let cancelled = false;
+    (async () => {
+      const { ok, data } = await api(`/api/instagram/conversations/${encodeURIComponent(linkedChat)}/messages`);
+      if (cancelled || !ok) return;
+      setActiveId(linkedChat);
+      setMsgs((data as { messages: Msg[] }).messages ?? []);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [linkedChat]);
+
   const send = async () => {
     if (!activeId || !reply.trim()) return;
     setBusy('send');
@@ -355,7 +371,7 @@ export default function InstagramPage() {
       </Card>
 
       {conn && (
-        <Tabs defaultValue="automations">
+        <Tabs defaultValue={params.get('c') ? 'inbox' : 'automations'}>
           <TabsList>
             <TabsTrigger value="automations">{t('tabs.automations')}</TabsTrigger>
             <TabsTrigger value="leads">{t('tabs.leads')}</TabsTrigger>

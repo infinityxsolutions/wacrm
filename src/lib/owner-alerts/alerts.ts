@@ -24,6 +24,12 @@ export const OWNER_ALERT_TEMPLATES: Readonly<Record<OwnerAlertEvent, string>> = 
   daily_summary: 'owner_daily_summary',
 }
 
+/**
+ * The evening report with ad spend. Used in place of owner_daily_summary once Meta
+ * has approved it, so the summary keeps going out while it waits for approval.
+ */
+export const DAILY_REPORT_TEMPLATE = 'owner_daily_report'
+
 /** Templates are submitted and looked up in this language. */
 export const OWNER_ALERT_LANGUAGE = 'en'
 
@@ -132,6 +138,8 @@ export type OwnerAlert =
       booked: number
       waiting: number
       newLeadNames: string[]
+      /** Variables of owner_daily_report after the business name and the date. */
+      report?: string[]
     }
 
 /** The key that makes one alert go out once per number, even when Meta retries a webhook. */
@@ -216,7 +224,13 @@ function formatSlotParts(startsAt: Date, timezone: string): { day: string; time:
   return { day, time: time.toUpperCase() }
 }
 
-function formatLocalDate(localDate: string): string {
+/** The variables of owner_daily_report, or null when this alert carries no report. */
+export function buildReportParams(alert: OwnerAlert, businessName: string): AlertParams | null {
+  if (alert.event !== 'daily_summary' || !alert.report) return null
+  return { body: [cleanParam(businessName, 40), formatLocalDate(alert.localDate), ...alert.report.map((v) => cleanParam(v, 40))] }
+}
+
+export function formatLocalDate(localDate: string): string {
   const [y, m, d] = localDate.split('-').map(Number)
   if (!y || !m || !d) return localDate
   return new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(Date.UTC(y, m - 1, d)))
@@ -415,6 +429,33 @@ export function ownerAlertTemplatePayloads(siteUrl: string): TemplatePayload[] {
         "Today's leads for {{1}} on {{2}}: {{3}} new, {{4}} replied, {{5}} booked, and {{6}} still waiting for a reply. New today: {{7}}. Open GrowthXAi to follow up.",
       buttons: [{ type: 'URL', text: 'Open leads', url: `${base}/inbox` }],
       sample_values: { body: ['Dentix', '25 Dec', '7', '3', '1', '4', 'Manira, Laxmi, Nani and 4 more'] },
+    },
+    {
+      name: DAILY_REPORT_TEMPLATE,
+      category: 'Utility',
+      language: OWNER_ALERT_LANGUAGE,
+      body_text: [
+        'Daily report for {{1}}, {{2}}.',
+        '',
+        '*Today*',
+        'Amount spent: {{3}}',
+        'New leads: {{4}}',
+        'Messages received: {{5}}',
+        'Cost per lead: {{6}}',
+        'Visits booked: {{7}}',
+        '',
+        '*Total since {{8}}*',
+        'Amount spent: {{9}}',
+        'Leads: {{10}}',
+        'Messages received: {{11}}',
+        'Cost per lead: {{12}}',
+        '',
+        'Chats that need a person now: {{13}}. Open GrowthXAi to reply to them.',
+      ].join('\n'),
+      buttons: [{ type: 'URL', text: 'Open messages', url: `${base}/messages` }],
+      sample_values: {
+        body: ['Dentix', '1 Jan', '₹1,250', '14', '61', '₹89', '2', '22 Dec', '₹9,800', '189', '540', '₹52', '6'],
+      },
     },
   ]
 }

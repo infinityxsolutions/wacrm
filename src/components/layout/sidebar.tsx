@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
+import { useNeedsPerson } from "@/hooks/use-needs-person";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
   Bell,
@@ -15,6 +16,7 @@ import {
   Camera,
   HelpCircle,
   ImagePlus,
+  Inbox,
   Mail,
   MessageCircle,
   IndianRupee,
@@ -132,6 +134,8 @@ const navGroups: NavGroup[] = [
   {
     headingKey: "groupConversations",
     items: [
+      // Every channel in one list. Shows how many chats need a person.
+      { href: "/messages", labelKey: "allMessages", icon: Inbox },
       { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
       { href: "/notifications", labelKey: "notifications", icon: Bell },
       { href: "/knowledge-gaps", labelKey: "knowledgeGaps", icon: HelpCircle },
@@ -201,6 +205,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
+  const needsPerson = useNeedsPerson();
   // The platform console link is shown only to PLATFORM_ADMIN_EMAILS;
   // the API enforces it, this just hides the link from everyone else.
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
@@ -366,6 +371,15 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         >
                           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
                           <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                        </span>
+                      )}
+                      {item.href === "/messages" && needsPerson > 0 && (
+                        <span
+                          aria-label={t("needsPerson", { count: needsPerson })}
+                          title={t("needsPerson", { count: needsPerson })}
+                          className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white"
+                        >
+                          {needsPerson > 99 ? "99+" : needsPerson}
                         </span>
                       )}
                       {showNotificationBadge && (

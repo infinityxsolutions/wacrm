@@ -308,3 +308,31 @@ export function extractContactFields(fieldData: LeadFieldDatum[]): {
     email: get(['email']),
   }
 }
+
+export interface AdAccount {
+  id: string
+  name: string
+  currency: string
+}
+
+/** The ad account that pays for an ad. Needs `ads_read`. */
+export async function fetchAdAccountOf(adId: string, token: string): Promise<AdAccount | null> {
+  const ad = (await graphFetch(`/${encodeURIComponent(adId)}?fields=account_id`, token)) as { account_id?: string }
+  if (!ad.account_id) return null
+  const id = `act_${ad.account_id.replace(/^act_/, '')}`
+  const account = (await graphFetch(`/${id}?fields=name,currency`, token)) as { name?: string; currency?: string }
+  return { id, name: account.name ?? id, currency: account.currency ?? 'INR' }
+}
+
+/** What an ad account spent per day, `since` and `until` included (YYYY-MM-DD, in the ad account's own time zone). */
+export async function fetchDailySpend(adAccountId: string, since: string, until: string, token: string): Promise<{ day: string; spend: number }[]> {
+  const q = new URLSearchParams({
+    fields: 'spend',
+    level: 'account',
+    time_increment: '1',
+    time_range: JSON.stringify({ since, until }),
+    limit: '200',
+  })
+  const rows = await graphFetchAll<{ date_start?: string; spend?: string }>(`/${adAccountId}/insights?${q}`, token, 1200)
+  return rows.flatMap((r) => (r.date_start ? [{ day: r.date_start, spend: Number(r.spend) || 0 }] : []))
+}

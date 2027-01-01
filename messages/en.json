@@ -65,7 +65,9 @@
     "captureLeads": "Website & Google leads",
     "callbacks": "AI call-backs",
     "aiControl": "AI control",
-    "leads": "All leads"
+    "leads": "All leads",
+    "allMessages": "All messages",
+    "needsPerson": "{count, plural, =1 {1 chat needs} other {# chats need}} a person"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -424,10 +426,6 @@
           "title": "{count, plural, =1 {1 question} other {# questions}} for you to answer",
           "how": "Your answers are saved, and the AI uses them with the next customer."
         },
-        "waiting": {
-          "title": "{count, plural, =1 {1 customer is} other {# customers are}} waiting for a reply",
-          "how": "Open each chat and reply, longest wait first."
-        },
         "failed": {
           "title": "{count, plural, =1 {1 message} other {# messages}} did not reach the customer",
           "how": "Open the chat, check the reason and send again."
@@ -443,7 +441,31 @@
         "unassigned": {
           "title": "{count, plural, =1 {1 chat has} other {# chats have}} no owner",
           "how": "Assign each chat to someone on your team."
+        },
+        "needsPerson": {
+          "title": "{count, plural, =1 {1 chat needs} other {# chats need}} a person",
+          "how": "On WhatsApp, Instagram, Messenger or a comment. Open each one and reply."
         }
+      },
+      "report": {
+        "title": "Daily report",
+        "today": "Today so far",
+        "yesterday": "Yesterday",
+        "total": "Total since {date}",
+        "spend": "Amount spent",
+        "leads": "New leads",
+        "withPhone": "With a phone number",
+        "messages": "Messages received",
+        "cost": "Cost per lead",
+        "booked": "Visits booked",
+        "how": "Cost per lead is the amount spent divided by all new leads.",
+        "adAccount": "Ad spend from {names}",
+        "no_token": "Connect your Meta ads to see the amount spent and cost per lead.",
+        "no_permission": "The saved Meta token cannot read ads. Paste one with the ads_read permission.",
+        "no_ads": "No ad has brought a lead yet, so there is no ad account to read.",
+        "failed": "Meta did not send the ad spend. It will be tried again.",
+        "connect": "Connect Meta ads",
+        "whatsapp": "WhatsApp report settings"
       }
     }
   },
@@ -953,6 +975,13 @@
         "proposalSent": "Proposal Sent",
         "negotiation": "Negotiation",
         "won": "Won"
+      },
+      "show": {
+        "idle": "{count, plural, =1 {1 prospect} other {# prospects}} quiet for 7+ days.",
+        "idle_how": "Call them, then move each one to the right stage.",
+        "no_amount": "{count, plural, =1 {1 prospect} other {# prospects}} without an amount.",
+        "no_amount_how": "Click a card and add the expected amount.",
+        "all": "Show all prospects"
       }
     },
     "board": {
@@ -4606,5 +4635,48 @@
       "google_lead_form": "Google lead form",
       "unknown": "Not recorded"
     }
+  },
+  "AllMessages": {
+    "title": "All messages",
+    "subtitle": "WhatsApp, Instagram, Messenger and comments from the last 30 days, in one place.",
+    "show": "Show",
+    "platform": "Platform",
+    "filter": {
+      "needs_person": "Needs a person",
+      "waiting": "AI is replying",
+      "all": "All"
+    },
+    "channel": {
+      "every": "All",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger",
+      "facebook_comment": "Facebook comment",
+      "comments": "Comments"
+    },
+    "comment": "Comment",
+    "reason": {
+      "handed_off": "AI handed over",
+      "ai_off": "AI is off for this chat",
+      "no_reply": "No reply yet"
+    },
+    "aiReplying": "AI is replying",
+    "unnamed": "Unknown customer",
+    "noText": "No text. Open the chat to see it.",
+    "late": "The free reply time is over. Try calling if you have their number.",
+    "lateWhatsapp": "Over 24 hours old. You can send an approved template.",
+    "done": "Done",
+    "doneHint": "No answer needed. It comes back if they write again.",
+    "doneFailed": "Could not mark it as done. Try again.",
+    "reply": "Reply",
+    "open": "Open",
+    "emptyNeeds": "Nobody is waiting for your team",
+    "empty": "No messages here",
+    "emptyHint": "New chats show up here by themselves.",
+    "loading": "Loading messages",
+    "loadFailed": "Could not load your messages.",
+    "retry": "Try again",
+    "alertTitle": "{name} needs a person",
+    "igComment": "Answer this comment in the Instagram app."
   }
 }

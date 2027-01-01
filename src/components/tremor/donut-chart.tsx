@@ -15,6 +15,7 @@
 
 "use client"
 
+import Link from "next/link"
 import React from "react"
 import {
   Cell,
@@ -160,12 +161,15 @@ export function DonutChartLegend({
   index = "name",
   colors = AvailableChartColors,
   valueFormatter = (value: number) => value.toString(),
+  hrefs,
 }: {
   data: DonutChartDatum[]
   category?: string
   index?: string
   colors?: AvailableChartColorsKeys[]
   valueFormatter?: (value: number) => string
+  /** One link per row, in the order of `data`. */
+  hrefs?: string[]
 }) {
   return (
     <ul className="flex flex-col gap-1.5">
@@ -174,7 +178,13 @@ export function DonutChartLegend({
         return (
           <li key={String(d[index])} className="flex items-center gap-2 text-sm">
             <span className={cx("size-2.5 shrink-0 rounded-full", getColorClassName(color, "bg"))} />
-            <span className="flex-1 truncate text-muted-foreground">{d[index]}</span>
+            {hrefs?.[i] ? (
+              <Link href={hrefs[i]} className="flex-1 truncate text-muted-foreground hover:text-foreground hover:underline">
+                {d[index]}
+              </Link>
+            ) : (
+              <span className="flex-1 truncate text-muted-foreground">{d[index]}</span>
+            )}
             <span className="font-medium text-foreground tabular-nums">
               {valueFormatter(Number(d[category]) || 0)}
             </span>

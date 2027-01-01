@@ -1,6 +1,6 @@
 import { isAiPaused } from '@/lib/ai-controls/controls'
 import { timingSafeEqual } from 'node:crypto'
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { scanNurtureCandidates, type NurtureCandidate } from '@/lib/nurture/scan'
 import { generateNudgeMessage } from '@/lib/nurture/generate'
@@ -18,6 +18,15 @@ import { resolveMissingCampaigns } from '@/lib/leads/campaigns'
 import { runOwnerDailySummaries } from '@/lib/owner-alerts/summary'
 import { syncDuePages } from '@/lib/facebook-leads/sync'
 
+// One run at a time. A run that somehow hangs stops blocking after this long.
+const MAX_RUN_MS = 15 * 60 * 1000
+let runningSince: number | null = null
+
+/**
+ * Answers at once and works in the background. A run can take longer than the 30 seconds
+ * cron-job.org waits, and it switches a job off after repeated timeouts: that is how all
+ * follow-ups, reminders and summaries stopped on 26 December 2026.
+ */
 export async function GET(request: Request) {
     const expected = process.env.NURTURE_CRON_SECRET
     if (!expected) return NextResponse.json({ error: 'cron not configured' }, { status: 503 })
@@ -28,6 +37,25 @@ export async function GET(request: Request) {
           return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    if (runningSince !== null && Date.now() - runningSince < MAX_RUN_MS) {
+          return NextResponse.json({ started: false, reason: 'already running' })
+    }
+    const startedAt = Date.now()
+    runningSince = startedAt
+    after(async () => {
+          try {
+                  const result = await run()
+                  console.log(`[nurture cron] done in ${Math.round((Date.now() - startedAt) / 1000)}s`, JSON.stringify(result))
+          } catch (err) {
+                  console.error('[nurture cron] run failed:', err instanceof Error ? err.message : err)
+          } finally {
+                  if (runningSince === startedAt) runningSince = null
+          }
+    })
+    return NextResponse.json({ started: true }, { status: 202 })
+}
+
+async function run() {
   const db = supabaseAdmin()
     const instagramApi = createInstagram()
 
@@ -162,7 +190,7 @@ export async function GET(request: Request) {
     console.error('[leads] campaign look-up failed:', err instanceof Error ? err.message : err)
     return null
   })
-  return NextResponse.json({ ...summary, reminders, callbacks, ownerSummaries, leadAdsSync, campaigns })
+  return { ...summary, reminders, callbacks, ownerSummaries, leadAdsSync, campaigns }
 }
 
 async function sendNudge(

@@ -80,25 +80,29 @@ export function LeadCharts({
   const colors = (totals?.platforms ?? []).map((p) => CHANNEL_COLOR[p.channel] ?? 'gray')
   const steps = totals
     ? [
-        { id: 'leads', value: totals.leads },
-        { id: 'qualified', value: totals.qualified },
-        { id: 'booked', value: totals.booked },
-        { id: 'won', value: totals.won },
+        { id: 'leads', href: `/leads?days=${range}`, value: totals.leads },
+        { id: 'qualified', href: `/leads?days=${range}`, value: totals.qualified },
+        { id: 'booked', href: '/appointments', value: totals.booked },
+        { id: 'won', href: '/funnel', value: totals.won },
       ]
     : []
   const figures = [
-    { id: 'totalLeads', value: totals ? format.number(totals.leads) : '—' },
-    { id: 'prospects', value: format.number(pipeline.prospects) },
-    { id: 'openAmount', value: formatCurrency(pipeline.value, currency) },
-    { id: 'wonAmount', value: totals ? formatCurrency(totals.wonValue, currency) : '—' },
+    { id: 'totalLeads', href: '/leads', value: totals ? format.number(totals.leads) : '—' },
+    { id: 'prospects', href: '/pipelines', value: format.number(pipeline.prospects) },
+    { id: 'openAmount', href: pipeline.value === 0 && pipeline.prospects > 0 ? '/pipelines?show=no_amount' : '/pipelines', value: formatCurrency(pipeline.value, currency) },
+    { id: 'wonAmount', href: '/funnel', value: totals ? formatCurrency(totals.wonValue, currency) : '—' },
   ]
 
   return (
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {figures.map((f) => (
-          <div key={f.id} className="rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10">
-            <dt className="text-sm text-muted-foreground">{t(f.id)}</dt>
+          <div key={f.id} className="relative rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10 transition-colors hover:bg-muted/50">
+            <dt className="text-sm text-muted-foreground">
+              <Link href={f.href} className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">
+                {t(f.id)}
+              </Link>
+            </dt>
             <dd className="mt-1 text-2xl font-semibold text-foreground tabular-nums">{f.value}</dd>
           </div>
         ))}
@@ -128,6 +132,7 @@ export function LeadCharts({
                 <DonutChartLegend
                   data={platforms}
                   colors={colors}
+                  hrefs={(totals?.platforms ?? []).map((p) => `/leads?channel=${p.channel}&days=${range}`)}
                   valueFormatter={(v) =>
                     `${format.number(v)} · ${format.number(v / totals.leads, { style: 'percent', maximumFractionDigits: 0 })}`
                   }
@@ -152,7 +157,9 @@ export function LeadCharts({
                   return (
                     <li key={s.id}>
                       <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="text-foreground">{t(`journey.${s.id}`)}</span>
+                        <Link href={s.href} className="text-foreground hover:underline">
+                          {t(`journey.${s.id}`)}
+                        </Link>
                         <span className="font-medium text-foreground tabular-nums">
                           {format.number(s.value)}{' '}
                           <span className="text-xs font-normal text-muted-foreground">

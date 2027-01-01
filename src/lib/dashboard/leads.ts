@@ -44,7 +44,7 @@ export function pipelineTotals(stages: PipelineStageStat[]): { prospects: number
   )
 }
 
-export type NextStepId = 'questions' | 'waiting' | 'closing' | 'failed' | 'idle' | 'noValue' | 'unassigned'
+export type NextStepId = 'questions' | 'needsPerson' | 'closing' | 'failed' | 'idle' | 'noValue' | 'unassigned'
 
 export interface NextStep {
   id: NextStepId
@@ -53,17 +53,20 @@ export interface NextStep {
 }
 
 /** What the business owner should do now, most urgent first. Empty when all is done. */
-export function nextSteps(data: DashboardOverview, openQuestions: number): NextStep[] {
+export function nextSteps(data: DashboardOverview, openQuestions: number, needsPerson: number): NextStep[] {
   const a = data.attention
   const { prospects, value } = pipelineTotals(data.pipeline.stages)
   const idle = data.pipeline.stats.reduce((sum, s) => sum + s.idleDeals, 0)
+  const mostIdle = [...data.pipeline.stats].sort((a, b) => b.idleDeals - a.idleDeals)[0]?.pipelineId
+  const fullest = [...data.pipeline.stages].sort((a, b) => b.dealCount - a.dealCount)[0]?.pipelineId
+  const firstFailed = a.failedMessages?.[0]?.conversationId
   const steps: NextStep[] = [
+    { id: 'needsPerson', count: needsPerson, href: '/messages?filter=needs_person' },
     { id: 'closing', count: a.windowsClosing, href: '/inbox?filter=expiring' },
     { id: 'questions', count: openQuestions, href: '/knowledge-gaps' },
-    { id: 'waiting', count: a.waiting, href: '/inbox?filter=waiting' },
-    { id: 'failed', count: a.failed, href: '/inbox' },
-    { id: 'idle', count: idle, href: '/pipelines' },
-    { id: 'noValue', count: value === 0 ? prospects : 0, href: '/pipelines' },
+    { id: 'failed', count: a.failed, href: firstFailed ? `/inbox?c=${firstFailed}` : '/inbox' },
+    { id: 'idle', count: idle, href: `/pipelines?show=idle&pipeline=${mostIdle ?? ''}` },
+    { id: 'noValue', count: value === 0 ? prospects : 0, href: `/pipelines?show=no_amount&pipeline=${fullest ?? ''}` },
     { id: 'unassigned', count: a.unassigned, href: '/inbox?filter=unassigned' },
   ]
   return steps.filter((s) => s.count > 0)

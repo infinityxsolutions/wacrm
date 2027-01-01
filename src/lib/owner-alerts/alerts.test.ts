@@ -155,7 +155,7 @@ describe('ownerAlertTemplatePayloads', () => {
   const payloads = ownerAlertTemplatePayloads('https://growthxai.example.com/')
 
   it('defines one utility template per alert', () => {
-    expect(payloads.map((p) => p.name).sort()).toEqual(Object.values(OWNER_ALERT_TEMPLATES).sort())
+    expect(payloads.map((p) => p.name).sort()).toEqual([...Object.values(OWNER_ALERT_TEMPLATES), 'owner_daily_report'].sort())
     expect(payloads.every((p) => p.category === 'Utility')).toBe(true)
   })
 

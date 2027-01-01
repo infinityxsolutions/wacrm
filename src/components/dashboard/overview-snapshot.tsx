@@ -114,6 +114,7 @@ export function OverviewSnapshot({
                 <DonutChartLegend
                   data={stageData}
                   colors={STAGE_COLORS}
+                  hrefs={stages.map((s) => `/pipelines?pipeline=${s.pipelineId}`)}
                   valueFormatter={(v) => format.number(v)}
                 />
                 <p className="text-sm text-muted-foreground">

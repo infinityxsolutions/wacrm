@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Loader2, Send, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,8 +26,18 @@ interface MessageRow {
 // matching the scope note in migration 078. Not the full Instagram-
 // style inbox (no AI draft review, no lead capture, no analytics).
 export default function MessengerPage() {
+  return (
+    <Suspense fallback={null}>
+      <MessengerInbox />
+    </Suspense>
+  );
+}
+
+function MessengerInbox() {
+  // /messenger?c=<id> opens that chat (links from All messages).
+  const linked = useSearchParams().get('c');
   const [conversations, setConversations] = useState<ConversationRow[] | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(linked);
   const [messages, setMessages] = useState<MessageRow[] | null>(null);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);

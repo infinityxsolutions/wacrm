@@ -12,6 +12,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { localDay, safeTimezone, summaryDue, type OwnerAlert } from './alerts'
+import { loadDailyReport } from '@/lib/reports/daily'
+import { reportTemplateValues } from '@/lib/reports/format'
 import { sendOwnerAlert, type OwnerAlertDeps } from './send'
 
 export interface DailySummaryCounts {
@@ -60,7 +62,14 @@ export async function runOwnerDailySummaries(deps: OwnerAlertDeps, now: Date = n
         const counts = await countDay(db, accountId, dayStart, now)
         if (counts.newLeads + counts.replied + counts.booked + counts.waiting === 0) continue
 
-        const alert: OwnerAlert = { event: 'daily_summary', localDate, ...counts }
+        // Ad spend is an extra: without it the plain summary still goes out.
+        const report = await loadDailyReport(db, accountId, now)
+          .then(reportTemplateValues)
+          .catch((err) => {
+            console.error('[owner-alerts] daily report failed:', err instanceof Error ? err.message : err)
+            return undefined
+          })
+        const alert: OwnerAlert = { event: 'daily_summary', localDate, ...counts, report }
         const result = await sendOwnerAlert(deps, accountId, alert)
         out.sent += result.sent
       } catch (err) {

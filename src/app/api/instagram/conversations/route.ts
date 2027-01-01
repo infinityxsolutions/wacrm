@@ -13,7 +13,7 @@ export async function GET() {
       .select('id, ig_sender_id, sender_username, last_message_at, last_message_preview, last_inbound_at, ai_disabled, ai_handoff_summary')
       .eq('account_id', accountId)
       .order('last_message_at', { ascending: false })
-      .limit(100)
+      .limit(300)
     if (error) {
       console.error('[instagram/conversations GET] error:', error)
       return NextResponse.json({ error: t('instagram.errors.loadFailed') }, { status: 500 })

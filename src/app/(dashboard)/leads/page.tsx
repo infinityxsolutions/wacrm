@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -26,17 +27,28 @@ const SELECT_CLASS = 'h-9 max-w-full rounded-md border border-border bg-backgrou
 
 const chatHref = (l: Lead) =>
   l.kind === 'instagram'
-    ? '/instagram'
+    ? `/instagram?c=${l.conversation_id ?? l.id}`
     : l.kind === 'messenger'
-      ? '/messenger'
+      ? `/messenger?c=${l.conversation_id ?? l.id}`
       : l.conversation_id
         ? `/inbox?c=${l.conversation_id}`
         : null;
 
 export default function LeadsPage() {
+  return (
+    <Suspense fallback={null}>
+      <Leads />
+    </Suspense>
+  );
+}
+
+function Leads() {
+  // The dashboard links here with ?channel= and ?days=.
+  const params = useSearchParams();
+  const linkedDays = Number(params.get('days'));
   const t = useTranslations('LeadsUi');
-  const [days, setDays] = useState<number>(30);
-  const [channel, setChannel] = useState('');
+  const [days, setDays] = useState<number>((RANGES as readonly number[]).includes(linkedDays) ? linkedDays : 30);
+  const [channel, setChannel] = useState(params.get('channel') ?? '');
   const [campaign, setCampaign] = useState(ANY);
   const [tag, setTag] = useState('');
   const [typed, setTyped] = useState('');

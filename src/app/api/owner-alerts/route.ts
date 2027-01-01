@@ -3,6 +3,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { assertWritable, getEntitlements } from '@/lib/billing/entitlements'
 import { getT } from '@/lib/i18n/translate'
 import {
+  DAILY_REPORT_TEMPLATE,
   MAX_OWNER_ALERT_RECIPIENTS,
   OWNER_ALERT_LANGUAGE,
   OWNER_ALERT_TEMPLATES,
@@ -23,7 +24,7 @@ const RECIPIENT_COLUMNS = 'id, name, phone, events, enabled, created_at'
 export async function GET() {
   try {
     const { supabase, accountId } = await requireRole('admin')
-    const templateNames = Object.values(OWNER_ALERT_TEMPLATES)
+    const templateNames = [...Object.values(OWNER_ALERT_TEMPLATES), DAILY_REPORT_TEMPLATE]
     const [recipients, templates, recent, replies] = await Promise.all([
       supabase.from('owner_alert_recipients').select(RECIPIENT_COLUMNS).eq('account_id', accountId).order('created_at', { ascending: true }),
       supabase.from('message_templates').select('name, language, status').eq('account_id', accountId).in('name', templateNames),

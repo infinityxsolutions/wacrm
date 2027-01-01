@@ -25,6 +25,7 @@ import { AttentionRow } from '@/components/dashboard/attention-row'
 import { CallsDueCard } from '@/components/dashboard/calls-due-card'
 import { CampaignsCard } from '@/components/dashboard/campaigns-card'
 import { ConversationsHero } from '@/components/dashboard/conversations-hero'
+import { DailyReportCard } from '@/components/dashboard/daily-report-card'
 import { KpiRow } from '@/components/dashboard/kpi-row'
 import { LeadCharts } from '@/components/dashboard/lead-charts'
 import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
@@ -162,6 +163,7 @@ function DashboardPageInner() {
         <>
           {/* What to do now, then how many leads came from where. */}
           <NextStepsCard data={data} />
+          <DailyReportCard refreshKey={data?.generatedAt} />
           <LeadCharts data={data} range={range} currency={defaultCurrency} />
 
           <ConversationsHero data={data} />

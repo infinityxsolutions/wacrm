@@ -105,11 +105,12 @@ export async function listLeads(
 
 export async function summarizeLeads(db: SupabaseClient, accountId: string, days: number): Promise<LeadGroup[]> {
   const { since, until } = reportWindow(days)
-  const { data, error } = await db.rpc('lead_summary', {
-    p_account_id: accountId,
-    p_since: since.toISOString(),
-    p_until: until.toISOString(),
-  })
+  return summarizeRange(db, accountId, since.toISOString(), until.toISOString())
+}
+
+/** The same counts for any period, `until` not included. */
+export async function summarizeRange(db: SupabaseClient, accountId: string, since: string, until: string): Promise<LeadGroup[]> {
+  const { data, error } = await db.rpc('lead_summary', { p_account_id: accountId, p_since: since, p_until: until })
   if (error) throw error
   return ((data ?? []) as (Omit<LeadGroup, 'wonValue'> & { won_value: number | string })[]).map((r) => ({
     channel: r.channel,

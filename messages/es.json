@@ -65,7 +65,9 @@
     "captureLeads": "Leads web y Google",
     "callbacks": "Llamadas con IA",
     "aiControl": "Control de la IA",
-    "leads": "Todos los leads"
+    "leads": "Todos los leads",
+    "allMessages": "Todos los mensajes",
+    "needsPerson": "{count, plural, =1 {1 chat necesita} other {# chats necesitan}} a una persona"
   },
   "Header": {
     "dashboard": "Panel",
@@ -424,10 +426,6 @@
           "title": "{count, plural, =1 {1 pregunta} other {# preguntas}} por responder",
           "how": "Tus respuestas se guardan y la IA las usa con el próximo cliente."
         },
-        "waiting": {
-          "title": "{count, plural, =1 {1 cliente espera} other {# clientes esperan}} respuesta",
-          "how": "Abre cada chat y responde, empezando por el que más espera."
-        },
         "failed": {
           "title": "{count, plural, =1 {1 mensaje no llegó} other {# mensajes no llegaron}} al cliente",
           "how": "Abre el chat, revisa el motivo y vuelve a enviarlo."
@@ -443,7 +441,31 @@
         "unassigned": {
           "title": "{count, plural, =1 {1 chat no tiene} other {# chats no tienen}} responsable",
           "how": "Asigna cada chat a alguien de tu equipo."
+        },
+        "needsPerson": {
+          "title": "{count, plural, =1 {1 chat necesita} other {# chats necesitan}} a una persona",
+          "how": "En WhatsApp, Instagram, Messenger o un comentario. Abre cada uno y responde."
         }
+      },
+      "report": {
+        "title": "Informe diario",
+        "today": "Hoy hasta ahora",
+        "yesterday": "Ayer",
+        "total": "Total desde el {date}",
+        "spend": "Importe gastado",
+        "leads": "Leads nuevos",
+        "withPhone": "Con número de teléfono",
+        "messages": "Mensajes recibidos",
+        "cost": "Coste por lead",
+        "booked": "Citas reservadas",
+        "how": "El coste por lead es el importe gastado dividido entre todos los leads nuevos.",
+        "adAccount": "Gasto publicitario de {names}",
+        "no_token": "Conecta tus anuncios de Meta para ver el gasto y el coste por lead.",
+        "no_permission": "El token de Meta guardado no puede leer anuncios. Pega uno con el permiso ads_read.",
+        "no_ads": "Ningún anuncio ha traído un lead todavía, así que no hay cuenta publicitaria que leer.",
+        "failed": "Meta no envió el gasto publicitario. Se volverá a intentar.",
+        "connect": "Conectar anuncios de Meta",
+        "whatsapp": "Ajustes del informe por WhatsApp"
       }
     }
   },
@@ -953,6 +975,13 @@
         "proposalSent": "Propuesta enviada",
         "negotiation": "Negociación",
         "won": "Ganado"
+      },
+      "show": {
+        "idle": "{count, plural, =1 {1 prospecto} other {# prospectos}} sin actividad desde hace más de 7 días.",
+        "idle_how": "Llámalos y mueve cada uno a la etapa correcta.",
+        "no_amount": "{count, plural, =1 {1 prospecto} other {# prospectos}} sin importe.",
+        "no_amount_how": "Haz clic en una tarjeta y añade el importe previsto.",
+        "all": "Ver todos los prospectos"
       }
     },
     "board": {
@@ -4606,5 +4635,48 @@
       "google_lead_form": "Formulario de Google",
       "unknown": "Sin registrar"
     }
+  },
+  "AllMessages": {
+    "title": "Todos los mensajes",
+    "subtitle": "WhatsApp, Instagram, Messenger y comentarios de los últimos 30 días, en un solo lugar.",
+    "show": "Mostrar",
+    "platform": "Plataforma",
+    "filter": {
+      "needs_person": "Necesita una persona",
+      "waiting": "La IA responde",
+      "all": "Todos"
+    },
+    "channel": {
+      "every": "Todos",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger",
+      "facebook_comment": "Comentario de Facebook",
+      "comments": "Comentarios"
+    },
+    "comment": "Comentario",
+    "reason": {
+      "handed_off": "Derivado por la IA",
+      "ai_off": "IA desactivada en este chat",
+      "no_reply": "Sin respuesta aún"
+    },
+    "aiReplying": "La IA responde",
+    "unnamed": "Cliente desconocido",
+    "noText": "Sin texto. Abre el chat para verlo.",
+    "late": "El tiempo de respuesta gratuita terminó. Llama si tienes su número.",
+    "lateWhatsapp": "Tiene más de 24 horas. Puedes enviar una plantilla aprobada.",
+    "done": "Listo",
+    "doneHint": "No necesita respuesta. Vuelve si escribe de nuevo.",
+    "doneFailed": "No se pudo marcar como listo. Inténtalo de nuevo.",
+    "reply": "Responder",
+    "open": "Abrir",
+    "emptyNeeds": "Nadie espera a tu equipo",
+    "empty": "No hay mensajes aquí",
+    "emptyHint": "Los chats nuevos aparecen aquí solos.",
+    "loading": "Cargando mensajes",
+    "loadFailed": "No se pudieron cargar tus mensajes.",
+    "retry": "Reintentar",
+    "alertTitle": "{name} necesita a una persona",
+    "igComment": "Responde a este comentario en la app de Instagram."
   }
 }

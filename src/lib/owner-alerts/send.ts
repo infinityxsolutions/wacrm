@@ -26,8 +26,10 @@ import type { MessageTemplate } from '@/types'
 import {
   OWNER_ALERT_LANGUAGE,
   OWNER_ALERT_TEMPLATES,
+  DAILY_REPORT_TEMPLATE,
   alertContactId,
   buildAlertParams,
+  buildReportParams,
   dedupeKey,
   type OwnerAlert,
   type OwnerAlertEvent,
@@ -122,10 +124,20 @@ async function sendOwnerAlertInner(
   if (!cfg?.phone_number_id || !cfg.access_token) return { ...EMPTY, reason: 'whatsapp_not_configured' }
 
   // 3. The approved template for this kind of alert.
-  const templateName = OWNER_ALERT_TEMPLATES[alert.event]
-  const resolved = await resolveTemplateRow(db, accountId, templateName, OWNER_ALERT_LANGUAGE)
-  const template = resolved.row as MessageTemplate | null
-  const approved = !!template && (template.status ?? '').toUpperCase() === 'APPROVED'
+  const isApproved = (row: MessageTemplate | null) => !!row && (row.status ?? '').toUpperCase() === 'APPROVED'
+  let templateName = OWNER_ALERT_TEMPLATES[alert.event]
+  let template: MessageTemplate | null = null
+  let asReport = false
+  if (alert.event === 'daily_summary' && alert.report) {
+    const report = (await resolveTemplateRow(db, accountId, DAILY_REPORT_TEMPLATE, OWNER_ALERT_LANGUAGE)).row as MessageTemplate | null
+    if (isApproved(report)) {
+      templateName = DAILY_REPORT_TEMPLATE
+      template = report
+      asReport = true
+    }
+  }
+  if (!template) template = (await resolveTemplateRow(db, accountId, templateName, OWNER_ALERT_LANGUAGE)).row as MessageTemplate | null
+  const approved = isApproved(template)
 
   // 4. What the template says.
   const contactId = alertContactId(alert)
@@ -138,7 +150,7 @@ async function sendOwnerAlertInner(
         : Promise.resolve(alert.event === 'new_lead' && alert.leadName ? { name: alert.leadName, phone: null } : null),
     contactId ? resolveConversationId(db, accountId, contactId, alert) : Promise.resolve(null),
   ])
-  const params = buildAlertParams(
+  const params = (asReport ? buildReportParams(alert, businessName) : null) ?? buildAlertParams(
     alert,
     { businessName, contactName: contact?.name ?? null, contactPhone: contact?.phone ?? null },
     conversationId,
@@ -188,7 +200,7 @@ async function sendOwnerAlertInner(
         accessToken,
         to: recipient.phone,
         templateName,
-        language: template!.language || resolved.language,
+        language: template!.language || (template?.language ?? OWNER_ALERT_LANGUAGE),
         template: template!,
         messageParams: {
           body: params.body,
