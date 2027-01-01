@@ -366,10 +366,11 @@
         "outgoing": "Salientes",
         "messages": "mensajes",
         "pipelineTitle": "Mezcla de pipeline",
-        "pipelineDescription": "Valor de negocios abiertos por etapa",
+        "pipelineDescription": "Prospectos abiertos por etapa",
         "pipelineEmpty": "No hay negocios abiertos",
         "pipelineEmptyHint": "Los negocios aparecerán aquí al añadirlos a un pipeline.",
-        "openValue": "valor abierto"
+        "openValue": "Importe abierto",
+        "prospects": "prospectos"
       },
       "reengage": {
         "button": "Reactivar leads estancados",
@@ -389,6 +390,60 @@
         "resultFailedSuffix": ", {failed} fallaron",
         "loadFailed": "No se pudieron cargar las conversaciones estancadas",
         "sendFailed": "No se pudo enviar — {error}"
+      },
+      "leads": {
+        "totalLeads": "Leads totales",
+        "prospects": "Prospectos en el embudo",
+        "openAmount": "Importe abierto",
+        "wonAmount": "Importe ganado",
+        "platformTitle": "Leads por plataforma",
+        "platformDescription": "De dónde vinieron tus leads en este período",
+        "seeAll": "Todos los leads",
+        "unit": "leads",
+        "empty": "Aún no hay leads",
+        "emptyHint": "Los leads aparecen aquí cuando te escriben o rellenan un formulario.",
+        "loadFailed": "No se pudieron cargar tus leads. Actualiza la página para reintentar.",
+        "journeyTitle": "Del lead a la venta",
+        "journeyDescription": "Hasta dónde llegaron los leads de este período",
+        "journey": {
+          "leads": "Leads",
+          "qualified": "Cualificados",
+          "booked": "Con cita",
+          "won": "Ganados"
+        }
+      },
+      "nextSteps": {
+        "title": "Qué hacer ahora",
+        "description": "Empieza por el primero",
+        "allDone": "Todo listo. No hay nada pendiente ahora mismo.",
+        "closing": {
+          "title": "{count, plural, =1 {1 ventana de respuesta gratuita se está} other {# ventanas de respuesta gratuita se están}} cerrando",
+          "how": "Responde en menos de 2 horas. Después necesitarás una plantilla aprobada."
+        },
+        "questions": {
+          "title": "{count, plural, =1 {1 pregunta} other {# preguntas}} por responder",
+          "how": "Tus respuestas se guardan y la IA las usa con el próximo cliente."
+        },
+        "waiting": {
+          "title": "{count, plural, =1 {1 cliente espera} other {# clientes esperan}} respuesta",
+          "how": "Abre cada chat y responde, empezando por el que más espera."
+        },
+        "failed": {
+          "title": "{count, plural, =1 {1 mensaje no llegó} other {# mensajes no llegaron}} al cliente",
+          "how": "Abre el chat, revisa el motivo y vuelve a enviarlo."
+        },
+        "idle": {
+          "title": "{count, plural, =1 {1 prospecto lleva} other {# prospectos llevan}} más de 7 días sin actividad",
+          "how": "Llámalos y muévelos a la etapa correcta."
+        },
+        "noValue": {
+          "title": "{count, plural, =1 {1 prospecto no tiene} other {# prospectos no tienen}} importe",
+          "how": "Añade el importe previsto para ver cuánto vale tu embudo."
+        },
+        "unassigned": {
+          "title": "{count, plural, =1 {1 chat no tiene} other {# chats no tienen}} responsable",
+          "how": "Asigna cada chat a alguien de tu equipo."
+        }
       }
     }
   },

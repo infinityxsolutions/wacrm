@@ -3,6 +3,7 @@
 import { GitBranch, MessageSquare } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
+import type { AvailableChartColorsKeys } from '@/components/tremor/chart-colors'
 import { DonutChart, DonutChartLegend } from '@/components/tremor/donut-chart'
 import {
   Card,
@@ -12,9 +13,12 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { formatCurrency } from '@/lib/currency'
+import { pipelineTotals } from '@/lib/dashboard/leads'
 import type { DashboardOverview } from '@/lib/dashboard/overview'
 import { EmptyState } from './empty-state'
 import { Skeleton } from './skeleton'
+
+const STAGE_COLORS: AvailableChartColorsKeys[] = ['blue', 'cyan', 'violet', 'amber', 'pink', 'lime', 'emerald', 'gray']
 
 // The "first thing you see" row of the dashboard — two donuts, picture
 // first, numbers second. Everything below this (KPI tiles, bar charts,
@@ -48,8 +52,15 @@ export function OverviewSnapshot({
     { name: t('outgoing'), value: totalOut },
   ]
 
-  const stages = data.pipeline.stages.filter((s) => s.totalValue > 0)
-  const stageData = stages.map((s) => ({ name: s.name, value: s.totalValue }))
+  // By number of prospects, not by amount: most deals start with no amount,
+  // and a full pipeline must not look empty.
+  const stages = data.pipeline.stages.filter((s) => s.dealCount > 0)
+  const manyPipelines = new Set(stages.map((s) => s.pipelineId)).size > 1
+  const pipelineName = new Map(data.pipeline.pipelines.map((p) => [p.id, p.name]))
+  const stageData = stages.map((s) => ({
+    name: manyPipelines ? `${pipelineName.get(s.pipelineId) ?? ''} · ${s.name}` : s.name,
+    value: s.dealCount,
+  }))
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -62,7 +73,7 @@ export function OverviewSnapshot({
           {totalIn + totalOut === 0 ? (
             <EmptyState icon={MessageSquare} title={t('mixEmpty')} hint={t('mixEmptyHint')} />
           ) : (
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center gap-6">
               <div className="h-[180px] w-[180px] shrink-0">
                 <DonutChart
                   data={mixData}
@@ -90,20 +101,28 @@ export function OverviewSnapshot({
           {stageData.length === 0 ? (
             <EmptyState icon={GitBranch} title={t('pipelineEmpty')} hint={t('pipelineEmptyHint')} />
           ) : (
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center gap-6">
               <div className="h-[180px] w-[180px] shrink-0">
                 <DonutChart
                   data={stageData}
-                  colors={['teal', 'violet', 'amber', 'cyan', 'fuchsia', 'lime']}
-                  valueFormatter={(v) => formatCurrency(v, currency)}
-                  label={t('openValue')}
+                  colors={STAGE_COLORS}
+                  valueFormatter={(v) => format.number(v)}
+                  label={t('prospects')}
                 />
               </div>
-              <DonutChartLegend
-                data={stageData}
-                colors={['teal', 'violet', 'amber', 'cyan', 'fuchsia', 'lime']}
-                valueFormatter={(v) => formatCurrency(v, currency)}
-              />
+              <div className="min-w-0 space-y-3">
+                <DonutChartLegend
+                  data={stageData}
+                  colors={STAGE_COLORS}
+                  valueFormatter={(v) => format.number(v)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  {t('openValue')}{' '}
+                  <b className="font-semibold text-foreground tabular-nums">
+                    {formatCurrency(pipelineTotals(stages).value, currency)}
+                  </b>
+                </p>
+              </div>
             </div>
           )}
         </CardContent>

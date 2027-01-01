@@ -366,10 +366,11 @@
         "outgoing": "Enviadas",
         "messages": "mensagens",
         "pipelineTitle": "Mix de pipeline",
-        "pipelineDescription": "Valor de negócios abertos por etapa",
+        "pipelineDescription": "Prospects abertos por etapa",
         "pipelineEmpty": "Nenhum negócio aberto",
         "pipelineEmptyHint": "Os negócios aparecem aqui ao serem adicionados a um pipeline.",
-        "openValue": "valor aberto"
+        "openValue": "Valor em aberto",
+        "prospects": "prospects"
       },
       "reengage": {
         "button": "Reengajar leads travados",
@@ -389,6 +390,60 @@
         "resultFailedSuffix": ", {failed} falharam",
         "loadFailed": "Não foi possível carregar as conversas travadas",
         "sendFailed": "Não foi possível enviar — {error}"
+      },
+      "leads": {
+        "totalLeads": "Total de leads",
+        "prospects": "Prospects no funil",
+        "openAmount": "Valor em aberto",
+        "wonAmount": "Valor ganho",
+        "platformTitle": "Leads por plataforma",
+        "platformDescription": "De onde vieram seus leads neste período",
+        "seeAll": "Todos os leads",
+        "unit": "leads",
+        "empty": "Ainda não há leads",
+        "emptyHint": "Os leads aparecem aqui quando alguém escreve ou preenche um formulário.",
+        "loadFailed": "Não foi possível carregar seus leads. Atualize a página para tentar de novo.",
+        "journeyTitle": "Do lead à venda",
+        "journeyDescription": "Até onde chegaram os leads deste período",
+        "journey": {
+          "leads": "Leads",
+          "qualified": "Qualificados",
+          "booked": "Agendados",
+          "won": "Ganhos"
+        }
+      },
+      "nextSteps": {
+        "title": "O que fazer agora",
+        "description": "Comece pelo primeiro",
+        "allDone": "Tudo pronto. Nada precisa de você agora.",
+        "closing": {
+          "title": "{count, plural, =1 {1 janela de resposta gratuita está} other {# janelas de resposta gratuita estão}} fechando",
+          "how": "Responda em até 2 horas. Depois disso, será preciso um modelo aprovado."
+        },
+        "questions": {
+          "title": "{count, plural, =1 {1 pergunta} other {# perguntas}} para você responder",
+          "how": "Suas respostas ficam salvas e a IA as usa com o próximo cliente."
+        },
+        "waiting": {
+          "title": "{count, plural, =1 {1 cliente aguarda} other {# clientes aguardam}} resposta",
+          "how": "Abra cada conversa e responda, começando por quem espera há mais tempo."
+        },
+        "failed": {
+          "title": "{count, plural, =1 {1 mensagem não chegou} other {# mensagens não chegaram}} ao cliente",
+          "how": "Abra a conversa, veja o motivo e envie de novo."
+        },
+        "idle": {
+          "title": "{count, plural, =1 {1 prospect está} other {# prospects estão}} sem atividade há mais de 7 dias",
+          "how": "Ligue para eles e mova-os para a etapa certa."
+        },
+        "noValue": {
+          "title": "{count, plural, =1 {1 prospect está} other {# prospects estão}} sem valor",
+          "how": "Informe o valor esperado para ver quanto vale seu funil."
+        },
+        "unassigned": {
+          "title": "{count, plural, =1 {1 conversa está} other {# conversas estão}} sem responsável",
+          "how": "Atribua cada conversa a alguém da equipe."
+        }
       }
     }
   },

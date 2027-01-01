@@ -26,7 +26,9 @@ import { CallsDueCard } from '@/components/dashboard/calls-due-card'
 import { CampaignsCard } from '@/components/dashboard/campaigns-card'
 import { ConversationsHero } from '@/components/dashboard/conversations-hero'
 import { KpiRow } from '@/components/dashboard/kpi-row'
+import { LeadCharts } from '@/components/dashboard/lead-charts'
 import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
+import { NextStepsCard } from '@/components/dashboard/next-steps-card'
 import { OverviewHeader } from '@/components/dashboard/overview-header'
 import { OverviewSnapshot } from '@/components/dashboard/overview-snapshot'
 import { PipelineCard } from '@/components/dashboard/pipeline-card'
@@ -158,8 +160,10 @@ function DashboardPageInner() {
         <SetupChecklist setup={data.setup} />
       ) : (
         <>
-          {/* Conversations started is the headline number — it leads
-              the page, above even the picture-first donuts below. */}
+          {/* What to do now, then how many leads came from where. */}
+          <NextStepsCard data={data} />
+          <LeadCharts data={data} range={range} currency={defaultCurrency} />
+
           <ConversationsHero data={data} />
 
           {/* Pictures first: pipeline + message-mix donuts lead the page.

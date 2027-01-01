@@ -366,10 +366,11 @@
         "outgoing": "Outgoing",
         "messages": "messages",
         "pipelineTitle": "Pipeline mix",
-        "pipelineDescription": "Open deal value by stage",
+        "pipelineDescription": "Open prospects by stage",
         "pipelineEmpty": "No open deals",
         "pipelineEmptyHint": "Deals show up here once added to a pipeline.",
-        "openValue": "open value"
+        "openValue": "Open amount",
+        "prospects": "prospects"
       },
       "reengage": {
         "button": "Re-engage stuck leads",
@@ -389,6 +390,60 @@
         "resultFailedSuffix": ", {failed} failed",
         "loadFailed": "Couldn't load stuck conversations",
         "sendFailed": "Couldn't send — {error}"
+      },
+      "leads": {
+        "totalLeads": "Total leads",
+        "prospects": "Prospects in pipeline",
+        "openAmount": "Open amount",
+        "wonAmount": "Won amount",
+        "platformTitle": "Leads by platform",
+        "platformDescription": "Where your leads came from, this period",
+        "seeAll": "All leads",
+        "unit": "leads",
+        "empty": "No leads yet",
+        "emptyHint": "Leads show up here as people write to you or fill in a form.",
+        "loadFailed": "Could not load your leads. Refresh the page to try again.",
+        "journeyTitle": "From lead to sale",
+        "journeyDescription": "How far this period's leads got",
+        "journey": {
+          "leads": "Leads",
+          "qualified": "Qualified",
+          "booked": "Booked",
+          "won": "Won"
+        }
+      },
+      "nextSteps": {
+        "title": "What to do next",
+        "description": "Work through these from the top",
+        "allDone": "All done. Nothing needs you right now.",
+        "closing": {
+          "title": "{count, plural, =1 {1 free reply window is} other {# free reply windows are}} closing",
+          "how": "Reply within 2 hours. After that you need an approved template."
+        },
+        "questions": {
+          "title": "{count, plural, =1 {1 question} other {# questions}} for you to answer",
+          "how": "Your answers are saved, and the AI uses them with the next customer."
+        },
+        "waiting": {
+          "title": "{count, plural, =1 {1 customer is} other {# customers are}} waiting for a reply",
+          "how": "Open each chat and reply, longest wait first."
+        },
+        "failed": {
+          "title": "{count, plural, =1 {1 message} other {# messages}} did not reach the customer",
+          "how": "Open the chat, check the reason and send again."
+        },
+        "idle": {
+          "title": "{count, plural, =1 {1 prospect has} other {# prospects have}} gone quiet for 7+ days",
+          "how": "Call them, then move them to the right stage."
+        },
+        "noValue": {
+          "title": "{count, plural, =1 {1 prospect has} other {# prospects have}} no amount",
+          "how": "Add the expected amount to see what your pipeline is worth."
+        },
+        "unassigned": {
+          "title": "{count, plural, =1 {1 chat has} other {# chats have}} no owner",
+          "how": "Assign each chat to someone on your team."
+        }
       }
     }
   },
