@@ -14,6 +14,7 @@ const SENDERS: { file: string; why: string }[] = [
   { file: 'src/app/api/plivo/webhook/route.ts', why: 'AI voice calls' },
   { file: 'src/lib/facebook-messenger/inbound.ts', why: 'Messenger AI replies (both Page webhook routes call it)' },
   { file: 'src/lib/facebook-comments/process.ts', why: 'public AI replies to Facebook comments' },
+  { file: 'src/lib/appointments/aftercare.ts', why: 'after-visit check-ins, review requests and recalls' },
 ]
 
 describe('the AI pause switch covers every autonomous sender', () => {

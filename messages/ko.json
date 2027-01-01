@@ -4201,7 +4201,18 @@
     "remindersHint": "예약 전에 WhatsApp 메시지를 보냅니다. WhatsApp 24시간 창을 벗어나면 승인된 예약 리마인더 템플릿이 필요합니다.",
     "reminderLead": "몇 시간 전에 알릴까요",
     "reminderLeadHint": "예를 들어 24는 하루 전에 보냅니다.",
-    "save": "설정 저장"
+    "save": "설정 저장",
+    "aftercareTitle": "방문 후 케어",
+    "aftercareHint": "방문이 완료로 표시되면 WhatsApp으로 안부 확인, 리뷰 요청, 검진 알림을 보냅니다. 승인된 템플릿만 사용하며 오전 9시부터 오후 8시까지만 발송하고, 수신 거부한 사람에게는 보내지 않습니다.",
+    "aftercareEnabled": "방문 후 메시지 보내기",
+    "checkInAfter": "안부 확인 (방문 후 경과 시간)",
+    "reviewEnabled": "리뷰 요청",
+    "reviewEnabledHint": "방문 후 고객이 메시지를 보낸 경우에는 보내지 않습니다. 승인된 review_request 템플릿이 필요합니다.",
+    "reviewAfter": "리뷰 요청 (방문 후 경과 시간)",
+    "recallEnabled": "검진 시기가 되면 알림",
+    "recallAfter": "검진 알림 (방문 후 경과 일수)",
+    "aftercareTemplates": "승인된 WhatsApp 템플릿이 필요합니다: treatment_check_in, review_request, checkup_recall. 템플릿이 없으면 해당 메시지는 보내지 않습니다.",
+    "aftercareLoadFailed": "방문 후 설정을 불러오지 못했습니다."
   },
   "FirstTouchUi": {
     "title": "새 리드에게 즉시 메시지 보내기",

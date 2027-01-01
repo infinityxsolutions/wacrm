@@ -4201,7 +4201,18 @@
     "remindersHint": "Uma mensagem de WhatsApp antes do horário. Fora da janela de 24 horas do WhatsApp, exige o modelo aprovado de lembrete de agendamento.",
     "reminderLead": "Lembrar com tantas horas de antecedência",
     "reminderLeadHint": "Por exemplo, 24 envia o lembrete no dia anterior.",
-    "save": "Salvar configurações"
+    "save": "Salvar configurações",
+    "aftercareTitle": "Acompanhamento após a visita",
+    "aftercareHint": "Quando uma visita é marcada como concluída, enviamos por WhatsApp um acompanhamento, um pedido de avaliação e um lembrete de revisão. Somente com modelos aprovados, entre 9h e 20h, e nunca para quem optou por sair.",
+    "aftercareEnabled": "Enviar mensagens após a visita",
+    "checkInAfter": "Acompanhamento, horas após a visita",
+    "reviewEnabled": "Pedir uma avaliação",
+    "reviewEnabledHint": "Não é enviado se a pessoa já escreveu depois da visita. Requer o modelo aprovado review_request.",
+    "reviewAfter": "Pedido de avaliação, horas após a visita",
+    "recallEnabled": "Lembrar quando a revisão estiver para vencer",
+    "recallAfter": "Lembrete de revisão, dias após a visita",
+    "aftercareTemplates": "Requer estes modelos de WhatsApp aprovados: treatment_check_in, review_request e checkup_recall. Se faltar um modelo, essa mensagem simplesmente não é enviada.",
+    "aftercareLoadFailed": "Não foi possível carregar as configurações pós-visita."
   },
   "FirstTouchUi": {
     "title": "Fale com novos leads imediatamente",

@@ -4201,7 +4201,18 @@
     "remindersHint": "Un mensaje de WhatsApp antes de la cita. Fuera de la ventana de 24 horas de WhatsApp necesita la plantilla aprobada de recordatorio de cita.",
     "reminderLead": "Recordar con estas horas de antelación",
     "reminderLeadHint": "Por ejemplo, 24 envía el recordatorio el día anterior.",
-    "save": "Guardar configuración"
+    "save": "Guardar configuración",
+    "aftercareTitle": "Cuidado posterior a la visita",
+    "aftercareHint": "Cuando una visita se marca como completada, se envía por WhatsApp un seguimiento, una petición de reseña y un recordatorio de revisión. Solo con plantillas aprobadas, entre las 9:00 y las 20:00, y nunca a quien se dio de baja.",
+    "aftercareEnabled": "Enviar mensajes después de la visita",
+    "checkInAfter": "Seguimiento, horas después de la visita",
+    "reviewEnabled": "Pedir una reseña",
+    "reviewEnabledHint": "No se envía si la persona ya escribió después de la visita. Requiere la plantilla aprobada review_request.",
+    "reviewAfter": "Petición de reseña, horas después de la visita",
+    "recallEnabled": "Recordar cuando toca una revisión",
+    "recallAfter": "Recordatorio de revisión, días después de la visita",
+    "aftercareTemplates": "Requiere estas plantillas de WhatsApp aprobadas: treatment_check_in, review_request y checkup_recall. Si falta una plantilla, ese mensaje simplemente no se envía.",
+    "aftercareLoadFailed": "No se pudo cargar la configuración posterior a la visita."
   },
   "FirstTouchUi": {
     "title": "Escribe a los nuevos leads de inmediato",
