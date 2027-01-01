@@ -1,8 +1,15 @@
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024
 export const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const MAX_CAPTION_LENGTH = 2200
+export const MAX_FB_CAPTION_LENGTH = 5000
+export const MAX_HASHTAGS_LENGTH = 600
+/** A post can be scheduled at least this far ahead, and at most this far. */
+export const MIN_SCHEDULE_LEAD_MS = 2 * 60 * 1000
+export const MAX_SCHEDULE_AHEAD_MS = 60 * 24 * 60 * 60 * 1000
 
 export type PostTarget = 'instagram' | 'facebook'
+
+import { isFitMode, isPostFormat, isPostGoal, type FitMode, type PostFormat, type PostGoal } from './kinds'
 
 export interface PostInput {
   service: string
@@ -77,4 +84,68 @@ export function parseCaptionEdit(body: unknown): ParseResult<string> {
   const caption = raw.trim()
   if (caption.length > MAX_CAPTION_LENGTH) return { ok: false, error: 'caption' }
   return { ok: true, value: caption }
+}
+
+export interface MediaPostInput {
+  format: PostFormat
+  fit: FitMode
+  goal: PostGoal
+  topic: string
+  details: string
+}
+
+/** Validate the typed fields of a photo or carousel post. `error` names the failing field. */
+export function parseMediaInput(fields: Record<string, unknown>): ParseResult<MediaPostInput> {
+  const format = typeof fields.format === 'string' ? fields.format.trim() : 'portrait'
+  if (!isPostFormat(format)) return { ok: false, error: 'format' }
+  const fit = typeof fields.fit === 'string' && fields.fit.trim() ? fields.fit.trim() : 'cover'
+  if (!isFitMode(fit)) return { ok: false, error: 'fit' }
+  const goal = typeof fields.goal === 'string' && fields.goal.trim() ? fields.goal.trim() : 'showcase'
+  if (!isPostGoal(goal)) return { ok: false, error: 'goal' }
+  const topic = text(fields.topic)
+  if (topic.length > 300) return { ok: false, error: 'topic' }
+  const details = typeof fields.details === 'string' ? fields.details.replace(/\r\n/g, '\n').trim() : ''
+  if (details.length > 600) return { ok: false, error: 'details' }
+  return { ok: true, value: { format, fit, goal, topic, details } }
+}
+
+export interface PostEdit {
+  caption?: string
+  hashtags?: string
+  fbCaption?: string
+}
+
+/** A PATCH of a post's words: any of the Instagram caption, the hashtags and the Facebook caption. */
+export function parsePostEdit(body: unknown): ParseResult<PostEdit> {
+  if (!body || typeof body !== 'object') return { ok: false, error: 'body' }
+  const raw = body as { caption?: unknown; hashtags?: unknown; fb_caption?: unknown }
+  const edit: PostEdit = {}
+  if (raw.caption !== undefined) {
+    if (typeof raw.caption !== 'string' || raw.caption.trim().length > MAX_CAPTION_LENGTH) return { ok: false, error: 'caption' }
+    edit.caption = raw.caption.trim()
+  }
+  if (raw.hashtags !== undefined) {
+    if (typeof raw.hashtags !== 'string' || raw.hashtags.trim().length > MAX_HASHTAGS_LENGTH) return { ok: false, error: 'hashtags' }
+    edit.hashtags = raw.hashtags.replace(/\s+/g, ' ').trim()
+  }
+  if (raw.fb_caption !== undefined) {
+    if (typeof raw.fb_caption !== 'string' || raw.fb_caption.trim().length > MAX_FB_CAPTION_LENGTH) return { ok: false, error: 'fb_caption' }
+    edit.fbCaption = raw.fb_caption.trim()
+  }
+  if (edit.caption === undefined && edit.hashtags === undefined && edit.fbCaption === undefined) return { ok: false, error: 'body' }
+  return { ok: true, value: edit }
+}
+
+/** Schedule a post: which networks and when (an ISO time). Bounded so a typo cannot park it for years. */
+export function parseScheduleInput(body: unknown, now: Date = new Date()): ParseResult<{ targets: PostTarget[]; scheduledAt: string }> {
+  const base = parsePublishInput(body)
+  if (!base.ok) return base
+  const raw = (body as { scheduled_at?: unknown }).scheduled_at
+  if (typeof raw !== 'string') return { ok: false, error: 'scheduled_at' }
+  const when = new Date(raw)
+  if (Number.isNaN(when.getTime())) return { ok: false, error: 'scheduled_at' }
+  const lead = when.getTime() - now.getTime()
+  if (lead < MIN_SCHEDULE_LEAD_MS) return { ok: false, error: 'scheduled_past' }
+  if (lead > MAX_SCHEDULE_AHEAD_MS) return { ok: false, error: 'scheduled_far' }
+  return { ok: true, value: { targets: base.value.targets, scheduledAt: when.toISOString() } }
 }

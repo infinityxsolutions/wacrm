@@ -15,6 +15,9 @@ export type SocialErrorCode =
   | 'not_editable'
   | 'nothing_to_publish'
   | 'publish_failed'
+  | 'not_connected'
+  | 'schedule_invalid'
+  | 'update_needed'
 
 export class SocialError extends Error {
   constructor(

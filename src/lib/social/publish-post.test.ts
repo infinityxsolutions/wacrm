@@ -111,3 +111,71 @@ describe('failure encoding', () => {
     expect(parseFailures('tiktok:x|garbage')).toEqual([])
   })
 })
+
+describe('publishPost: photo, carousel and story posts', () => {
+  const media = (over: Record<string, unknown> = {}) => ({
+    kind: 'image',
+    format: 'square',
+    media_paths: ['acct/p1/media-1.jpg'],
+    composite_path: 'acct/p1/media-1.jpg',
+    before_path: null,
+    after_path: null,
+    caption: 'IG words',
+    hashtags: '#gloss #detailing',
+    fb_caption: 'Facebook words',
+    ...over,
+  })
+
+  it('a photo post: Instagram gets the caption with the hashtags, Facebook its own wording', async () => {
+    const { deps } = setup(media())
+    await publishPost(deps, args())
+    expect(deps.publishInstagram).toHaveBeenCalledWith({ igUserId: '1789', token: 't', imageUrl: 'https://cdn/acct/p1/media-1.jpg', caption: 'IG words\n\n#gloss #detailing' })
+    expect(deps.publishFacebook).toHaveBeenCalledWith({ pageId: '55', token: 't', imageUrl: 'https://cdn/acct/p1/media-1.jpg', caption: 'Facebook words' })
+  })
+
+  it('Facebook falls back to the Instagram words when there is no Facebook caption', async () => {
+    const { deps } = setup(media({ fb_caption: '' }))
+    await publishPost(deps, args({ targets: ['facebook'] }))
+    expect(deps.publishFacebook).toHaveBeenCalledWith(expect.objectContaining({ caption: 'IG words' }))
+  })
+
+  it('a carousel posts every photo in order on both networks', async () => {
+    const paths = ['acct/p1/media-1.jpg', 'acct/p1/media-2.jpg', 'acct/p1/media-3.jpg']
+    const carousel = { igUserId: '1789', token: 't', imageUrls: paths.map((p) => `https://cdn/${p}`) }
+    const { deps } = setup(media({ kind: 'carousel', media_paths: paths }), {
+      publishInstagramCarousel: vi.fn().mockResolvedValue({ mediaId: 'igc' }),
+      publishFacebookCarousel: vi.fn().mockResolvedValue({ postId: 'fbc' }),
+    })
+    const { post } = await publishPost(deps, args())
+    expect(deps.publishInstagramCarousel).toHaveBeenCalledWith({ ...carousel, caption: 'IG words\n\n#gloss #detailing' })
+    expect(deps.publishFacebookCarousel).toHaveBeenCalledWith({ pageId: '55', token: 't', imageUrls: carousel.imageUrls, caption: 'Facebook words' })
+    expect(deps.publishInstagram).not.toHaveBeenCalled()
+    expect(post).toMatchObject({ status: 'published', ig_media_id: 'igc', fb_post_id: 'fbc' })
+  })
+
+  it('a story goes out as a story, without a caption, and needs no caption text', async () => {
+    const { deps } = setup(media({ format: 'story', caption: '', hashtags: '' }), {
+      publishInstagramStory: vi.fn().mockResolvedValue({ mediaId: 'igs' }),
+      publishFacebookStory: vi.fn().mockResolvedValue({ postId: 'fbs' }),
+    })
+    const { post } = await publishPost(deps, args())
+    expect(deps.publishInstagramStory).toHaveBeenCalledWith({ igUserId: '1789', token: 't', imageUrl: 'https://cdn/acct/p1/media-1.jpg' })
+    expect(deps.publishFacebookStory).toHaveBeenCalledWith({ pageId: '55', token: 't', imageUrl: 'https://cdn/acct/p1/media-1.jpg' })
+    expect(post.status).toBe('published')
+  })
+
+  it('a scheduled post can be published now', async () => {
+    const { deps } = setup(media({ status: 'scheduled', scheduled_at: '2026-03-02T10:00:00Z' }))
+    const { post } = await publishPost(deps, args({ targets: ['instagram'] }))
+    expect(post.status).toBe('published')
+  })
+
+  it('the scheduler only takes a post that is still scheduled and due', async () => {
+    const future = setup(media({ status: 'scheduled', scheduled_at: '2026-03-01T12:00:00Z' }))
+    await expect(publishPost(future.deps, args({ dueBy: NOW.toISOString() }))).rejects.toMatchObject({ code: 'not_editable' })
+    const moved = setup(media({ status: 'draft', scheduled_at: null }))
+    await expect(publishPost(moved.deps, args({ dueBy: NOW.toISOString() }))).rejects.toMatchObject({ code: 'not_editable' })
+    const due = setup(media({ status: 'scheduled', scheduled_at: '2026-03-01T09:59:00Z' }))
+    expect((await publishPost(due.deps, args({ dueBy: NOW.toISOString(), targets: ['instagram'] }))).post.status).toBe('published')
+  })
+})

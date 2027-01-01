@@ -3310,13 +3310,16 @@
         "photo_invalid": "One of the photos could not be used. Upload a JPEG, PNG or WebP under 8 MB.",
         "logo_missing": "Upload your logo first, or switch the logo option off.",
         "ai_not_ready": "Set up your AI agent first so it can write captions.",
-        "not_suitable": "These photos do not look like a before and after of a vehicle. Try clearer photos of the same car.",
+        "not_suitable": "These photos could not be turned into a post. Try clearer photos of the same subject.",
         "ai_failed": "The AI could not write the caption. Check your AI settings and try again.",
         "save_failed": "Could not save the post. Please try again.",
         "not_found": "Post not found.",
         "not_editable": "This post can no longer be changed.",
         "nothing_to_publish": "Choose Instagram, Facebook or both.",
-        "publish_failed": "The post could not be published."
+        "publish_failed": "The post could not be published.",
+        "not_connected": "That network is not connected. Connect it first, or choose another.",
+        "schedule_invalid": "Pick a time at least 2 minutes from now and within 60 days.",
+        "update_needed": "This needs a database update first. Ask your administrator to apply the latest migration."
       }
     },
     "pricing": {

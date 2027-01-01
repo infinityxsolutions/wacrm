@@ -4,10 +4,11 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { assertAiQuota, assertWritable, getEntitlements, planErrorFromDb } from '@/lib/billing/entitlements'
 import { loadAiConfig } from '@/lib/ai/config'
 import { platformDb } from '@/lib/platform/admin'
-import { POST_COLUMNS, SOCIAL_BUCKET, withUrls, type PostRow } from '@/lib/social/create-post'
+import { SOCIAL_BUCKET, withPostColumns, withUrls, type PostRow } from '@/lib/social/create-post'
 import { socialErrorResponse, SocialError } from '@/lib/social/errors'
-import { createPostWithDefaults } from '@/lib/social'
-import { parsePostInput, validatePhoto } from '@/lib/social/post-input'
+import { createMediaPostWithDefaults, createPostWithDefaults } from '@/lib/social'
+import { MAX_CAROUSEL_PHOTOS } from '@/lib/social/kinds'
+import { parseMediaInput, parsePostInput, validatePhoto } from '@/lib/social/post-input'
 
 export const maxDuration = 120
 
@@ -17,7 +18,7 @@ export async function GET() {
     const { supabase, accountId } = await getCurrentAccount()
     const db = platformDb()
     const [posts, ai, ig, fb, logo] = await Promise.all([
-      supabase.from('social_posts').select(POST_COLUMNS).eq('account_id', accountId).order('created_at', { ascending: false }).limit(60),
+      withPostColumns((columns) => supabase.from('social_posts').select(columns).eq('account_id', accountId).order('created_at', { ascending: false }).limit(60)),
       loadAiConfig(db, accountId).catch(() => null),
       supabase.from('instagram_connections').select('username, status').eq('account_id', accountId).maybeSingle(),
       supabase.from('facebook_leads_config').select('page_id, is_active').eq('account_id', accountId).maybeSingle(),
@@ -41,6 +42,33 @@ export async function GET() {
   }
 }
 
+type Ctx = Pick<Awaited<ReturnType<typeof requireRole>>, 'supabase' | 'accountId' | 'userId' | 'account'> & { ent: Awaited<ReturnType<typeof getEntitlements>> }
+
+/** A photo or carousel post: one to ten photos at the chosen size, and a topic. */
+async function createMedia(form: FormData, ctx: Ctx) {
+  const parsed = parseMediaInput(Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === 'string')))
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error, code: 'invalid', field: parsed.error }, { status: 400 })
+
+  const files = form.getAll('photos').filter((v): v is File => v instanceof File && v.size > 0)
+  if (files.length < 1 || files.length > MAX_CAROUSEL_PHOTOS) throw new SocialError('invalid')
+  for (const f of files) if (!validatePhoto(f).ok) throw new SocialError('photo_invalid', 422)
+
+  const db = platformDb()
+  const config = await loadAiConfig(db, ctx.accountId).catch(() => null)
+  if (!config) throw new SocialError('ai_not_ready', 409)
+  if (config.keySource === 'platform') assertAiQuota(ctx.ent)
+
+  const post = await createMediaPostWithDefaults(db, {
+    accountId: ctx.accountId,
+    userId: ctx.userId,
+    input: parsed.value,
+    photos: await Promise.all(files.map(async (f) => Buffer.from(await f.arrayBuffer()))),
+    config,
+    businessName: ctx.account.name?.trim() || null,
+  })
+  return NextResponse.json({ post: withUrls(db, post) }, { status: 201 })
+}
+
 const fileOf = (form: FormData, key: string): File | null => {
   const v = form.get(key)
   return v instanceof File && v.size > 0 ? v : null
@@ -57,6 +85,7 @@ export async function POST(request: Request) {
 
     const form = await request.formData().catch(() => null)
     if (!form) throw new SocialError('invalid')
+    if (form.get('mode') === 'media') return await createMedia(form, { supabase, accountId, userId, account, ent })
     const parsed = parsePostInput(Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === 'string')))
     if (!parsed.ok) return NextResponse.json({ error: parsed.error, code: 'invalid', field: parsed.error }, { status: 400 })
 

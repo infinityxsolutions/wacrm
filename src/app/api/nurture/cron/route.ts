@@ -13,6 +13,8 @@ import { createInstagram } from '@/lib/instagram'
 import { REMINDER_TEMPLATE, reminderText, sendDueReminders } from '@/lib/appointments/reminders'
 import { hasActiveBooking } from '@/lib/appointments/store'
 import { runAftercare } from '@/lib/appointments/aftercare'
+import { createPublishDeps } from '@/lib/social/publish-post'
+import { runDueSocialPosts } from '@/lib/social/schedule'
 import { buildRunDeps } from '@/lib/callbacks/deps'
 import { runDueCallbacks } from '@/lib/callbacks/queue'
 import { resolveMissingCampaigns } from '@/lib/leads/campaigns'
@@ -193,6 +195,12 @@ async function run() {
     return null
   })
 
+  // Scheduled Instagram and Facebook posts that are due. Owner-approved, held while the AI is paused, and never throws.
+  const socialPosts = await runDueSocialPosts({ db, deps: createPublishDeps(db) }).catch((err) => {
+    console.error('[social] scheduled posts failed:', err instanceof Error ? err.message : err)
+    return null
+  })
+
   // Due AI call-backs ride on the same schedule, so no second cron job is needed. A failure here
   // must never break the nurture run.
   const callbacks = await runDueCallbacks(buildRunDeps(db)).catch((err) => {
@@ -210,7 +218,7 @@ async function run() {
     console.error('[leads] campaign look-up failed:', err instanceof Error ? err.message : err)
     return null
   })
-  return { ...summary, reminders, aftercare, callbacks, ownerSummaries, leadAdsSync, campaigns }
+  return { ...summary, reminders, aftercare, socialPosts, callbacks, ownerSummaries, leadAdsSync, campaigns }
 }
 
 async function sendNudge(

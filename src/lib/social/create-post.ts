@@ -5,23 +5,56 @@ import { composeBeforeAfter, ImageError, prepareOriginal, visionCopy } from './c
 import { CAPTION_PROMPT_VERSION, CaptionError, generateCaption, type CaptionDeps } from './caption'
 import { SocialError } from './errors'
 import type { PostInput } from './post-input'
+import type { PostFormat } from './formats'
+
+export type PostKind = 'before_after' | 'image' | 'carousel'
 
 export const SOCIAL_BUCKET = 'social-media'
-export const POST_COLUMNS =
+/** The columns every post has had since migration 083. */
+export const LEGACY_POST_COLUMNS =
   'id, account_id, status, service, vehicle, details, before_path, after_path, composite_path, overlay_labels, overlay_logo, caption, ai_model, prompt_version, targets, ig_media_id, fb_post_id, error, published_at, created_at, updated_at'
+/** Plus the ones added by migration 127 (post kinds, sizes, hashtags, scheduling). */
+export const POST_COLUMNS =
+  'id, account_id, status, service, vehicle, details, before_path, after_path, composite_path, overlay_labels, overlay_logo, caption, ai_model, prompt_version, targets, ig_media_id, fb_post_id, error, published_at, created_at, updated_at, kind, format, media_paths, hashtags, fb_caption, topic, goal, scheduled_at'
+
+/** Postgres "undefined column": migration 127 has not been applied yet. */
+export const isMissingColumn = (error: { code?: string } | null | undefined): boolean => error?.code === '42703'
+
+/**
+ * Run a posts query with every column. Until migration 127 is applied, run it again with the
+ * old columns, so the page keeps working (as before/after posts only) instead of failing.
+ */
+export async function withPostColumns<T>(
+  run: (columns: string) => PromiseLike<{ data: T | null; error: { code?: string; message?: string } | null }>,
+): Promise<{ data: T | null; error: { code?: string; message?: string } | null }> {
+  const first = await run(POST_COLUMNS)
+  if (!isMissingColumn(first.error)) return first
+  return run(LEGACY_POST_COLUMNS)
+}
 
 export const logoPath = (accountId: string) => `${accountId}/logo.png`
 
 export interface PostRow {
   id: string
   account_id: string
-  status: 'draft' | 'publishing' | 'published' | 'failed'
+  status: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed'
   service: string
   vehicle: string
   details: string
-  before_path: string
-  after_path: string
+  /** Null for a photo or carousel post: only a before/after post has these two. */
+  before_path: string | null
+  after_path: string | null
+  /** The image the page shows. For a photo or carousel post, the first photo. */
   composite_path: string
+  kind: PostKind
+  format: PostFormat
+  /** The prepared photos in order (photo and carousel posts). */
+  media_paths: string[]
+  hashtags: string
+  fb_caption: string
+  topic: string
+  goal: string
+  scheduled_at: string | null
   overlay_labels: boolean
   overlay_logo: boolean
   caption: string
@@ -145,7 +178,7 @@ export async function createPost(deps: CreatePostDeps, args: CreatePostArgs): Pr
       .select(POST_COLUMNS)
       .single()
     if (error || !data) throw new Error(error?.message ?? 'insert failed')
-    return data as PostRow
+    return normalizePost(data as unknown as PostRow)
   } catch (err) {
     console.error('[social/create] save failed:', err instanceof Error ? err.message : err)
     if (uploaded.length) await db.storage.from(SOCIAL_BUCKET).remove(uploaded).catch(() => undefined)
@@ -157,12 +190,35 @@ export function publicUrl(db: SupabaseClient, path: string): string {
   return db.storage.from(SOCIAL_BUCKET).getPublicUrl(path).data.publicUrl
 }
 
+/** Fill the columns an older database does not have yet, so the rest of the code sees one shape. */
+export function normalizePost(row: PostRow): PostRow {
+  return {
+    ...row,
+    kind: row.kind ?? 'before_after',
+    format: row.format ?? 'portrait',
+    media_paths: row.media_paths ?? [],
+    hashtags: row.hashtags ?? '',
+    fb_caption: row.fb_caption ?? '',
+    topic: row.topic ?? '',
+    goal: row.goal ?? '',
+    scheduled_at: row.scheduled_at ?? null,
+  }
+}
+
+/** The storage paths that belong to a post, for deleting it. */
+export function postFilePaths(row: Pick<PostRow, 'before_path' | 'after_path' | 'composite_path' | 'media_paths'>): string[] {
+  const all = [row.before_path, row.after_path, row.composite_path, ...(row.media_paths ?? [])]
+  return [...new Set(all.filter((p): p is string => typeof p === 'string' && p.length > 0))]
+}
+
 /** The row plus the image URLs the page shows. */
-export function withUrls(db: SupabaseClient, row: PostRow) {
+export function withUrls(db: SupabaseClient, raw: PostRow) {
+  const row = normalizePost(raw)
   return {
     ...row,
     composite_url: publicUrl(db, row.composite_path),
-    before_url: publicUrl(db, row.before_path),
-    after_url: publicUrl(db, row.after_path),
+    before_url: row.before_path ? publicUrl(db, row.before_path) : null,
+    after_url: row.after_path ? publicUrl(db, row.after_path) : null,
+    media_urls: row.media_paths.map((p) => publicUrl(db, p)),
   }
 }

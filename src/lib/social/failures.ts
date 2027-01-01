@@ -1,7 +1,7 @@
 import type { PostTarget } from './post-input'
 
 /** Why one network did not publish. Pure, so the page can use it too. */
-export type TargetFailure = 'token_invalid' | 'permission' | 'not_ready' | 'other' | 'not_connected'
+export type TargetFailure = 'token_invalid' | 'permission' | 'not_ready' | 'other' | 'not_connected' | 'missed'
 
 export interface TargetResult {
   target: PostTarget

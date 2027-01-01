@@ -15,6 +15,7 @@ const SENDERS: { file: string; why: string }[] = [
   { file: 'src/lib/facebook-messenger/inbound.ts', why: 'Messenger AI replies (both Page webhook routes call it)' },
   { file: 'src/lib/facebook-comments/process.ts', why: 'public AI replies to Facebook comments' },
   { file: 'src/lib/appointments/aftercare.ts', why: 'after-visit check-ins, review requests and recalls' },
+  { file: 'src/lib/social/schedule.ts', why: 'scheduled Instagram and Facebook posts that are published on a timer' },
 ]
 
 describe('the AI pause switch covers every autonomous sender', () => {
