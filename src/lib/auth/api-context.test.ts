@@ -19,6 +19,12 @@ vi.mock("@/lib/api-keys/store", () => ({
   touchLastUsed: (id: string) => touchLastUsed(id),
 }));
 
+// Which businesses are sub-accounts. The public API is for the main account only.
+const isSubAccountCached = vi.fn<(db: unknown, accountId: string) => Promise<boolean>>();
+vi.mock("@/lib/auth/main-account", () => ({
+  isSubAccountCached: (db: unknown, accountId: string) => isSubAccountCached(db, accountId),
+}));
+
 // Import AFTER the mocks are registered.
 const { requireApiKey } = await import("./api-context");
 
@@ -47,6 +53,8 @@ beforeEach(() => {
   __resetRateLimitForTests();
   findActiveKeyByHash.mockReset();
   touchLastUsed.mockReset();
+  isSubAccountCached.mockReset();
+  isSubAccountCached.mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -148,5 +156,30 @@ describe("requireApiKey", () => {
       "rate_limited",
       429,
     );
+  });
+});
+
+
+describe("requireApiKey: main account only", () => {
+  it("refuses a key that belongs to a sub-account, whatever its scopes, and does not count it as used", async () => {
+    findActiveKeyByHash.mockResolvedValue(row({ account_id: "sub-1", scopes: ["messages:send"] }));
+    isSubAccountCached.mockResolvedValue(true);
+    await expectApiError(requireApiKey(reqWith(`Bearer ${KEY}`), "messages:send"), "forbidden", 403);
+    expect(isSubAccountCached).toHaveBeenCalledWith(expect.anything(), "sub-1");
+    expect(touchLastUsed).not.toHaveBeenCalled();
+  });
+
+  it("refuses with 503 when it cannot tell, rather than letting a sub-account through", async () => {
+    findActiveKeyByHash.mockResolvedValue(row());
+    isSubAccountCached.mockRejectedValue(new Error("db down"));
+    await expectApiError(requireApiKey(reqWith(`Bearer ${KEY}`)), "unavailable", 503);
+    expect(touchLastUsed).not.toHaveBeenCalled();
+  });
+
+  it("lets a main-account key through", async () => {
+    findActiveKeyByHash.mockResolvedValue(row({ account_id: "main-1" }));
+    const ctx = await requireApiKey(reqWith(`Bearer ${KEY}`), "messages:send");
+    expect(ctx.accountId).toBe("main-1");
+    expect(touchLastUsed).toHaveBeenCalledWith("key-1");
   });
 });

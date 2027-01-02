@@ -33,7 +33,8 @@ import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { findActiveKeyByHash, touchLastUsed } from '@/lib/api-keys/store';
 import { hashApiKey, looksLikeApiKey } from '@/lib/api-keys/keys';
 import { hasScope, type ApiScope } from '@/lib/api-keys/scopes';
-import { forbidden, rateLimited, unauthorized } from '@/lib/api/v1/respond';
+import { ApiError, forbidden, rateLimited, unauthorized } from '@/lib/api/v1/respond';
+import { isSubAccountCached } from '@/lib/auth/main-account';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
 export interface ApiKeyContext {
@@ -99,6 +100,17 @@ export async function requireApiKey(
     throw rateLimited(limit);
   }
 
+  // The public API is for the main account only. A key that still exists in a sub-account stops
+  // working here, whatever its scopes. A lookup failure refuses rather than letting one through.
+  const admin = supabaseAdmin();
+  let sub: boolean;
+  try {
+    sub = await isSubAccountCached(admin, row.account_id);
+  } catch {
+    throw new ApiError('unavailable', 'Could not check this account. Try again shortly.', 503);
+  }
+  if (sub) throw forbidden('The public API is available to the main account only');
+
   if (scope && !hasScope(row.scopes, scope)) {
     throw forbidden(`This API key is missing the '${scope}' scope`);
   }
@@ -107,7 +119,7 @@ export async function requireApiKey(
 
   return {
     authType: 'api_key',
-    supabase: supabaseAdmin(),
+    supabase: admin,
     accountId: row.account_id,
     keyId: row.id,
     scopes: row.scopes,
