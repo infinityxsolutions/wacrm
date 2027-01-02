@@ -58,7 +58,18 @@ export interface NurtureScanSummary {
   failed: number
 }
 
-const BATCH_SIZE = 200
+/**
+ * Everyone who may still get a follow-up, newest first. This used to be the 200 who wrote longest
+ * ago: people waiting for their next follow-up filled those places, so newer leads never got one.
+ */
+const BATCH_SIZE = 1000
+
+/** Meta takes nothing on Instagram later than this after the person last wrote, not even from an ad chat. */
+const INSTAGRAM_LIMIT_MS = 7 * 24 * 60 * 60 * 1000
+
+/** A message that was refused is not written again (an AI call each time) on every run, only once a day. */
+const RETRY_FAILED_AFTER_MS = 24 * 60 * 60 * 1000
+const failedAt = new Map<string, number>()
 
 export async function scanNurtureCandidates(deps: NurtureScanDeps): Promise<NurtureScanSummary> {
   const now = deps.now ? deps.now() : new Date()
@@ -69,7 +80,7 @@ const { data, error } = await deps.db
   .select('id, account_id, channel, conversation_id, contact_id, stage, last_inbound_at, last_nudge_at, nudges_sent, engaged_since_last_nudge, refusal, refused_at')
   .eq('opted_out', false)
   .lt('nudges_sent', MAX_NUDGES)
-  .order('last_inbound_at', { ascending: true })
+  .order('last_inbound_at', { ascending: false })
   .limit(BATCH_SIZE)
 
 if (error) {
@@ -106,28 +117,40 @@ for (const row of (data ?? []) as Array<{
     softRefusedAt: row.refusal === 'soft' ? row.refused_at : null,
   }
 
+  const silenceMs = now.getTime() - new Date(c.lastInboundAt).getTime()
+  const state = {
+    stage: c.stage,
+    channel: c.channel,
+    silenceMs,
+    nudgesSent: c.nudgesSent,
+    sinceLastNudgeMs: c.lastNudgeAt ? now.getTime() - new Date(c.lastNudgeAt).getTime() : undefined,
+    engagedSinceLastNudge: c.engagedSinceLastNudge,
+    softRefusal: c.softRefusedAt
+      ? {
+          sinceMs: now.getTime() - new Date(c.softRefusedAt).getTime(),
+          nudgedSince: !!c.lastNudgeAt && new Date(c.lastNudgeAt) > new Date(c.softRefusedAt),
+        }
+      : undefined,
+  }
+
   try {
+    // Whether it is time needs no look-up, so most people cost nothing here.
+    const lastFailure = failedAt.get(c.id)
+    if (
+      !decideNurture(state).act ||
+      (c.channel === 'instagram' && silenceMs > INSTAGRAM_LIMIT_MS) ||
+      (lastFailure !== undefined && silenceMs > now.getTime() - lastFailure && now.getTime() - lastFailure < RETRY_FAILED_AFTER_MS)
+    ) {
+      s.skipped++
+      continue
+    }
 if (deps.isEnabled && !(await deps.isEnabled(c))) {
           s.skipped++
                     continue
 }
     
           const outsideWindow = c.channel === 'whatsapp' ? await deps.outsideServiceWindow(c) : false
-    const decision = decideNurture({
-      stage: c.stage,
-      channel: c.channel,
-      silenceMs: now.getTime() - new Date(c.lastInboundAt).getTime(),
-      nudgesSent: c.nudgesSent,
-      sinceLastNudgeMs: c.lastNudgeAt ? now.getTime() - new Date(c.lastNudgeAt).getTime() : undefined,
-      engagedSinceLastNudge: c.engagedSinceLastNudge,
-      outsideServiceWindow: outsideWindow,
-      softRefusal: c.softRefusedAt
-        ? {
-            sinceMs: now.getTime() - new Date(c.softRefusedAt).getTime(),
-            nudgedSince: !!c.lastNudgeAt && new Date(c.lastNudgeAt) > new Date(c.softRefusedAt),
-          }
-        : undefined,
-    })
+    const decision = decideNurture({ ...state, outsideServiceWindow: outsideWindow })
 
   if (!decision.act || !decision.kind) {
     s.skipped++
@@ -143,6 +166,7 @@ if (deps.isEnabled && !(await deps.isEnabled(c))) {
   const sent = await deps.send(c, message, decision.kind, { requiresTemplate: !!decision.requiresTemplate })
     if (!sent) {
       s.failed++
+      failedAt.set(c.id, now.getTime())
       continue
     }
 
@@ -161,6 +185,7 @@ if (deps.isEnabled && !(await deps.isEnabled(c))) {
       engaged_since_last_nudge: false,
     })
     .eq('id', c.id)
+    failedAt.delete(c.id)
     s.sent++
   } catch (err) {
     s.failed++
