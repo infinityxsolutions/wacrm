@@ -57,7 +57,7 @@
     "groupGrowth": "Growth",
     "groupMessagingContent": "Messaging & Content",
     "groupLeadsBooking": "Leads & Booking",
-    "socialPosts": "Photo posts",
+    "socialPosts": "Social posts",
     "priceList": "Price list",
     "leadQuestions": "Lead questions",
     "appointments": "Appointments",
@@ -3310,13 +3310,16 @@
         "photo_invalid": "One of the photos could not be used. Upload a JPEG, PNG or WebP under 8 MB.",
         "logo_missing": "Upload your logo first, or switch the logo option off.",
         "ai_not_ready": "Set up your AI agent first so it can write captions.",
-        "not_suitable": "These photos do not look like a before and after of a vehicle. Try clearer photos of the same car.",
+        "not_suitable": "These photos could not be turned into a post. Try clearer photos of the same subject.",
         "ai_failed": "The AI could not write the caption. Check your AI settings and try again.",
         "save_failed": "Could not save the post. Please try again.",
         "not_found": "Post not found.",
         "not_editable": "This post can no longer be changed.",
         "nothing_to_publish": "Choose Instagram, Facebook or both.",
-        "publish_failed": "The post could not be published."
+        "publish_failed": "The post could not be published.",
+        "not_connected": "That network is not connected. Connect it first, or choose another.",
+        "schedule_invalid": "Pick a time at least 2 minutes from now and within 60 days.",
+        "update_needed": "This needs a database update first. Ask your administrator to apply the latest migration."
       }
     },
     "pricing": {
@@ -3989,8 +3992,8 @@
     "dismiss": "Dismiss"
   },
   "SocialUi": {
-    "title": "Photo posts",
-    "subtitle": "Upload the raw before and after photos. The AI writes the caption, you approve it, and it posts to Instagram and your Facebook Page.",
+    "title": "Social posts",
+    "subtitle": "Add your photos and the AI writes the captions and hashtags. You check them, then post to Instagram and your Facebook Page now or at a time you choose.",
     "needAi": "Set up your AI agent first so it can write captions.",
     "openAgents": "Open AI Agents",
     "instagram": "Instagram",
@@ -4021,16 +4024,17 @@
     },
     "posts": {
       "title": "Your posts",
-      "empty": "No posts yet. Upload two photos above to make your first one.",
+      "empty": "No posts yet. Add photos above to make your first one.",
       "status": {
         "draft": "Draft",
         "publishing": "Publishing",
         "published": "Published",
-        "failed": "Needs attention"
+        "failed": "Needs attention",
+        "scheduled": "Scheduled"
       },
       "caption": "Caption",
-      "saveCaption": "Save caption",
-      "captionSaved": "Caption saved.",
+      "saveCaption": "Save changes",
+      "captionSaved": "Saved.",
       "publish": "Publish…",
       "publishTo": "Publish to",
       "publishNow": "Publish now",
@@ -4043,14 +4047,92 @@
       "deleted": "Post deleted.",
       "pickNetwork": "Choose at least one network.",
       "noNetworks": "Connect Instagram or a Facebook Page first.",
-      "partial": "Some networks did not publish. Fix the issue and publish again. Networks that already posted are not repeated."
+      "partial": "Some networks did not publish. Fix the issue and publish again. Networks that already posted are not repeated.",
+      "kinds": {
+        "before_after": "Before & after",
+        "image": "Photo",
+        "carousel": "Carousel"
+      },
+      "captionInstagram": "Instagram caption",
+      "captionFacebook": "Facebook caption",
+      "hashtags": "Hashtags",
+      "scheduleFor": "Schedule for",
+      "scheduleHint": "Your time zone. Posts go out within a few minutes of this time.",
+      "schedule": "Schedule",
+      "scheduling": "Scheduling…",
+      "scheduledOk": "Scheduled.",
+      "scheduledFor": "Scheduled for {date} on {networks}",
+      "reschedule": "Change time…",
+      "unschedule": "Unschedule",
+      "unscheduled": "Back to a draft.",
+      "pickTime": "Pick a date and time.",
+      "storyNote": "A story is posted as the photo alone, with no caption."
     },
     "failure": {
       "not_connected": "{network}: not connected. Connect it first.",
       "token_invalid": "{network}: the connection expired. Reconnect it.",
       "permission": "{network}: Meta has not approved publishing for this app yet.",
       "not_ready": "{network}: it was still processing the photo. Try again in a minute.",
-      "other": "{network}: could not post. Try again."
+      "other": "{network}: could not post. Try again.",
+      "missed": "{network}: the scheduled time passed while posting was on hold, so it was not posted. Schedule it again."
+    },
+    "mode": {
+      "label": "Post type",
+      "media": "Photo or carousel",
+      "beforeAfter": "Before & after"
+    },
+    "media": {
+      "title": "New post",
+      "hint": "Add 1 photo for a single post, or 2 to 10 for a carousel. The AI reads the photos and your notes; it uses only what it can see and the facts you give.",
+      "photos": "Photos",
+      "count": "{count} of {max}",
+      "photoN": "Photo {n}",
+      "remove": "Remove photo",
+      "moveEarlier": "Move earlier",
+      "moveLater": "Move later",
+      "add": "Add photos",
+      "tooMany": "A post can have at most {max} photos.",
+      "carouselNote": "These photos post together as a carousel, in this order.",
+      "singleNote": "One photo posts as a single image.",
+      "storyOne": "A story can have only one photo. Remove the others or pick another format.",
+      "format": "Size",
+      "formats": {
+        "square": "Square 1:1 (feed)",
+        "portrait": "Portrait 4:5 (feed)",
+        "landscape": "Landscape 1.91:1 (feed)",
+        "story": "Story 9:16 (one photo)"
+      },
+      "formatShort": {
+        "square": "1:1",
+        "portrait": "4:5",
+        "landscape": "1.91:1",
+        "story": "Story"
+      },
+      "fit": "Photo fit",
+      "fits": {
+        "cover": "Fill the frame (crops the edges)",
+        "fit": "Show the whole photo"
+      },
+      "goal": "What is the post for?",
+      "goals": {
+        "showcase": "Show our work",
+        "offer": "An offer",
+        "tip": "A useful tip",
+        "announcement": "News or an announcement",
+        "testimonial": "A happy customer"
+      },
+      "topic": "Topic (optional)",
+      "topicPlaceholder": "Weekend ceramic coating offer",
+      "details": "Facts the AI may use (optional)",
+      "detailsPlaceholder": "For example: 20% off until Sunday, book on WhatsApp",
+      "detailsHint": "Prices, offers, dates and warranties appear only if you write them here.",
+      "create": "Write my post",
+      "creating": "Writing the captions…",
+      "created": "Draft ready. Check it below.",
+      "needPhotos": "Add at least one photo."
+    },
+    "calendar": {
+      "title": "Coming up"
     }
   },
   "PricesUi": {

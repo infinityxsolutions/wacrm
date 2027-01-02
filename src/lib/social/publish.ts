@@ -49,7 +49,7 @@ async function post(
   }
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 export interface PublishDeps {
   fetch?: typeof fetch
@@ -57,28 +57,16 @@ export interface PublishDeps {
   wait?: (ms: number) => Promise<void>
 }
 
-/** Post one photo to an Instagram professional account (container, then publish). */
-export async function publishToInstagram(
-  args: { igUserId: string; token: string; imageUrl: string; caption: string },
-  deps: PublishDeps = {},
+/** Publish a finished container, retrying while Instagram is still processing the media. */
+async function publishContainer(
+  fetchImpl: typeof fetch,
+  wait: (ms: number) => Promise<void>,
+  base: string,
+  creationId: string,
+  token: string,
 ): Promise<{ mediaId: string }> {
-  const fetchImpl = deps.fetch ?? fetch
-  const wait = deps.wait ?? sleep
-  const base = `${IG_GRAPH}/${encodeURIComponent(args.igUserId)}`
-
-  const created = await post(fetchImpl, `${base}/media`, {
-    image_url: args.imageUrl,
-    caption: args.caption,
-    access_token: args.token,
-  })
-  const creationId = typeof created.body.id === 'string' ? created.body.id : null
-  if (!created.ok || !creationId) {
-    throw new PublishError(created.body.error?.message ?? `Instagram rejected the photo (${created.status})`, classifyPublishFailure(created.body))
-  }
-
-  // The container can take a few seconds to process; retry the publish on "not ready".
   for (let attempt = 0; attempt < 5; attempt++) {
-    const published = await post(fetchImpl, `${base}/media_publish`, { creation_id: creationId, access_token: args.token })
+    const published = await post(fetchImpl, `${base}/media_publish`, { creation_id: creationId, access_token: token })
     const mediaId = typeof published.body.id === 'string' ? published.body.id : null
     if (published.ok && mediaId) return { mediaId }
     const failure = classifyPublishFailure(published.body)
@@ -88,6 +76,64 @@ export async function publishToInstagram(
     await wait(2000 * (attempt + 1))
   }
   throw new PublishError('Instagram did not finish processing the photo', 'not_ready')
+}
+
+async function createContainer(fetchImpl: typeof fetch, base: string, params: Record<string, string>): Promise<string> {
+  const created = await post(fetchImpl, `${base}/media`, params)
+  const id = typeof created.body.id === 'string' ? created.body.id : null
+  if (!created.ok || !id) {
+    throw new PublishError(created.body.error?.message ?? `Instagram rejected the photo (${created.status})`, classifyPublishFailure(created.body))
+  }
+  return id
+}
+
+const igBase = (igUserId: string) => `${IG_GRAPH}/${encodeURIComponent(igUserId)}`
+
+/** Post one photo to an Instagram professional account (container, then publish). */
+export async function publishToInstagram(
+  args: { igUserId: string; token: string; imageUrl: string; caption: string },
+  deps: PublishDeps = {},
+): Promise<{ mediaId: string }> {
+  const fetchImpl = deps.fetch ?? fetch
+  const base = igBase(args.igUserId)
+  const creationId = await createContainer(fetchImpl, base, {
+    image_url: args.imageUrl,
+    caption: args.caption,
+    access_token: args.token,
+  })
+  return publishContainer(fetchImpl, deps.wait ?? sleep, base, creationId, args.token)
+}
+
+/** Post a carousel of 2 to 10 photos to Instagram: one container per photo, one for the carousel, then publish. */
+export async function publishCarouselToInstagram(
+  args: { igUserId: string; token: string; imageUrls: string[]; caption: string },
+  deps: PublishDeps = {},
+): Promise<{ mediaId: string }> {
+  if (args.imageUrls.length < 2 || args.imageUrls.length > 10) throw new PublishError('A carousel needs 2 to 10 photos', 'other')
+  const fetchImpl = deps.fetch ?? fetch
+  const base = igBase(args.igUserId)
+  const children: string[] = []
+  for (const url of args.imageUrls) {
+    children.push(await createContainer(fetchImpl, base, { image_url: url, is_carousel_item: 'true', access_token: args.token }))
+  }
+  const creationId = await createContainer(fetchImpl, base, {
+    media_type: 'CAROUSEL',
+    children: children.join(','),
+    caption: args.caption,
+    access_token: args.token,
+  })
+  return publishContainer(fetchImpl, deps.wait ?? sleep, base, creationId, args.token)
+}
+
+/** Post one photo as an Instagram story. Stories carry no caption. */
+export async function publishStoryToInstagram(
+  args: { igUserId: string; token: string; imageUrl: string },
+  deps: PublishDeps = {},
+): Promise<{ mediaId: string }> {
+  const fetchImpl = deps.fetch ?? fetch
+  const base = igBase(args.igUserId)
+  const creationId = await createContainer(fetchImpl, base, { image_url: args.imageUrl, media_type: 'STORIES', access_token: args.token })
+  return publishContainer(fetchImpl, deps.wait ?? sleep, base, creationId, args.token)
 }
 
 /** Post one photo to a Facebook Page. */
@@ -105,6 +151,53 @@ export async function publishToFacebook(
   const postId = typeof res.body.post_id === 'string' ? res.body.post_id : typeof res.body.id === 'string' ? res.body.id : null
   if (!res.ok || !postId) {
     throw new PublishError(res.body.error?.message ?? `Facebook rejected the photo (${res.status})`, classifyPublishFailure(res.body))
+  }
+  return { postId }
+}
+
+const fbBase = (pageId: string) => `${FB_GRAPH}/${encodeURIComponent(pageId)}`
+
+/** Upload a photo to a Page without publishing it, so it can be attached to a post or a story. */
+async function uploadUnpublishedPhoto(fetchImpl: typeof fetch, pageId: string, token: string, url: string): Promise<string> {
+  const res = await post(fetchImpl, `${fbBase(pageId)}/photos`, { url, published: 'false', access_token: token })
+  const id = typeof res.body.id === 'string' ? res.body.id : null
+  if (!res.ok || !id) {
+    throw new PublishError(res.body.error?.message ?? `Facebook rejected the photo (${res.status})`, classifyPublishFailure(res.body))
+  }
+  return id
+}
+
+/** Post several photos as one Facebook Page post. */
+export async function publishCarouselToFacebook(
+  args: { pageId: string; token: string; imageUrls: string[]; caption: string },
+  deps: PublishDeps = {},
+): Promise<{ postId: string }> {
+  if (args.imageUrls.length < 2 || args.imageUrls.length > 10) throw new PublishError('A post needs 2 to 10 photos', 'other')
+  const fetchImpl = deps.fetch ?? fetch
+  const params: Record<string, string> = { message: args.caption, access_token: args.token }
+  for (let i = 0; i < args.imageUrls.length; i++) {
+    const id = await uploadUnpublishedPhoto(fetchImpl, args.pageId, args.token, args.imageUrls[i]!)
+    params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: id })
+  }
+  const res = await post(fetchImpl, `${fbBase(args.pageId)}/feed`, params)
+  const postId = typeof res.body.id === 'string' ? res.body.id : null
+  if (!res.ok || !postId) {
+    throw new PublishError(res.body.error?.message ?? `Facebook rejected the post (${res.status})`, classifyPublishFailure(res.body))
+  }
+  return { postId }
+}
+
+/** Post one photo as a Facebook Page story. Stories carry no caption. */
+export async function publishStoryToFacebook(
+  args: { pageId: string; token: string; imageUrl: string },
+  deps: PublishDeps = {},
+): Promise<{ postId: string }> {
+  const fetchImpl = deps.fetch ?? fetch
+  const photoId = await uploadUnpublishedPhoto(fetchImpl, args.pageId, args.token, args.imageUrl)
+  const res = await post(fetchImpl, `${fbBase(args.pageId)}/photo_stories`, { photo_id: photoId, access_token: args.token })
+  const postId = typeof res.body.post_id === 'string' ? res.body.post_id : typeof res.body.id === 'string' ? res.body.id : null
+  if (!res.ok || !postId) {
+    throw new PublishError(res.body.error?.message ?? `Facebook rejected the story (${res.status})`, classifyPublishFailure(res.body))
   }
   return { postId }
 }
