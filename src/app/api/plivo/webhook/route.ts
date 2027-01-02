@@ -11,7 +11,7 @@ import type { ChatMessage } from '@/lib/ai/types'
 import { callbackOpening, handleCallbackTurn, type CallbackCallRow } from '@/lib/callbacks/callback-turn'
 import { buildPostCallDeps } from '@/lib/callbacks/deps'
 import { finalizeCallbackCall } from '@/lib/callbacks/post-call'
-import { xmlResponse, formFields } from '@/lib/plivo/webhook-request'
+import { xmlResponse, formFields, recordingFields } from '@/lib/plivo/webhook-request'
 
 /** Appends one turn to calls.ai_transcript (JSONB array), capped so a long call can't grow it unbounded. */
 async function appendTranscript(
@@ -137,14 +137,14 @@ export async function POST(req: Request) {
   // a little after, the call's own hangup callback above. Matched by
   // Plivo's CallUUID since this callback carries no `call` query param.
   if (event === 'recording') {
-    const plivoCallUuid = fields.CallUUID
-    const recordingUrl = fields.RecordUrl || fields.RecordingUrl
-    const recordingDuration = Number(fields.RecordingDuration ?? fields.Duration ?? 0) || 0
-    if (plivoCallUuid && recordingUrl) {
+    const recording = recordingFields(fields)
+    if (recording) {
       await db
         .from('calls')
-        .update({ recording_url: recordingUrl, recording_duration_seconds: recordingDuration })
-        .eq('plivo_call_uuid', plivoCallUuid)
+        .update({ recording_url: recording.url, recording_duration_seconds: recording.seconds })
+        .eq('plivo_call_uuid', recording.callUuid)
+    } else {
+      console.warn('[plivo/webhook] a recording callback had no usable fields:', Object.keys(fields).join(', '))
     }
     return new NextResponse(null, { status: 200 })
   }
@@ -232,6 +232,10 @@ export async function POST(req: Request) {
   // greeting with "Thanks for calling, goodbye" even when the caller
   // was mid-sentence. Confirmed live Dec 2026 on the Gloss Garage number.
   const callerSpeech = fields.Speech ?? ''
+  // Never the words themselves: only whether speech recognition returned anything, and how sure it was.
+  if ('InputType' in fields || 'Speech' in fields) {
+    console.log(`[plivo/webhook] call ${existingCallId}: heard ${callerSpeech.trim().length} characters, confidence ${fields.SpeechConfidenceScore ?? 'n/a'}`)
+  }
   const { data: callRow } = await db
     .from('calls')
     .select('id, account_id, contact_id, ai_transcript, callback_attempt_id, ai_state, started_at, created_at')

@@ -35,12 +35,25 @@ export interface SpeakOptions {
 }
 
 /**
- * <Speak> the AI's reply, then <GetInput> the caller's next utterance
- * via Plivo's built-in ASR, POSTing the recognized speech to
- * `actionUrl` (our webhook) for the next turn. `hint` nudges Plivo's
- * speech recognizer toward domain vocabulary (business name, "pricing",
- * "warranty" etc.) the same way the WhatsApp AI agent's knowledge base
- * already biases text replies.
+ * The last sentence on its own, when it is short enough to be the question the caller answers.
+ * Only that sentence is spoken while listening: the rest (on a call-back, that this is an AI and
+ * that the call may be recorded) is always heard in full, even if the caller says "hello?" over it.
+ */
+export function splitLastSentence(text: string): { before: string; last: string } {
+  const t = text.trim()
+  const m = /^([\s\S]*[.!?])\s+([^.!?]{2,120}[.!?]?)$/.exec(t)
+  return m ? { before: m[1]!, last: m[2]! } : { before: '', last: t }
+}
+
+/**
+ * Speaks the AI's reply, then listens through Plivo's speech recognition and POSTs what was heard
+ * to `actionUrl` for the next turn. `hint` nudges recognition toward the business's own words.
+ *
+ * speechModel: Plivo's recogniser has no "phone_call" model for Indian English (Google's V1 table
+ * lists it for neither en-IN, hi-IN nor te-IN). With it, no call from December 2026 to January 2027
+ * ever returned a word. "command_and_search" covers every language and suits short spoken answers.
+ * The question sits inside <GetInput>, as in Plivo's own speech examples, so listening has started
+ * by the time the caller answers. speechEndTimeout must be 2-10, executionTimeout 5-60.
  */
 export function buildVoiceTurnXml(args: {
   speakText: string
@@ -48,34 +61,26 @@ export function buildVoiceTurnXml(args: {
   hint?: string
   voice?: SpeakOptions
 }): string {
-  const voice = args.voice?.voice ?? 'Polly.Aditi'
-  const language = args.voice?.language ?? 'en-IN'
+  const voice = escapeXml(args.voice?.voice ?? 'Polly.Aditi')
+  const language = escapeXml(args.voice?.language ?? 'en-IN')
+  const speak = (text: string) => `<Speak voice="${voice}" language="${language}">${escapeXml(text)}</Speak>`
+  const listen = (prompt: string) =>
+    [
+      `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST"` +
+        (args.hint ? ` hints="${escapeXml(args.hint)}"` : '') +
+        ` language="${language}" speechModel="command_and_search" speechEndTimeout="2" executionTimeout="20">`,
+      `    ${speak(prompt)}`,
+      '  </GetInput>',
+    ].join('\n')
+  const { before, last } = splitLastSentence(args.speakText)
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<Response>',
-    `  <Speak voice="${escapeXml(voice)}" language="${escapeXml(language)}">${escapeXml(
-      args.speakText,
-    )}</Speak>`,
-    // Plivo's real GetInput attributes are `hints` (not `speechHints`) and
-    // `executionTimeout`/`speechEndTimeout` — there is no `timeout`
-    // attribute on GetInput (that belongs to GetDigits); an unknown
-    // attribute is simply ignored, it doesn't error, so this silently
-    // never applied the hint boost or the intended wait time.
-    // speechModel="phone_call" selects Plivo's ASR model tuned for
-    // telephony-quality (narrowband) audio instead of the default model,
-    // which appears tuned for other input — live calls were still coming
-    // back with an empty `Speech` field even after the field-name fix and
-    // the hints/timeout attribute fixes, consistent with the ASR itself
-    // failing to transcribe phone audio rather than an app-side bug.
-    `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST"` +
-      (args.hint ? ` hints="${escapeXml(args.hint)}"` : '') +
-      ` language="${escapeXml(language)}" speechModel="phone_call" speechEndTimeout="3" executionTimeout="8">`,
-    '  </GetInput>',
-    // Falls through here only if the caller says nothing at all —
-    // repeat once rather than silently hanging up on background noise.
-    `  <Speak voice="${escapeXml(voice)}" language="${escapeXml(language)}">Sorry, I didn't catch that. Could you say that again?</Speak>`,
-    `  <GetInput inputType="speech" action="${escapeXml(args.actionUrl)}" method="POST" language="${escapeXml(language)}" speechModel="phone_call" speechEndTimeout="3" executionTimeout="8">`,
-    '  </GetInput>',
+    ...(before ? [`  ${speak(before)}`] : []),
+    listen(last),
+    // Reached only when nothing was heard: ask once more, then say goodbye instead of just cutting off.
+    listen("Sorry, I didn't catch that. Could you say that again?"),
+    `  ${speak('I could not hear you. Please send us a message on WhatsApp. Goodbye.')}`,
     '  <Hangup/>',
     '</Response>',
   ].join('\n')

@@ -16,6 +16,27 @@ export function xmlResponse(xml: string) {
   return new NextResponse(xml, { headers: { 'Content-Type': 'text/xml; charset=UTF-8' } })
 }
 
+/**
+ * What the Record API's callback says. Its fields are in snake_case (record_url, call_uuid), unlike
+ * every other Plivo callback, and may come as one JSON field called "response".
+ */
+export function recordingFields(fields: Record<string, string>): { callUuid: string; url: string; seconds: number } | null {
+  let f: Record<string, unknown> = fields
+  if (fields.response) {
+    try {
+      const parsed: unknown = JSON.parse(fields.response)
+      if (parsed && typeof parsed === 'object') f = { ...fields, ...(parsed as Record<string, unknown>) }
+    } catch {
+      // Not JSON: the plain fields are all there is.
+    }
+  }
+  const text = (...names: string[]) => names.map((n) => f[n]).find((v): v is string => typeof v === 'string' && v !== '') ?? ''
+  const callUuid = text('call_uuid', 'CallUUID')
+  const url = text('record_url', 'recording_url', 'RecordUrl', 'RecordingUrl')
+  const seconds = Number(f.recording_duration ?? f.RecordingDuration ?? f.Duration ?? 0)
+  return callUuid && url ? { callUuid, url, seconds: seconds > 0 ? Math.round(seconds) : 0 } : null
+}
+
 export async function formFields(req: Request): Promise<Record<string, string>> {
   // Plivo posts application/x-www-form-urlencoded for every callback
   // (answer_url, GetInput action, hangup_url) — never JSON.
