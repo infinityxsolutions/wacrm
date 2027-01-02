@@ -216,21 +216,23 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     window.addEventListener(URGENT_EVENT, update);
     return () => window.removeEventListener(URGENT_EVENT, update);
   }, []);
-  // The platform console link is shown only to PLATFORM_ADMIN_EMAILS;
-  // the API enforces it, this just hides the link from everyone else.
+  // The platform console link is shown only to PLATFORM_ADMIN_EMAILS, and not while a client's
+  // sub-account is open; the API enforces who may use the console, this just hides the link.
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  // Re-check when the active business changes, so switching into Gloss Garage or Dentix hides it.
+  const activeAccountId = account?.id;
   useEffect(() => {
     let cancelled = false;
     fetch("/api/platform/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { isPlatformAdmin: false }))
-      .then((d: { isPlatformAdmin?: boolean }) => {
-        if (!cancelled) setIsPlatformAdmin(d.isPlatformAdmin === true);
+      .then((r) => (r.ok ? r.json() : { showAdminLink: false }))
+      .then((d: { showAdminLink?: boolean }) => {
+        if (!cancelled) setIsPlatformAdmin(d.showAdminLink === true);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [activeAccountId]);
   const bottomItems = isPlatformAdmin
     ? [...bottomNavItems, { href: "/admin", labelKey: "platformAdmin", icon: Crown }]
     : bottomNavItems;
