@@ -3380,7 +3380,8 @@
         "test_template_not_approved": "owner_new_lead 템플릿이 아직 이 WhatsApp 번호에 승인되지 않았습니다.",
         "test_failed": "WhatsApp이 테스트를 받지 않았습니다. 번호를 확인하고 최근 알림에서 이유를 보세요."
       }
-    }
+    },
+    "mainAccountOnly": "이 기능은 메인 계정에서만 사용할 수 있습니다."
   },
   "Billing": {
     "readOnly": "Your GrowthXAi plan has expired, so your account is read-only. Choose a plan in Settings → Billing to continue sending messages.",

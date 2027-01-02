@@ -23,6 +23,7 @@ import { DealsSettings } from '@/components/settings/deals-settings';
 import { InboxSettings } from '@/components/settings/inbox-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
+import { useIsSubAccount } from '@/hooks/use-is-sub-account';
 import { BillingPanel } from '@/components/settings/billing-panel';
 import {
   resolveSection,
@@ -75,6 +76,10 @@ function SettingsPageInner() {
     [mode, defaultCurrency],
   );
 
+  // API keys are for the main account only; in a sub-account the section is hidden and a deep link falls back to the overview.
+  const subAccount = useIsSubAccount();
+  const hidden: SettingsSection[] = subAccount ? ['api'] : [];
+
   const panel: Record<SettingsSection, ReactNode> = {
     overview: <SettingsOverview onSelect={go} />,
     profile: <ProfileForm />,
@@ -107,8 +112,8 @@ function SettingsPageInner() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
-        <SettingsRail active={section} onSelect={go} hints={hints} />
-        <div className="min-w-0">{panel[section]}</div>
+        <SettingsRail active={hidden.includes(section) ? 'overview' : section} onSelect={go} hints={hints} hidden={hidden} />
+        <div className="min-w-0">{panel[hidden.includes(section) ? 'overview' : section]}</div>
       </div>
     </div>
   );

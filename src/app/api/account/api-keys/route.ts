@@ -24,6 +24,7 @@ import {
   requireRole,
   toErrorResponse,
 } from '@/lib/auth/account';
+import { assertMainAccount } from '@/lib/auth/main-account';
 import { generateApiKey } from '@/lib/api-keys/keys';
 import { normalizeScopes } from '@/lib/api-keys/scopes';
 import {
@@ -50,6 +51,8 @@ export async function GET() {
     // Any member can view the roster (RLS allows it); we just need a
     // resolved account context.
     const ctx = await getCurrentAccount();
+    // API keys, and the public API they open, belong to the main account only.
+    await assertMainAccount(ctx.supabase, ctx.accountId);
 
     const { data, error } = await ctx.supabase
       .from('api_keys')
@@ -74,6 +77,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const ctx = await requireRole('admin');
+    await assertMainAccount(ctx.supabase, ctx.accountId);
 
     const limit = checkRateLimit(
       `admin:apiKeyCreate:${ctx.userId}`,

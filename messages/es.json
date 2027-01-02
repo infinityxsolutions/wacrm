@@ -3380,7 +3380,8 @@
         "test_template_not_approved": "La plantilla owner_new_lead aún no está aprobada para este número de WhatsApp.",
         "test_failed": "WhatsApp no aceptó la prueba. Revisa el número y mira Alertas recientes para ver el motivo."
       }
-    }
+    },
+    "mainAccountOnly": "Esto solo está disponible para la cuenta principal."
   },
   "Billing": {
     "readOnly": "Your GrowthXAi plan has expired, so your account is read-only. Choose a plan in Settings → Billing to continue sending messages.",
